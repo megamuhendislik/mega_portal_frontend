@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import ModalOverlay from './ui/ModalOverlay';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import useSmartPolling from '../hooks/useSmartPolling';
 import { Info, CheckCircle2, AlertTriangle, AlertOctagon } from 'lucide-react';
 import { normalizePopupQueue } from '../utils/popupNotifications';
 
@@ -19,19 +20,32 @@ export default function NotificationPopup() {
   const [busy, setBusy] = useState(false);
 
   const userId = user?.id ?? null;
+  const mounted = useRef(true);
+  const busyRef = useRef(false);
+  const userRef = useRef(userId);
   useEffect(() => {
-    if (!userId) return;
-    let cancelled = false;
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  useEffect(() => { userRef.current = userId; }, [userId]);
+
+  const fetchPopups = useCallback(() => {
+    if (!userId || busyRef.current) return;
     api.get('/notifications/popups/')
       .then((res) => {
-        if (cancelled) return;
+        // "Tamam" işlenirken gelen eski liste kapatılan bildirimi geri getirmesin;
+        // kullanıcı değiştiyse önceki kullanıcının yanıtı yok sayılır.
+        if (!mounted.current || busyRef.current || userRef.current !== userId) return;
         const items = normalizePopupQueue(res.data);
         setQueue(items);
         setTotal(items.length);
       })
       .catch(() => { /* sessizce atla — uygulamayı bloklama */ });
-    return () => { cancelled = true; };
   }, [userId]);
+
+  // Açılışta bir kez; sekme açık kalanlar için sekmeye dönünce ve 5 dakikada bir.
+  useEffect(() => { fetchPopups(); }, [fetchPopups]);
+  useSmartPolling(fetchPopups, 5 * 60 * 1000, !!userId);
 
   const current = queue[0];
   if (!current) return null;
@@ -41,10 +55,17 @@ export default function NotificationPopup() {
   const acknowledge = async () => {
     if (busy) return;
     const { id } = current;
+    busyRef.current = true;
     setBusy(true);
     try { await api.post(`/notifications/${id}/mark_read/`); }
     catch { /* yine de kuyruktan düş */ }
-    finally { setBusy(false); setQueue((q) => q.filter((n) => n.id !== id)); }
+    finally {
+      busyRef.current = false;
+      if (mounted.current) {
+        setBusy(false);
+        setQueue((q) => q.filter((n) => n.id !== id));
+      }
+    }
   };
 
   return (
