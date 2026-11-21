@@ -46,6 +46,7 @@ import OvertimeRequestModal from '../components/OvertimeRequestModal';
 import NotificationBell from '../components/NotificationBell';
 import ModalOverlay from '../components/ui/ModalOverlay';
 import SystemMessagePopup from '../components/SystemMessagePopup';
+import NotificationPopup from '../components/NotificationPopup';
 import TelegramConnectPrompt from '../components/TelegramConnectPrompt';
 import useTelegramStatus from '../hooks/useTelegramStatus';
 import { overtimeCreatedMessage } from '../utils/overtimeApprovalStage';
@@ -235,6 +236,9 @@ const MainLayout = () => {
 
             {/* Sistem Mesajları Pop-up */}
             <SystemMessagePopup />
+
+            {/* Açılışta gösterilen bildirimler */}
+            <NotificationPopup />
 
             {/* Telegram bağlanma daveti */}
             {telegramStatus?.prompt?.show && <TelegramConnectPrompt status={telegramStatus} />}
