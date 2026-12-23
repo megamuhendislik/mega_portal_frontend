@@ -743,45 +743,6 @@ function SystemConfigSection({ data }) {
     );
 }
 
-// ─── Generic Items Section (fallback) ─────────────────────────────────────────
-
-function GenericItemsSection({ data }) {
-    if (!data) return <p className="text-gray-400 text-sm">Veri bulunamadı.</p>;
-
-    // If it has items array
-    if (data.items && data.items.length > 0) {
-        return (
-            <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                    <thead className="bg-gray-50 text-gray-600 font-semibold border-b border-gray-200">
-                        <tr>
-                            <th className="px-4 py-3">Kontrol</th>
-                            <th className="px-4 py-3">Detay</th>
-                            <th className="px-4 py-3 w-[120px]">Durum</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100">
-                        {data.items.map((item, i) => (
-                            <tr key={i} className={`transition-colors ${item.status === 'FAIL' ? 'bg-red-50/50 hover:bg-red-50' : item.status === 'WARNING' ? 'bg-amber-50/50 hover:bg-amber-50' : 'hover:bg-gray-50'}`}>
-                                <td className="px-4 py-3 text-gray-800 text-sm">{item.check || item.label || item.key || '-'}</td>
-                                <td className="px-4 py-3 text-gray-500 text-xs font-mono">{item.detail || item.value || '-'}</td>
-                                <td className="px-4 py-3"><StatusBadge status={item.status} /></td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-        );
-    }
-
-    return (
-        <div className="flex items-center gap-2 text-green-600 text-sm bg-green-50 p-3 rounded-lg border border-green-100">
-            <CheckCircleIcon className="w-5 h-5" />
-            Tüm kontroller başarılı.
-        </div>
-    );
-}
-
 // ─── Helper: count section stats ───────────────────────────────────────────────
 
 function countSectionStats(section) {

@@ -9,7 +9,7 @@
 import { useState, useCallback } from 'react';
 import {
   Card, Button, Tag, Space, Typography, Row, Col, Statistic, Alert,
-  Table, Collapse, Empty, Divider,
+  Table, Empty, Divider,
 } from 'antd';
 import {
   PlayCircleOutlined, CheckCircleOutlined, CloseCircleOutlined,
@@ -19,7 +19,6 @@ import {
 import api from '../../../services/api';
 
 const { Text, Title, Paragraph } = Typography;
-const { Panel } = Collapse;
 
 const STATUS_MAP = {
   PASS: { color: 'success', icon: <CheckCircleOutlined />, label: 'GEÇTİ', tagColor: 'green' },

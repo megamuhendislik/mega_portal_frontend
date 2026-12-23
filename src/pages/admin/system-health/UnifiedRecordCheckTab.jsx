@@ -32,13 +32,6 @@ function getFlagInfo(flag) {
     return { label: flag, color: 'bg-gray-100 text-gray-600 border-gray-200' };
 }
 
-function fmtSec(s) {
-    if (!s && s !== 0) return '-';
-    const h = Math.floor(s / 3600);
-    const m = Math.floor((s % 3600) / 60);
-    return `${h}sa ${m}dk`;
-}
-
 // ---------------------------------------------------------------------------
 // Constants & Helpers — AttendanceForensic
 // ---------------------------------------------------------------------------

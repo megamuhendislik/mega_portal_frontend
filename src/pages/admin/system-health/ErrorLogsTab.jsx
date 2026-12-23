@@ -29,7 +29,7 @@ import {
 import dayjs from 'dayjs';
 import api from '../../../services/api';
 
-const { Text, Title, Paragraph } = Typography;
+const { Text, Paragraph } = Typography;
 const { Option } = Select;
 const { TextArea } = Input;
 

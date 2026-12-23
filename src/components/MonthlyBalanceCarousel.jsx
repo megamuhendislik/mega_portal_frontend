@@ -5,8 +5,6 @@ import { getIstanbulMonth, fmtSaDkSec } from '../utils/dateUtils';
 const MONTHS = ['', 'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
     'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 
-const SHORT = ['', 'OCA', 'ŞUB', 'MAR', 'NİS', 'MAY', 'HAZ', 'TEM', 'AĞU', 'EYL', 'EKİ', 'KAS', 'ARA'];
-
 export default function MonthlyBalanceCarousel({ periodSummary }) {
     if (!periodSummary?.cumulative?.breakdown) return null;
 

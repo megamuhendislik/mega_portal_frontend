@@ -30,8 +30,6 @@ const CATEGORY_LABELS = {
     circular_delegation: 'Dongusel Vekalet',
 };
 
-const ALL_CATEGORIES = Object.keys(CATEGORY_LABELS);
-
 const SEVERITY_COLORS = {
     HIGH: 'bg-red-100 text-red-800 border-red-200',
     MEDIUM: 'bg-amber-100 text-amber-800 border-amber-200',

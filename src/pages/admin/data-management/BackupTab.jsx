@@ -16,7 +16,7 @@ import api from '../../../services/api';
 import { getIstanbulToday } from '../../../utils/dateUtils';
 
 const { Dragger } = Upload;
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 export default function BackupTab() {
     const [exporting, setExporting] = useState(false);

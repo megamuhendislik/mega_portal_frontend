@@ -16,7 +16,6 @@ import {
 import { getIstanbulYear } from '../../../utils/dateUtils';
 
 const { TextArea } = Input;
-const { Panel } = Collapse;
 
 /* ───── helpers ───── */
 const fmtSec = (s) => {

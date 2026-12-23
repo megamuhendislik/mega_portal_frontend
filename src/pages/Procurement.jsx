@@ -59,13 +59,6 @@ const STATUS_LABELS = {
   CANCELLED: 'İptal Edildi',
 };
 
-const STATUS_ICONS = {
-  PENDING: Clock,
-  APPROVED: CheckCircle2,
-  REJECTED: XCircle,
-  CANCELLED: Ban,
-};
-
 const CATEGORY_MAP = Object.fromEntries(CATEGORIES.map(c => [c.value, c.label]));
 const UNIT_MAP = Object.fromEntries(UNITS.map(u => [u.value, u.label]));
 const PRIORITY_MAP = Object.fromEntries(PRIORITIES.map(p => [p.value, p.label]));

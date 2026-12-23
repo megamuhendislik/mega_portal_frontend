@@ -68,14 +68,6 @@ const sectionColors = {
     },
 };
 
-const progressBarColors = {
-    emerald: { bg: 'bg-emerald-100', fill: 'bg-emerald-500', text: 'text-emerald-700' },
-    blue: { bg: 'bg-blue-100', fill: 'bg-blue-500', text: 'text-blue-700' },
-    amber: { bg: 'bg-amber-100', fill: 'bg-amber-500', text: 'text-amber-700' },
-    red: { bg: 'bg-red-100', fill: 'bg-red-500', text: 'text-red-700' },
-    purple: { bg: 'bg-purple-100', fill: 'bg-purple-500', text: 'text-purple-700' },
-};
-
 const dateKey = (value) => (value ? String(value).slice(0, 10) : '');
 
 const expandExternalDutyRange = (req) => {
@@ -141,44 +133,6 @@ const InfoRow = ({ label, value, highlight, warning }) => {
     );
 };
 
-const ImpactItem = ({ text, positive, negative }) => (
-    <div className="flex items-start gap-2 text-sm">
-        <span className={`mt-1 w-2 h-2 rounded-full shrink-0 ${
-            positive ? 'bg-emerald-500' : negative ? 'bg-red-500' : 'bg-blue-500'
-        }`} />
-        <span className={`${negative ? 'text-red-700 font-bold' : 'text-slate-700'}`}>
-            {text}
-        </span>
-    </div>
-);
-
-const ProgressBar = ({ value, max, label, color = 'blue' }) => {
-    const c = progressBarColors[color] || progressBarColors.blue;
-    const pct = max > 0 ? Math.min((value / max) * 100, 100) : 0;
-    const overLimit = value > max;
-
-    return (
-        <div className="space-y-1">
-            {label && (
-                <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-500 font-medium">{label}</span>
-                    <span className={`font-bold ${overLimit ? 'text-red-600' : c.text}`}>
-                        {typeof value === 'number' ? value.toFixed(1) : value} / {max}
-                    </span>
-                </div>
-            )}
-            <div className={`h-2 rounded-full ${c.bg} overflow-hidden`}>
-                <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                        overLimit ? 'bg-red-500' : c.fill
-                    }`}
-                    style={{ width: `${pct}%` }}
-                />
-            </div>
-        </div>
-    );
-};
-
 // ─── Helpers ──────────────────────────────────────────────────────────────
 const formatTime = (t) => {
     if (!t) return '';
@@ -232,18 +186,6 @@ const getSourceLabel = (source) => {
         case 'MANUAL': return 'Manuel Giriş';
         default: return source || '-';
     }
-};
-
-const isAnnualLeave = (req) => {
-    const typeName = (req.leave_type_name || '').toLowerCase();
-    const code = req.request_type_detail?.code || '';
-    return typeName.includes('yillik') || typeName.includes('yıllık') || code === 'ANNUAL_LEAVE';
-};
-
-const isExcuseLeave = (req) => {
-    const typeName = (req.leave_type_name || '').toLowerCase();
-    const code = req.request_type_detail?.code || '';
-    return typeName.includes('mazeret') || code === 'EXCUSE_LEAVE';
 };
 
 // ─── Approval Info Section (replaces "Onaylanınca Ne Olur?") ─────────────
