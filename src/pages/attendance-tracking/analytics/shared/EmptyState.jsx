@@ -1,4 +1,3 @@
-import React from 'react';
 import { BarChart3, RefreshCw } from 'lucide-react';
 
 export function EmptyState({ icon: Icon = BarChart3, message = 'Veri bulunamadı' }) {

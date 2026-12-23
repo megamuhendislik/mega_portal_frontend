@@ -1,4 +1,4 @@
-import React, { useMemo, useCallback } from 'react';
+import { useMemo, useCallback } from 'react';
 import { Tag } from 'antd';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import {

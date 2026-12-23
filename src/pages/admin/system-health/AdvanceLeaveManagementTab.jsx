@@ -8,7 +8,7 @@
  * - Uygula sonrası "Son Tanımlamayı Geri Al" ile en son toplu işlem önceki
  *   limit/granted_at değerlerine döndürülebilir.
  */
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   Table, Button, InputNumber, Modal, message, Tag, Card, Statistic,
   Space, Spin, Tooltip,

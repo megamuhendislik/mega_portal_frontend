@@ -1,4 +1,3 @@
-import React from 'react';
 import { CalendarCheck, Zap, PenLine, ChevronRight } from 'lucide-react';
 
 function CategoryCard({ label, description, hint, icon: Icon, iconBg, iconColor, borderColor, count, rejectedCount, onClick }) {

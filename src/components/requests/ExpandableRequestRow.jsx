@@ -1,4 +1,3 @@
-import React from 'react';
 import {
     ChevronDown, ChevronRight, Clock, FileText, Utensils, Briefcase,
     CreditCard, CheckCircle2, XCircle, AlertCircle, User, ArrowRight,

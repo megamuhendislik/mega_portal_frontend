@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import api from '../../services/api';
 import { Search, Database, Calculator, AlertTriangle, CheckCircle, RefreshCw } from 'lucide-react';
 import { getIstanbulToday } from '../../utils/dateUtils';

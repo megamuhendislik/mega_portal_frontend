@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Table, Empty, Input, Tag } from 'antd';
 import {
     Search as SearchIcon, Briefcase, Calendar as CalendarIcon, AlertCircle,

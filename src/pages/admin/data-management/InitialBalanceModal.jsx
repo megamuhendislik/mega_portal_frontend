@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Modal, InputNumber, Button, message } from 'antd';
 import api from '../../../services/api';
 

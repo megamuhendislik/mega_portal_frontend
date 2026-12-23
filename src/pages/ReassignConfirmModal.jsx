@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { ExclamationTriangleIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
 import { UserPlus, Star } from 'lucide-react';
 import ModalOverlay from '../components/ui/ModalOverlay';

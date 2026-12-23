@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { Modal } from 'antd';
 import { X, ChevronDown, ChevronRight, Search, ArrowUpDown, ArrowUp, ArrowDown, Building2, Users } from 'lucide-react';
 

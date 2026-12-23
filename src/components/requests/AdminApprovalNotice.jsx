@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { AlertCircle } from 'lucide-react';
 import useAdminApprovalCheck from '../../hooks/useAdminApprovalCheck';
 import { employeeAdminNotice } from '../../utils/overtimeApprovalStage';

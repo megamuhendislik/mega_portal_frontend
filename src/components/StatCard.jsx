@@ -1,4 +1,3 @@
-import React from 'react';
 import clsx from 'clsx';
 import { ArrowUpRight, ArrowDownRight, Minus } from 'lucide-react';
 

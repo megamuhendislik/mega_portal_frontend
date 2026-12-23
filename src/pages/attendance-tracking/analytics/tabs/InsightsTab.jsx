@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Tag, Button, Segmented, Tooltip } from 'antd';
 import {
     Sparkles, TrendingUp, TrendingDown, AlertTriangle, CheckCircle2,

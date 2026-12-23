@@ -1,4 +1,3 @@
-import React from 'react';
 import { buildDutyOtLimitRows, buildLeaveOverlapRows } from '../../utils/dutyOtLimitWarning';
 import { fmtSaDkSec } from '../../utils/dateUtils';
 import { dutyAdminApprovalNote } from '../../utils/overtimeApprovalStage';

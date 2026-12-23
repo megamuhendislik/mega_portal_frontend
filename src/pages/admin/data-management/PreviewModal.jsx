@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Modal, Table, Alert, Input, Tag, Button } from 'antd';
 
 // Saniye → "Xsa Ydk" (negatif destekli)

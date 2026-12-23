@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Modal, Empty, Tag, Spin } from 'antd';
 import {
     Coins, Calendar, X as CloseIcon, CheckCircle2, Clock, XCircle,

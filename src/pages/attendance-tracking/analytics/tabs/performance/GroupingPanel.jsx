@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Segmented } from 'antd';
 import { Building2, Briefcase, Users2, UserCog } from 'lucide-react';
 import api from '../../../../../services/api';

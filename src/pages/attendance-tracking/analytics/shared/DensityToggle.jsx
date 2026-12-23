@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Segmented } from 'antd';
 import { LayoutGrid, Maximize2 } from 'lucide-react';
 

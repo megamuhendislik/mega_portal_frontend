@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import api from '../../../services/api';
 import { X, Check, Copy, AlertTriangle, Key } from 'lucide-react';
 import ModalOverlay from '../../../components/ui/ModalOverlay';

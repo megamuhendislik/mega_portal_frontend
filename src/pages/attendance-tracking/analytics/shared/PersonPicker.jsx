@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Search, X, Users, Building2 } from 'lucide-react';
 
 /**

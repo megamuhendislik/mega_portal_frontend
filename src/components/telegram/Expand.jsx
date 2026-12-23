@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 // İçeriği yukarıdan aşağı açar; open true olunca yükseklik 0'dan içeriğe kadar kayar.
 const Expand = ({ open, children }) => {

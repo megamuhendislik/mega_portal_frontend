@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { getIstanbulToday, getIstanbulDateOffset } from '../../../utils/dateUtils';
 import {
     ArrowPathIcon,

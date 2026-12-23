@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo, useEffect } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import { Dropdown, Input, Button, Popconfirm, message } from 'antd';
 import { Star, Plus, Trash2, Check } from 'lucide-react';
 

@@ -1,5 +1,3 @@
-import React from 'react';
-
 /**
  * Ortak Recharts tooltip komponenti.
  * 5 tab'da tekrarlanan CustomTooltip tanımlarının yerine geçer.

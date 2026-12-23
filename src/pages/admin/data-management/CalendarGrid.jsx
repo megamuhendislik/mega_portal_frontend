@@ -1,4 +1,3 @@
-import React from 'react';
 import { startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, getDay, format } from 'date-fns';
 import { Spin } from 'antd';
 import { getIstanbulTodayDate } from '../../../utils/dateUtils';

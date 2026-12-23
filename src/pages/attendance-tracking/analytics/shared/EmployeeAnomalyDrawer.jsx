@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Drawer, Tag, Segmented, Empty } from 'antd';
 import {
     AlertTriangle, TrendingUp, TrendingDown, CheckCircle2,

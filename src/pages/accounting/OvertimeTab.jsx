@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Table, Empty, message, Tag, Tooltip } from 'antd';
 import api from '../../services/api';
 import { RequestStatusTag } from './accountingTags';

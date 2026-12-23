@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
     ArrowPathIcon, CheckCircleIcon, ExclamationTriangleIcon,
     XCircleIcon, ClockIcon, ChevronDownIcon, ChevronUpIcon,

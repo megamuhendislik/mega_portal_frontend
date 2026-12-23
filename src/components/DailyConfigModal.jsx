@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { X, Calendar, Clock, Coffee, Trash2, Save } from 'lucide-react';
 import api from '../services/api';
 import { format } from 'date-fns';

@@ -9,7 +9,7 @@
  *   POST /system/error-logs/bulk_update/ — batch {ids, status}
  *   POST /system/error-logs/cleanup/   — delete old resolved
  */
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   Table, Card, Tag, Select, Input, Button, Drawer, Space,
   Statistic, Row, Col, Badge, message, Typography,

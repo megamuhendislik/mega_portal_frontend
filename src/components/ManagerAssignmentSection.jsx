@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { Plus, X, UserPlus, Users } from 'lucide-react';
 
 /**

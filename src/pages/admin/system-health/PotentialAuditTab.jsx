@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Zap, Download, Search, AlertTriangle, CheckCircle2, Ghost } from 'lucide-react';
 import api from '../../../services/api';
 

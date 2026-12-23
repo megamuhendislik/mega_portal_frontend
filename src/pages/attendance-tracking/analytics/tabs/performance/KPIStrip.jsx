@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { Target, TrendingUp, Clock, AlertTriangle, CalendarDays } from 'lucide-react';
 import KPICard from '../../shared/KPICard';
 import { fmtSaDk } from '../../../../../utils/dateUtils';

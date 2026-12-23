@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
     Clock, Calendar, FileText, Utensils, CreditCard,
     ArrowRight, LogIn, LogOut, Check, X,

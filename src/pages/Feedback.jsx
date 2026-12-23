@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import ModalOverlay from '../components/ui/ModalOverlay';
 import {
     MessageSquare, Plus, Send, Search, Clock, CheckCircle2, AlertCircle,

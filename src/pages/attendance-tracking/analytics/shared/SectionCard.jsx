@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 
 export default function SectionCard({ title, subtitle, icon: Icon, iconGradient = 'from-indigo-500 to-indigo-600', children, collapsible = true, defaultOpen = true, headerExtra }) {

@@ -1,4 +1,3 @@
-import React from 'react';
 import { Modal } from 'antd';
 import { WORK_RATES } from '../tabs/performance/workRates';
 import { Keyboard, Info } from 'lucide-react';

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { ArrowLeft, PenLine, AlertTriangle } from 'lucide-react';
 import WeeklyOTLimitBar from './WeeklyOTLimitBar';
 import { weeklyLimitBlocks } from '../../utils/overtimeApprovalStage';

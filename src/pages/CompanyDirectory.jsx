@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
     Search, Phone, Mail, RefreshCw, Building2, Users,
     Circle, LayoutGrid, List, MapPin, WifiOff

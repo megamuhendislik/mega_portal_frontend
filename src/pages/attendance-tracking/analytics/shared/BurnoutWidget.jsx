@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Progress, Tag, Tooltip } from 'antd';
 import { Flame, TrendingUp, Coffee, Clock, AlertCircle } from 'lucide-react';
 import api from '../../../../services/api';

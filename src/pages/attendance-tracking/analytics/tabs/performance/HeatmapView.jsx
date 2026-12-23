@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Flame, ArrowDownAZ } from 'lucide-react';
 import { Segmented, Empty } from 'antd';
 import SectionCard from '../../shared/SectionCard';

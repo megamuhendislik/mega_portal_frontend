@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { Modal, Input, Table, Empty, Segmented } from 'antd';
 import {
     Search as SearchIcon, X as CloseIcon, Calendar, Users, Sparkles,

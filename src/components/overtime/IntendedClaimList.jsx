@@ -1,4 +1,3 @@
-import React from 'react';
 import { ArrowLeft, CalendarCheck, User, Clock, FileText, AlertCircle } from 'lucide-react';
 
 function formatDuration(seconds) {

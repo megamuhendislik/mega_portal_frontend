@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { X, Users2, ArrowDownAZ } from 'lucide-react';
 import { Segmented } from 'antd';
 import { levelColor, intensityColor, fmtHrs, fmtPct, gradientFor, initials } from './helpers';

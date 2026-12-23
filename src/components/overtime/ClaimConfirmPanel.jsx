@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { ArrowLeft, CalendarCheck, Zap, AlertTriangle } from 'lucide-react';
 import WeeklyOTLimitBar from './WeeklyOTLimitBar';
 import NonWorkingDayOvertimeWarning from '../requests/NonWorkingDayOvertimeWarning';

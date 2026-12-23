@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Select, Segmented, Tag, Spin } from 'antd';
 import {
     GitCompare, Calendar, ArrowRight, BarChart3, AlertTriangle,

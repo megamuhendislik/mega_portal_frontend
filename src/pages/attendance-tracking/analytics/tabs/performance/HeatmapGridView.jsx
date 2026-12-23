@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { quadrantOf, QUADRANT_META, levelColor } from './helpers';
 
 /**

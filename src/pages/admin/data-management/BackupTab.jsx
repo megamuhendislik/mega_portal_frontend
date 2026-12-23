@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Card, Button, Upload, Checkbox, Modal, message, Spin, Tag, Descriptions, Typography, Alert } from 'antd';
 import {
     DownloadOutlined,

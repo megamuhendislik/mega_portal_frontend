@@ -1,4 +1,3 @@
-import React from 'react';
 import { Copy, AlertTriangle } from 'lucide-react';
 
 const DocsTab = ({ program }) => {

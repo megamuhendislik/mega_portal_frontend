@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { Modal, Empty, Tag } from 'antd';
 import { fmtSaDk } from '../../../../utils/dateUtils';
 import { dayCredits } from '../tabs/performance/personalDetail';

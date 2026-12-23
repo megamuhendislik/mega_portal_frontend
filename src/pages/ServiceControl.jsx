@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { Play, CheckCircle, XCircle, AlertCircle, Monitor, Activity } from 'lucide-react';
 import { format } from 'date-fns';
 import { tr } from 'date-fns/locale';

@@ -4,7 +4,6 @@
 // içinde veya kişi-detay bölümlerinde kullanılır. Yalnız DOLU alanlar gösterilir
 // (boş/eksik alanlar otomatik atlanır) → kayıttan kayda temiz, yer kaplamayan detay.
 
-import React from 'react';
 import { Descriptions, Tag } from 'antd';
 import {
     RequestStatusTag, MealStatusTag, CardlessStatusTag,

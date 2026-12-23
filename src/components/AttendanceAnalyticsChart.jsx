@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useEffectEvent, useMemo } from 'react';
+import { useState, useEffect, useEffectEvent, useMemo } from 'react';
 import {
     Bar, Line, ComposedChart,
     XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,

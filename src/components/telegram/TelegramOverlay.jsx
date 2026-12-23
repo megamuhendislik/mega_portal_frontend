@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { X } from 'lucide-react';
 
 // Ortalanmış animasyonlu pencere; Escape ve X her zaman kapatır, arka plan tıklaması closeOnBackdrop ile.

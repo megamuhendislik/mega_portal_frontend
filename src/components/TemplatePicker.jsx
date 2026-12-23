@@ -1,4 +1,3 @@
-import React from 'react';
 import { Eraser, Paintbrush } from 'lucide-react';
 
 const TemplatePicker = ({ templates, selectedId, onSelect, eraserActive, onEraserToggle }) => {

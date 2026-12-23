@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Trash2, PlusCircle, Edit, X as XIcon, User, Building, ZoomIn, ZoomOut, Maximize, MousePointer, Star, Clock, Users } from 'lucide-react';
 import ModalOverlay from '../components/ui/ModalOverlay';

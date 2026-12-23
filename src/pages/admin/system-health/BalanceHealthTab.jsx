@@ -10,7 +10,7 @@
  * "Düzelt" sayaçları gerçeğe eşitler (kök-neden-bağımsız). Ayrıca muhasebe
  * (admin) avans izin limiti tanımlayabilir (1 yıl geçerli).
  */
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   Card, Select, Button, Table, Tag, InputNumber, message, Popconfirm,
   Spin, Empty, Statistic, Row, Col, Space, Typography, Alert, Divider,

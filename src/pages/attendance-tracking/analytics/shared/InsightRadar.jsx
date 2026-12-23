@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
     AlertCircle, AlertTriangle, Info, CheckCircle2,
     AlertOctagon, Sparkles,

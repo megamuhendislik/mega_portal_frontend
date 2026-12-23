@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { ArrowLeft, Zap, Clock, AlertCircle } from 'lucide-react';
 
 function formatDuration(seconds) {

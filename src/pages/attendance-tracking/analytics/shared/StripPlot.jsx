@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Activity } from 'lucide-react';
 import SectionCard from './SectionCard';
 import { Empty } from 'antd';

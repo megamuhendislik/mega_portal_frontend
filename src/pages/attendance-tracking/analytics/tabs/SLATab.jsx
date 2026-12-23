@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Table, Tag, Progress } from 'antd';
 import { Clock, AlertTriangle, CheckCircle2, Target, Users, TrendingUp, Hourglass, BarChart3 } from 'lucide-react';
 import api from '../../../../services/api';

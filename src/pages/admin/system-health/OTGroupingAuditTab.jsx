@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import api from '../../../services/api';
 import { MagnifyingGlassIcon, ArrowDownTrayIcon, WrenchScrewdriverIcon } from '@heroicons/react/24/outline';
 

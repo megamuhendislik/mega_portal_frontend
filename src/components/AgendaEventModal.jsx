@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { X, Clock, AlignLeft, Users, Building2, Bell, Check, Lock, Globe, Search, Plus, Trash2, MapPin, Repeat } from 'lucide-react';
 import api from '../services/api';
 import { format } from 'date-fns';

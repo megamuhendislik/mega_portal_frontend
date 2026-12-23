@@ -1,4 +1,3 @@
-import React from 'react';
 import { Copy, Palette, Trash2, Save } from 'lucide-react';
 
 const DAYS = [

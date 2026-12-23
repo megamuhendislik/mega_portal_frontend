@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Segmented, Empty, Select } from 'antd';
 import {
     Calendar, TrendingUp, AlertTriangle, Target, Users, Building2, Search,
