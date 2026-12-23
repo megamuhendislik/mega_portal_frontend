@@ -6,7 +6,7 @@ import { useAnalytics } from '../AnalyticsContext';
 import KPICard, { KPIProgressBar } from '../shared/KPICard';
 import SectionCard from '../shared/SectionCard';
 import { LoadingSkeleton } from '../shared/EmptyState';
-import { METRIC_EXPLANATIONS } from '../shared/InfoTooltip';
+import { METRIC_EXPLANATIONS } from '../shared/metricExplanations';
 import EfficiencyDetailModal from '../shared/EfficiencyDetailModal';
 import KPIDetailModal from '../shared/KPIDetailModal';
 import ChartTooltip from '../shared/ChartTooltip';

@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Clock, Utensils, TrendingUp, BarChart3, Zap, Award, Calendar, Coffee } from 'lucide-react';
 import api from '../../../../services/api';
 import { useAnalytics } from '../AnalyticsContext';
 import KPICard, { KPIProgressBar } from '../shared/KPICard';
 import SectionCard from '../shared/SectionCard';
 import { LoadingSkeleton, EmptyState } from '../shared/EmptyState';
-import { METRIC_EXPLANATIONS } from '../shared/InfoTooltip';
+import { METRIC_EXPLANATIONS } from '../shared/metricExplanations';
 import ChartTooltip from '../shared/ChartTooltip';
 import DrilldownModal from '../shared/DrilldownModal';
 import BurnoutWidget from '../shared/BurnoutWidget';
@@ -62,20 +62,17 @@ export default function OvertimeMealTab() {
     const [mealOtSort, setMealOtSort] = useState({ key: 'ot_hours_per_meal', dir: 'asc' });
 
     // Fetch OT & break-meal data individually for richer data
-    const fetchData = useCallback(async () => {
-        setLoading(true);
-        try {
-            const [otRes, bmRes] = await Promise.allSettled([
+    useEffect(() => {
+        Promise.allSettled([
                 api.get('/attendance-analytics/overtime/', { params: queryParams }),
                 api.get('/attendance-analytics/break-meal/', { params: queryParams }),
-            ]);
+            ])
+            .then(([otRes, bmRes]) => {
             if (otRes.status === 'fulfilled') setOtData(otRes.value.data);
             if (bmRes.status === 'fulfilled') setBreakMealData(bmRes.value.data);
-        } catch { /* silent */ }
-        setLoading(false);
+            })
+            .finally(() => setLoading(false));
     }, [queryParams]);
-
-    useEffect(() => { fetchData(); }, [fetchData]);
 
     const ot = otData || bulkData?.overtime;
     const breakMeal = breakMealData || bulkData?.break_meal;

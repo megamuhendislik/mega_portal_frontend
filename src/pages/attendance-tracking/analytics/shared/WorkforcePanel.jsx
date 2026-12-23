@@ -50,10 +50,13 @@ export default function WorkforcePanel() {
     useEffect(() => {
         if (!queryParams?.start_date) return;
         let cancelled = false;
-        setLoading(true);
-        setError(null);
         api.get('/attendance-analytics/workforce/', { params: queryParams, timeout: 30000 })
-            .then((res) => { if (!cancelled) setData(res.data); })
+            .then((res) => {
+                if (!cancelled) {
+                    setData(res.data);
+                    setError(null);
+                }
+            })
             .catch((err) => {
                 if (!cancelled) setError(err?.response?.data?.error || err?.message);
             })

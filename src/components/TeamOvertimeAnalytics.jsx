@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { BarChart3, Clock, CheckCircle2, XCircle, AlertCircle, Timer, Users, TrendingUp, Calendar, ChevronUp, ChevronDown, Info } from 'lucide-react';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import api from '../services/api';
@@ -59,7 +59,7 @@ export default function TeamOvertimeAnalytics() {
     const [sortCol, setSortCol] = useState('assignments');
     const [sortDir, setSortDir] = useState('desc');
 
-    const fetchAnalytics = async () => {
+    const fetchAnalytics = useCallback(async () => {
         try {
             setError('');
             setLoading(true);
@@ -72,11 +72,11 @@ export default function TeamOvertimeAnalytics() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [range]);
 
     useEffect(() => {
         fetchAnalytics();
-    }, [range]);
+    }, [fetchAnalytics]);
 
     // Prepare chart data
     const pieData = useMemo(() => {

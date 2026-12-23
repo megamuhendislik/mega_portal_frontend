@@ -32,7 +32,6 @@ export default function BurnoutWidget() {
     useEffect(() => {
         if (!queryParams?.start_date) return;
         let cancelled = false;
-        setLoading(true);
         api.get('/attendance-analytics/burnout-risk/', { params: queryParams, timeout: 30000 })
             .then((res) => {
                 if (!cancelled) setData(res.data);

@@ -12,7 +12,7 @@ import { LayoutGrid, Maximize2 } from 'lucide-react';
 
 const STORAGE_KEY = 'mega_analytics_density';
 
-export function getDensity() {
+function getDensity() {
     try {
         return localStorage.getItem(STORAGE_KEY) || 'comfortable';
     } catch {
@@ -20,7 +20,7 @@ export function getDensity() {
     }
 }
 
-export function setDensity(value) {
+function setDensity(value) {
     try {
         localStorage.setItem(STORAGE_KEY, value);
         document.body.setAttribute('data-density', value);

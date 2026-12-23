@@ -11,7 +11,7 @@ import { useAnalytics } from '../AnalyticsContext';
 import KPICard, { KPIProgressBar } from '../shared/KPICard';
 import SectionCard from '../shared/SectionCard';
 import { LoadingSkeleton, EmptyState, ErrorState } from '../shared/EmptyState';
-import { METRIC_EXPLANATIONS } from '../shared/InfoTooltip';
+import { METRIC_EXPLANATIONS } from '../shared/metricExplanations';
 import ChartTooltip from '../shared/ChartTooltip';
 import ScopeBanner from '../shared/ScopeBanner';
 import RequestDetailDrawer from '../shared/RequestDetailDrawer';
