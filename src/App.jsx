@@ -1,6 +1,7 @@
 import React, { Suspense } from 'react'; // trigger redeploy
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider } from './context/AuthProvider';
+import { useAuth } from './context/AuthContext';
 import { lazyRetry } from './utils/lazyRetry';
 import { loginPathFor } from './utils/safeNext';
 import Login from './pages/Login';
