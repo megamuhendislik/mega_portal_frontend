@@ -118,7 +118,6 @@ const MyRequestsTab = ({ onDataChange, refreshTrigger, searchText = '', deepLink
     const [selectedRequestType, setSelectedRequestType] = useState(null);
     const [showEditOvertimeModal, setShowEditOvertimeModal] = useState(false);
     const [editOvertimeForm, setEditOvertimeForm] = useState({ id: null, start_time: '', end_time: '', reason: '' });
-    const [expandedRowId] = useState(null);
     const [claimManagers, setClaimManagers] = useState([]);
     const [claimModal, setClaimModal] = useState({ open: false, target: null });
     const [overtimeModalOpen, setOvertimeModalOpen] = useState(false);
@@ -711,7 +710,7 @@ const MyRequestsTab = ({ onDataChange, refreshTrigger, searchText = '', deepLink
                                         <ExpandableRequestRow
                                             key={`${req._type || req.type}-${req.id}`}
                                             req={req}
-                                            isExpanded={expandedRowId === `${req._type || req.type}-${req.id}`}
+                                            isExpanded={false}
                                             onToggle={() => handleViewDetails(req, req._type || req.type)}
                                             onViewDetails={handleViewDetails}
                                             onEdit={handleEdit}

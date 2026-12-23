@@ -111,8 +111,9 @@ const MonthGrid = ({ currentMonth, events, holidays, halfDayHolidays, selectedDa
                             const dayEvents = eventsByDate[dateStr] || [];
 
                             // Unique event type dots (max 4)
-                            const dotTypes = [...new Set(dayEvents.map(e => e.type))].slice(0, 4);
-                            const extraCount = [...new Set(dayEvents.map(e => e.type))].length - 4;
+                            const uniqueTypes = [...new Set(dayEvents.map(e => e.type))];
+                            const dotTypes = uniqueTypes.slice(0, 4);
+                            const extraCount = uniqueTypes.length - dotTypes.length;
 
                             // Show up to 2 event titles
                             const previewEvents = dayEvents.slice(0, 2);

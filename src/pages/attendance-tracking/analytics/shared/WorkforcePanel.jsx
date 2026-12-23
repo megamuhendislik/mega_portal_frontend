@@ -35,6 +35,51 @@ import MissingHoursDetailModal from './MissingHoursDetailModal';
 const TENURE_COLORS = { '<1yr': '#94a3b8', '1-5yr': '#6366f1', '5-10yr': '#10b981', '10yr+': '#f59e0b' };
 const APPROVAL_COLORS = { '<24h': '#10b981', '24-48h': '#6366f1', '48-72h': '#f59e0b', '72h-1w': '#f97316', '>1w': '#ef4444' };
 
+const ANNUAL_BANDS = { '0-5': '0-5g', '6-15': '6-15g', '16-30': '16-30g', '31+': '31g+' };
+const EXCUSE_BANDS = { '0-4': '0-4sa', '5-9': '5-9sa', '10-14': '10-14sa', '15-18': '15-18sa' };
+const BAND_COLORS = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6'];
+
+function LeaveDistribution({ title, unit, counts, bands }) {
+    const segments = Object.entries(bands)
+        .map(([key, label], index) => ({ key, label, color: BAND_COLORS[index], count: counts?.[key] || 0 }))
+        .filter(segment => segment.count > 0);
+    const total = segments.reduce((sum, segment) => sum + segment.count, 0);
+    const width = count => `${(count / total) * 100}%`;
+
+    return (
+        <div className="mb-3">
+            <div className="flex items-center justify-between mb-1.5">
+                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.1em]">{title}</span>
+                <span className="text-[10px] text-slate-400">{unit}</span>
+            </div>
+            {total === 0 ? (
+                <div className="text-[11px] text-slate-400 italic py-2">Veri yok</div>
+            ) : (
+                <>
+                    <div className="flex items-stretch h-8 rounded-lg overflow-hidden border border-slate-200">
+                        {segments.map(({ key, label, color, count }) => (
+                            <div key={key}
+                                style={{ width: width(count), backgroundColor: color }}
+                                className="flex items-center justify-center min-w-[28px]"
+                                title={`${label}: ${count} kişi`}
+                            >
+                                <span className="text-[10px] font-black text-white drop-shadow tabular-nums">{count}</span>
+                            </div>
+                        ))}
+                    </div>
+                    <div className="flex items-stretch mt-1 gap-0.5">
+                        {segments.map(({ key, label, count }) => (
+                            <div key={key} style={{ width: width(count) }} className="text-center min-w-[28px]">
+                                <div className="text-[8px] text-slate-500 truncate">{label}</div>
+                            </div>
+                        ))}
+                    </div>
+                </>
+            )}
+        </div>
+    );
+}
+
 export default function WorkforcePanel() {
     const { queryParams } = useAnalytics();
     const [data, setData] = useState(null);
@@ -256,105 +301,16 @@ export default function WorkforcePanel() {
                         </Tooltip>
                     </div>
 
-                    {/* Yıllık İzin Dağılımı */}
-                    <div className="mb-3">
-                        <div className="flex items-center justify-between mb-1.5">
-                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.1em]">Yıllık İzin</span>
-                            <span className="text-[10px] text-slate-400">kalan gün</span>
-                        </div>
-                        {(() => {
-                            const annual = leave_liability?.annual_distribution || {};
-                            const total = (annual['0-5'] || 0) + (annual['6-15'] || 0) + (annual['16-30'] || 0) + (annual['31+'] || 0);
-                            const segments = [
-                                { key: '0-5', label: '0-5g', color: '#ef4444', count: annual['0-5'] || 0 },
-                                { key: '6-15', label: '6-15g', color: '#f59e0b', count: annual['6-15'] || 0 },
-                                { key: '16-30', label: '16-30g', color: '#10b981', count: annual['16-30'] || 0 },
-                                { key: '31+', label: '31g+', color: '#3b82f6', count: annual['31+'] || 0 },
-                            ];
-                            if (total === 0) {
-                                return <div className="text-[11px] text-slate-400 italic py-2">Veri yok</div>;
-                            }
-                            return (
-                                <>
-                                    <div className="flex items-stretch h-8 rounded-lg overflow-hidden border border-slate-200">
-                                        {segments.filter(s => s.count > 0).map((s) => {
-                                            const pct = (s.count / total) * 100;
-                                            return (
-                                                <div
-                                                    key={s.key}
-                                                    style={{ width: `${pct}%`, backgroundColor: s.color }}
-                                                    className="flex items-center justify-center min-w-[28px]"
-                                                    title={`${s.label}: ${s.count} kişi`}
-                                                >
-                                                    <span className="text-[10px] font-black text-white drop-shadow tabular-nums">{s.count}</span>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                    <div className="flex items-stretch mt-1 gap-0.5">
-                                        {segments.filter(s => s.count > 0).map((s) => {
-                                            const pct = (s.count / total) * 100;
-                                            return (
-                                                <div key={s.key} style={{ width: `${pct}%` }} className="text-center min-w-[28px]">
-                                                    <div className="text-[8px] text-slate-500 truncate">{s.label}</div>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                </>
-                            );
-                        })()}
-                    </div>
-
-                    {/* Mazeret İzni Dağılımı */}
-                    <div className="mb-3">
-                        <div className="flex items-center justify-between mb-1.5">
-                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.1em]">Mazeret İzni</span>
-                            <span className="text-[10px] text-slate-400">kalan saat</span>
-                        </div>
-                        {(() => {
-                            const excuse = leave_liability?.excuse_distribution || {};
-                            const total = (excuse['0-4'] || 0) + (excuse['5-9'] || 0) + (excuse['10-14'] || 0) + (excuse['15-18'] || 0);
-                            const segments = [
-                                { key: '0-4', label: '0-4sa', color: '#ef4444', count: excuse['0-4'] || 0 },
-                                { key: '5-9', label: '5-9sa', color: '#f59e0b', count: excuse['5-9'] || 0 },
-                                { key: '10-14', label: '10-14sa', color: '#10b981', count: excuse['10-14'] || 0 },
-                                { key: '15-18', label: '15-18sa', color: '#3b82f6', count: excuse['15-18'] || 0 },
-                            ];
-                            if (total === 0) {
-                                return <div className="text-[11px] text-slate-400 italic py-2">Veri yok</div>;
-                            }
-                            return (
-                                <>
-                                    <div className="flex items-stretch h-8 rounded-lg overflow-hidden border border-slate-200">
-                                        {segments.filter(s => s.count > 0).map((s) => {
-                                            const pct = (s.count / total) * 100;
-                                            return (
-                                                <div
-                                                    key={s.key}
-                                                    style={{ width: `${pct}%`, backgroundColor: s.color }}
-                                                    className="flex items-center justify-center min-w-[28px]"
-                                                    title={`${s.label}: ${s.count} kişi`}
-                                                >
-                                                    <span className="text-[10px] font-black text-white drop-shadow tabular-nums">{s.count}</span>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                    <div className="flex items-stretch mt-1 gap-0.5">
-                                        {segments.filter(s => s.count > 0).map((s) => {
-                                            const pct = (s.count / total) * 100;
-                                            return (
-                                                <div key={s.key} style={{ width: `${pct}%` }} className="text-center min-w-[28px]">
-                                                    <div className="text-[8px] text-slate-500 truncate">{s.label}</div>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                </>
-                            );
-                        })()}
-                    </div>
+                    <LeaveDistribution
+                        title="Yıllık İzin" unit="kalan gün"
+                        counts={leave_liability?.annual_distribution}
+                        bands={ANNUAL_BANDS}
+                    />
+                    <LeaveDistribution
+                        title="Mazeret İzni" unit="kalan saat"
+                        counts={leave_liability?.excuse_distribution}
+                        bands={EXCUSE_BANDS}
+                    />
 
                     {/* ⚠ Expire warning (mevcut özellik korunur) */}
                     {leave_liability?.expiring_soon?.length > 0 && (

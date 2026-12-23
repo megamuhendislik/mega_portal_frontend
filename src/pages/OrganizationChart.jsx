@@ -567,7 +567,7 @@ const DepartmentNode = ({ node, isEditMode, onAddChild, onEdit, onDelete, dnd, o
 
 // Stacked Group Node (New)
 // Grid Group Node (Modified)
-const GroupNode = ({ group, colorClass, onClick, showTags, dnd, isEditMode, onContextMenu, showManagerInfo, showSecondaryManagers }) => {
+const GroupNode = ({ group, colorClass, onClick, dnd, isEditMode, onContextMenu, showManagerInfo, showSecondaryManagers }) => {
     // Define Color Styles
     const colors = {
         'blue': 'bg-blue-50/50 border-blue-200 text-blue-900',
@@ -616,7 +616,6 @@ const GroupNode = ({ group, colorClass, onClick, showTags, dnd, isEditMode, onCo
                             // damgalanıp çapraz-ok çapasını çalmasın
                             emp={{ ...emp, is_secondary: false, _ctxSecondary: !!emp.is_secondary }}
                             onClick={onClick}
-                            showTags={showTags}
                             dnd={dnd}
                             isEditMode={isEditMode}
                             onContextMenu={onContextMenu}
@@ -630,7 +629,7 @@ const GroupNode = ({ group, colorClass, onClick, showTags, dnd, isEditMode, onCo
     );
 };
 
-const TreeNode = ({ node, showAllEmployees, showTags, onEmployeeClick, isEditMode, onAddChild, onEdit, onDelete, dnd, onContextMenu, showManagerInfo, showSecondaryManagers }) => {
+const TreeNode = ({ node, onEmployeeClick, isEditMode, onAddChild, onEdit, onDelete, dnd, onContextMenu, showManagerInfo, showSecondaryManagers }) => {
     // 1. Determine Type Dynamically
     // CRITICAL FIX: Explicitly exclude 'group' type from being considered a department
     // because groups have 'employees' property which triggers the department logic
@@ -704,7 +703,7 @@ const TreeNode = ({ node, showAllEmployees, showTags, onEmployeeClick, isEditMod
 
     if (isDepartment) {
         // 1. Employees (Managers -> Subordinates Tree)
-        if (showAllEmployees && node.employees && node.employees.length > 0) {
+        if (node.employees?.length > 0) {
             // Apply grouping to Department's direct employees
             const groupedEmployees = processChildrenWithGrouping(node.employees, 'employee');
             branchingChildren.push(...groupedEmployees);
@@ -759,7 +758,6 @@ const TreeNode = ({ node, showAllEmployees, showTags, onEmployeeClick, isEditMod
                         group={node}
                         colorClass={node.color}
                         onClick={onEmployeeClick}
-                        showTags={showTags}
                         dnd={dnd}
                         isEditMode={isEditMode}
                         onContextMenu={onContextMenu}
@@ -770,7 +768,6 @@ const TreeNode = ({ node, showAllEmployees, showTags, onEmployeeClick, isEditMod
                     <EmployeeNode
                         emp={node}
                         onClick={onEmployeeClick}
-                        showTags={showTags}
                         dnd={dnd}
                         isEditMode={isEditMode}
                         onContextMenu={onContextMenu}
@@ -787,8 +784,6 @@ const TreeNode = ({ node, showAllEmployees, showTags, onEmployeeClick, isEditMod
                         <TreeNode
                             key={`${child.type}-${child.id}`}
                             node={child}
-                            showAllEmployees={showAllEmployees}
-                            showTags={showTags}
                             onEmployeeClick={onEmployeeClick}
                             isEditMode={isEditMode}
                             onAddChild={onAddChild}
@@ -810,8 +805,6 @@ const OrganizationChart = () => {
     const [treeData, setTreeData] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [showEmployees] = useState(true); // Default ON to show hierarchy heads
-    const [showTags] = useState(false); // Default OFF
     const [showDebug, setShowDebug] = useState(false);
     const [showManagerInfo, setShowManagerInfo] = useState(false);
     const [showSecondaryManagers, setShowSecondaryManagers] = useState(false);
@@ -904,7 +897,7 @@ const OrganizationChart = () => {
     useEffect(() => {
         const raf = requestAnimationFrame(measureCrossEdges);
         return () => cancelAnimationFrame(raf);
-    }, [measureCrossEdges, loading, showEmployees, showTags, showManagerInfo, showSecondaryManagers, isEditMode]);
+    }, [measureCrossEdges, loading, showManagerInfo, showSecondaryManagers, isEditMode]);
 
     // Font/geç yerleşim kaymaları için ağacı VE content'i gözle. content
     // (minWidth:100%) container ile genişler; tam ekran / pencere / sidebar
@@ -1401,8 +1394,6 @@ const OrganizationChart = () => {
                                 <TreeNode
                                     key={node.id}
                                     node={{ ...node, type: node.type || 'department' }}
-                                    showAllEmployees={true} // ALWAYS FORCE SHOW
-                                    showTags={showTags}
                                     onEmployeeClick={setSelectedEmployee}
                                     isEditMode={isEditMode}
                                     onAddChild={(node) => setModalConfig({ mode: 'create', node })}
