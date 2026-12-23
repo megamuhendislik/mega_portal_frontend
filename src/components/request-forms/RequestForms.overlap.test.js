@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { createServer } from 'vite';
+import { createSsrTestServer } from '../../test/createSsrTestServer.js';
 
 test('izin formu yalnız aynı kategoride gerçekten çakışan saatler için uyarır', async () => {
-    const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
+    const vite = await createSsrTestServer();
     try {
         const { LeaveRequestForm } = await vite.ssrLoadModule('/src/components/request-forms/RequestForms.jsx');
         const base = {

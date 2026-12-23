@@ -2,14 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { createServer } from 'vite';
+import { createSsrTestServer } from '../../test/createSsrTestServer.js';
 
 test('mazeret izni bakiyesinde kayan nokta artığını kullanıcıya göstermez', async () => {
-  const vite = await createServer({
-    server: { middlewareMode: true },
-    appType: 'custom',
-    logLevel: 'silent',
-  });
+  const vite = await createSsrTestServer();
 
   try {
     const { default: LeaveTypeSelector } = await vite.ssrLoadModule(

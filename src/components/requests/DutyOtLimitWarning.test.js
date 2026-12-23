@@ -2,16 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { createServer } from 'vite';
+import { createSsrTestServer } from '../../test/createSsrTestServer.js';
 
 const HOUR = 3600;
 
 const render = async (warning) => {
-    const vite = await createServer({
-        server: { middlewareMode: true },
-        appType: 'custom',
-        logLevel: 'silent',
-    });
+    const vite = await createSsrTestServer();
     try {
         const { DutyOtLimitWarningMessage } = await vite.ssrLoadModule(
             '/src/components/requests/DutyOtLimitWarning.jsx',

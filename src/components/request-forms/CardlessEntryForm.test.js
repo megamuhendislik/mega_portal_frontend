@@ -3,14 +3,11 @@ import test from 'node:test';
 
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { createServer } from 'vite';
+import { createSsrTestServer } from '../../test/createSsrTestServer.js';
 
 
 test('mesai dışı günde kartsız giriş alanları saat kısıtı olmadan açıktır', async (t) => {
-    const vite = await createServer({
-        appType: 'custom',
-        server: { middlewareMode: true },
-    });
+    const vite = await createSsrTestServer();
     t.after(() => vite.close());
 
     const { CardlessEntryForm } = await vite.ssrLoadModule(

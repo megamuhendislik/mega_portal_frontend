@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { createServer } from 'vite';
+import { createSsrTestServer } from '../../test/createSsrTestServer.js';
 
 const preview = {
     days: [{
@@ -50,11 +50,7 @@ const dutySerializerRequest = {
 };
 
 test('talep sahibine izin günü mesai ve öğle kuralını gösterir', async () => {
-    const vite = await createServer({
-        server: { middlewareMode: true },
-        appType: 'custom',
-        logLevel: 'silent',
-    });
+    const vite = await createSsrTestServer();
 
     try {
         const { default: Warning } = await vite.ssrLoadModule(
@@ -75,11 +71,7 @@ test('talep sahibine izin günü mesai ve öğle kuralını gösterir', async ()
 });
 
 test('normal kart çalışmasını doğrudan serializer alanından ham süre kuralıyla gösterir', async () => {
-    const vite = await createServer({
-        server: { middlewareMode: true },
-        appType: 'custom',
-        logLevel: 'silent',
-    });
+    const vite = await createSsrTestServer();
 
     try {
         const { default: Warning } = await vite.ssrLoadModule(
@@ -101,11 +93,7 @@ test('normal kart çalışmasını doğrudan serializer alanından ham süre kur
 });
 
 test('dış görev serializer alanında yalnız planlı öğle çakışmasının düşüldüğünü gösterir', async () => {
-    const vite = await createServer({
-        server: { middlewareMode: true },
-        appType: 'custom',
-        logLevel: 'silent',
-    });
+    const vite = await createSsrTestServer();
 
     try {
         const { default: Warning } = await vite.ssrLoadModule(
@@ -124,11 +112,7 @@ test('dış görev serializer alanında yalnız planlı öğle çakışmasının
 });
 
 test('yeni doğrudan alan varken legacy görev önizlemesini ikinci kez toplamaz', async () => {
-    const vite = await createServer({
-        server: { middlewareMode: true },
-        appType: 'custom',
-        logLevel: 'silent',
-    });
+    const vite = await createSsrTestServer();
 
     try {
         const { getNonWorkingDayOvertimeWarnings } = await vite.ssrLoadModule(
@@ -151,11 +135,7 @@ test('yeni doğrudan alan varken legacy görev önizlemesini ikinci kez toplamaz
 });
 
 test('potansiyel mesai uyarısını yalnız seçili segmentlerin süresiyle hesaplar', async () => {
-    const vite = await createServer({
-        server: { middlewareMode: true },
-        appType: 'custom',
-        logLevel: 'silent',
-    });
+    const vite = await createSsrTestServer();
 
     try {
         const module = await vite.ssrLoadModule(
@@ -195,11 +175,7 @@ test('potansiyel mesai uyarısını yalnız seçili segmentlerin süresiyle hesa
 });
 
 test('yönetici doğrudan serializer alanındaki uyarıyı algılar ve onay metni üretir', async () => {
-    const vite = await createServer({
-        server: { middlewareMode: true },
-        appType: 'custom',
-        logLevel: 'silent',
-    });
+    const vite = await createSsrTestServer();
 
     try {
         const {
@@ -221,11 +197,7 @@ test('yönetici doğrudan serializer alanındaki uyarıyı algılar ve onay metn
 });
 
 test('izin günü ve 23:59 çıkış uyarılarını aynı onay akışında korur', async () => {
-    const vite = await createServer({
-        server: { middlewareMode: true },
-        appType: 'custom',
-        logLevel: 'silent',
-    });
+    const vite = await createSsrTestServer();
 
     try {
         const module = await vite.ssrLoadModule(
@@ -247,11 +219,7 @@ test('izin günü ve 23:59 çıkış uyarılarını aynı onay akışında korur
 });
 
 test('manuel tarih önizlemesini backend sözleşmesindeki endpoint ve parametrelerle ister', async () => {
-    const vite = await createServer({
-        server: { middlewareMode: true },
-        appType: 'custom',
-        logLevel: 'silent',
-    });
+    const vite = await createSsrTestServer();
 
     try {
         const module = await vite.ssrLoadModule(
@@ -294,11 +262,7 @@ test('manuel tarih önizlemesini backend sözleşmesindeki endpoint ve parametre
 });
 
 test('izin veya rapor statüsü yoksa uyarı render etmez', async () => {
-    const vite = await createServer({
-        server: { middlewareMode: true },
-        appType: 'custom',
-        logLevel: 'silent',
-    });
+    const vite = await createSsrTestServer();
 
     try {
         const { default: Warning } = await vite.ssrLoadModule(
@@ -315,11 +279,7 @@ test('izin veya rapor statüsü yoksa uyarı render etmez', async () => {
 });
 
 test('vekil dış görev tipi filtreleme için LEAVE olarak ezilmez', async () => {
-    const vite = await createServer({
-        server: { middlewareMode: true },
-        appType: 'custom',
-        logLevel: 'silent',
-    });
+    const vite = await createSsrTestServer();
 
     try {
         const { getSubstituteLeaveType } = await vite.ssrLoadModule(
