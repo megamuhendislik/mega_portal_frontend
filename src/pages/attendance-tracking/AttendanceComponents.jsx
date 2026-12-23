@@ -9,23 +9,7 @@ import api from '../../services/api';
 import ModalOverlay from '../../components/ui/ModalOverlay';
 import WeeklyOtDetailDrawer from '../../components/WeeklyOtDetailDrawer';
 import { getIstanbulNow, formatIstanbulTime } from '../../utils/dateUtils';
-
-export const formatMinutes = (minutes) => {
-    if (!minutes) return '0:00';
-    const hours = Math.floor(Math.abs(minutes) / 60);
-    const mins = Math.abs(minutes) % 60;
-    return `${hours}:${String(mins).padStart(2, '0')}`;
-};
-
-/** Decimal saat → "H:MM" formatı (örn: 15.5 → "15:30") */
-export const formatDecimalHours = (decimalHours) => {
-    if (!decimalHours || decimalHours === 0) return '0:00';
-    const abs = Math.abs(decimalHours);
-    const hours = Math.floor(abs);
-    const mins = Math.round((abs - hours) * 60);
-    const sign = decimalHours < 0 ? '-' : '';
-    return `${sign}${hours}:${String(mins).padStart(2, '0')}`;
-};
+import { formatMinutes, formatDecimalHours } from './timeFormat';
 
 const round2 = (v) => Math.round((v || 0) * 100) / 100;
 
@@ -273,7 +257,7 @@ export const EmployeeAttendanceRow = ({
                     const potentialOt = s.ot_potential_minutes || 0;
                     const devWithPotential = dev + potentialOt;
 
-                    const renderNetBadge = (val, label) => {
+                    const renderNetBadge = (val) => {
                         if (val < 0) return (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-50 text-red-600 text-[10px] font-bold border border-red-100">
                                 <ArrowDownRight size={10} />
@@ -392,15 +376,19 @@ export const EmployeeDetailModal = ({ employee, onClose }) => {
     const [weeklyOtData, setWeeklyOtData] = useState(null);
     const [weeklyOtDrawerOpen, setWeeklyOtDrawerOpen] = useState(false);
 
+    const employeeId = employee?.employee_id;
     useEffect(() => {
-        if (employee?.employee_id) {
-            api.get(`/overtime-requests/weekly-ot-status/?employee_id=${employee.employee_id}`)
-                .then(res => setWeeklyOtData(res.data))
-                .catch(() => setWeeklyOtData(null));
-        } else {
-            setWeeklyOtData(null);
-        }
-    }, [employee?.employee_id]);
+        if (!employeeId) return;
+        const controller = new AbortController();
+        api.get(`/overtime-requests/weekly-ot-status/?employee_id=${employeeId}`, {
+            signal: controller.signal,
+        }).then(res => {
+            if (!controller.signal.aborted) setWeeklyOtData(res.data);
+        }).catch(() => {
+            if (!controller.signal.aborted) setWeeklyOtData(null);
+        });
+        return () => controller.abort();
+    }, [employeeId]);
 
     if (!employee) return null;
 

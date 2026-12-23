@@ -1,18 +1,17 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useEffectEvent, useMemo } from 'react';
 import {
     Clock, AlertCircle, Users,
     Search, RefreshCw,
     BarChart3, List, AlertTriangle
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { differenceInDays, addDays, isBefore, min as dateMin, format } from 'date-fns';
 import { tr } from 'date-fns/locale';
 import { getIstanbulToday, getIstanbulTodayDate, fmtSaDk } from '../utils/dateUtils';
 import useFiscalPeriods from '../hooks/useFiscalPeriods';
+import { formatMinutes } from './attendance-tracking/timeFormat';
 import {
-    formatMinutes,
     EmployeeAttendanceRow,
     HierarchyGroupRow,
     EmployeeDetailModal,
@@ -22,8 +21,21 @@ import { Drawer } from 'antd';
 import WeeklyOtDetailDrawer from '../components/WeeklyOtDetailDrawer';
 
 
+// Flatten hierarchy tree into ordered employee IDs
+const getHierarchyOrder = (hierarchyData) => {
+    const order = [];
+    const flatten = (nodes) => {
+        if (!nodes) return;
+        nodes.forEach(node => {
+            if (node.type !== 'GROUP' && node.id) order.push(node.id);
+            if (node.children) flatten(node.children);
+        });
+    };
+    flatten(hierarchyData);
+    return order;
+};
+
 const AttendanceTracking = ({ embedded = false, year: propYear, month: propMonth, scope = 'MONTHLY', onMemberClick }) => {
-    const { hasPermission } = useAuth();
     const navigate = useNavigate();
     const [hierarchyData, setHierarchyData] = useState([]); // Tree structure
     const [secondaryTeam, setSecondaryTeam] = useState([]);
@@ -105,13 +117,6 @@ const AttendanceTracking = ({ embedded = false, year: propYear, month: propMonth
     const [fetchError, setFetchError] = useState(null);
     const [fiscalPeriod, setFiscalPeriod] = useState({ start: null, end: null });
     const needsDepartments = React.useRef(true);
-
-    useEffect(() => {
-        if (year == null || month == null) return; // Hook henüz yüklenmedi
-        const includeDepts = needsDepartments.current;
-        needsDepartments.current = false;
-        fetchAllData(includeDepts);
-    }, [year, month, selectedDept]);
 
     // Manual refresh handler (called by refresh button)
     const handleRefresh = () => {
@@ -256,6 +261,17 @@ const AttendanceTracking = ({ embedded = false, year: propYear, month: propMonth
         }
     };
 
+    // Loading flags and the cached department list are read at fetch time.
+    // A new period or department is what triggers a fresh request.
+    const loadSelection = useEffectEvent(() => {
+        const includeDepts = needsDepartments.current;
+        needsDepartments.current = false;
+        fetchAllData(includeDepts);
+    });
+    useEffect(() => {
+        if (year != null && month != null) loadSelection();
+    }, [year, month, selectedDept]);
+
     // Turkish-aware normalize for search: lowercase + strip diacritics (ışık → isik)
     const trNorm = (s) => (s || '').toLocaleLowerCase('tr').replace(/[şçöüğı]/g, c => ({ ş: 's', ç: 'c', ö: 'o', ü: 'u', ğ: 'g', ı: 'i' })[c]);
 
@@ -280,25 +296,11 @@ const AttendanceTracking = ({ embedded = false, year: propYear, month: propMonth
         return true;
     });
 
-    // Flatten hierarchy tree into ordered employee IDs
-    const getHierarchyOrder = () => {
-        const order = [];
-        const flatten = (nodes) => {
-            if (!nodes) return;
-            nodes.forEach(node => {
-                if (node.type !== 'GROUP' && node.id) order.push(node.id);
-                if (node.children) flatten(node.children);
-            });
-        };
-        flatten(hierarchyData);
-        return order;
-    };
-
     // Sort Logic
     const sortedStats = useMemo(() => {
         const stats = [...filteredStats];
         if (hierarchySort && hierarchyData.length > 0) {
-            const order = getHierarchyOrder();
+            const order = getHierarchyOrder(hierarchyData);
             stats.sort((a, b) => {
                 const idxA = order.indexOf(a.employee_id);
                 const idxB = order.indexOf(b.employee_id);
@@ -1212,6 +1214,7 @@ const AttendanceTracking = ({ embedded = false, year: propYear, month: propMonth
 
             {/* DETAIL MODAL */}
             <EmployeeDetailModal
+                key={selectedEmployee?.employee_id}
                 employee={selectedEmployee}
                 onClose={() => setSelectedEmployee(null)}
             />
