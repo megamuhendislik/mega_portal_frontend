@@ -16,13 +16,13 @@ Geliştirme sunucusu varsayılan olarak `http://localhost:5173` adresinde açıl
 ## Test ve derleme
 
 ```bash
-node --test "src/**/*.test.js"
+npm test
 npm run lint -- --max-warnings 0
 npm run build
 npm run preview
 ```
 
-Test komutu, dosya kalıplarını destekleyen Node.js sürümlerinde iç içe dizinleri de tarar. Alternatif olarak macOS veya Linux'ta `find src -name '*.test.js' -print0 | xargs -0 node --test` çalıştırabilirsiniz. Üretim çıktısı `dist/` dizinine yazılır. Railway komutları [railway.json](railway.json) içindedir.
+Tek bir dosya için `npm test -- src/utils/safeNext.test.js` çalıştırın. Üretim çıktısı `dist/` dizinine yazılır. Railway komutları [railway.json](railway.json) içindedir.
 
 ## Kaynaklar
 

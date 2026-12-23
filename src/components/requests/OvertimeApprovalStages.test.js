@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { createSsrTestServer } from '../../test/createSsrTestServer.js';
+import { createSsrTestServer } from '../../test-utils/createSsrTestServer.js';
 
 const HOUR = 3600;
 

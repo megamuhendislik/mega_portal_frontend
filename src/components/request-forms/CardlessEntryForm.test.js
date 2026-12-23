@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { createSsrTestServer } from '../../test/createSsrTestServer.js';
+import { createSsrTestServer } from '../../test-utils/createSsrTestServer.js';
 
 
 test('mesai dışı günde kartsız giriş alanları saat kısıtı olmadan açıktır', async (t) => {

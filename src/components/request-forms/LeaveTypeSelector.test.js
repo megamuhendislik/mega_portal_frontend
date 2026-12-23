@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { createSsrTestServer } from '../../test/createSsrTestServer.js';
+import { createSsrTestServer } from '../../test-utils/createSsrTestServer.js';
 
 test('mazeret izni bakiyesinde kayan nokta artığını kullanıcıya göstermez', async () => {
   const vite = await createSsrTestServer();
