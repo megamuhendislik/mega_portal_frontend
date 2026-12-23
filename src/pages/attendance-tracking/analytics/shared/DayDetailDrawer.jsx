@@ -1,5 +1,7 @@
 import React, { useMemo } from 'react';
 import { Drawer, Tag } from 'antd';
+import { dayCredits } from '../tabs/performance/personalDetail';
+import { fmtSaDk as formatHours } from '../../../../utils/dateUtils';
 import {
     Clock, AlarmClock, Coffee, TrendingUp, Calendar as CalendarIcon,
     CheckCircle2, XCircle, AlertTriangle, Target, BarChart3, Stethoscope, Umbrella,
@@ -19,7 +21,7 @@ import {
  *      worked: number,        // normal + dış görev + rapor + ot (izin HARİÇ)
  *      normal?: number,       // yalnız kart mesaisi
  *      duty?: number,         // dış görev satırı (saat)
- *      report?: number,       // rapor / hastane / özel izin satırı (saat)
+ *      report?: number,       // rapor / özel izin satırı (saat)
  *      ot: number,
  *      missing?: number,
  *      leave?: number,        // saatlik/tam gün izin kredisi (saat)
@@ -43,6 +45,8 @@ const STATUS_LABEL = {
     HEALTH_REPORT: 'Sağlık Raporu',
     HOSPITAL_VISIT: 'Hastane Ziyareti',
     EXTERNAL_DUTY: 'Dış Görev',
+    SPECIAL_LEAVE: 'Özel İzin',
+    CLOSED: 'Tamamlandı',
     LEAVE: 'İzinli',
 };
 
@@ -50,6 +54,7 @@ const CALENDAR_STATUS = {
     full: { label: 'Tam Çalışma', color: 'success', icon: CheckCircle2 },
     partial: { label: 'Kısmi Çalışma', color: 'warning', icon: AlertTriangle },
     absent: { label: 'Devamsız', color: 'error', icon: XCircle },
+    unrecorded: { label: 'Kayıt yok', color: 'default', icon: CalendarIcon },
     leave: { label: 'İzinli', color: 'blue', icon: Umbrella },
     off: { label: 'Tatil / Hafta Sonu', color: 'default', icon: CalendarIcon },
     future: { label: 'Gelecek Tarih', color: 'processing', icon: CalendarIcon },
@@ -68,47 +73,33 @@ function formatDateTr(dateStr) {
     }
 }
 
-function formatHours(h) {
-    if (h == null) return '—';
-    const hours = Math.floor(h);
-    const mins = Math.round((h - hours) * 60);
-    return `${hours}s ${String(mins).padStart(2, '0')}dk`;
-}
-
 export default function DayDetailDrawer({ open, onClose, day, employeeName, calendarStatus, entryExit }) {
     const statusCfg = useMemo(() => CALENDAR_STATUS[calendarStatus] || null, [calendarStatus]);
     const StatusIcon = statusCfg?.icon || CalendarIcon;
 
-    const worked = day?.worked ?? 0;
     const ot = day?.ot ?? 0;
     // Hedef yok/bilinmiyor (tatil 0, kayıtsız gün null) → "Hedefsiz gün"
     const target = day?.target ?? 0;
     const hasTarget = target > 0;
     // Backend gün-başına toplam alanları gönderiyor (normal/missing/break_*)
-    const normal = day?.normal != null ? day.normal : Math.max(0, worked - ot);
+    const { normal, covered, visit: hospitalVisit, total } = dayCredits(day ?? {});
     const duty = day?.duty ?? 0;
     const report = day?.report ?? 0;
     // İzin (saatlik mazeret / tam gün) çalışma değildir ama hedefi karşılar.
     const leave = day?.leave ?? 0;
     const leaveLabel = day?.leave_label || 'İzin';
-    const covered = normal + duty + report + leave;
     const deficit = day?.missing != null ? day.missing : Math.max(0, target - covered);
     const efficiency = hasTarget ? Math.round((covered / target) * 100) : 0;
     const barTotal = Math.max(target, covered + ot + deficit) || 1;
     const barWidth = (h) => `${Math.min(100, (h / barTotal) * 100)}%`;
     const hasBreak = day?.break_total != null;
-    // Raporlu/İzinli (hospital visit) — DISPLAY-ONLY: normale yazılmaz, ayrı kategori.
-    // Gün verisinden saat cinsinden okunur (saniye varsa saate çevrilir); yalnız >0 ise gösterilir.
-    const hospitalVisit = day?.hospital_visit_hours != null
-        ? day.hospital_visit_hours
-        : (day?.hospital_visit_seconds != null ? day.hospital_visit_seconds / 3600 : 0);
 
     return (
         <Drawer
             open={open}
             onClose={onClose}
             placement="right"
-            width={460}
+            size={460}
             title={null}
             closeIcon={null}
             styles={{ body: { padding: 0, background: 'linear-gradient(180deg, #f8fafc 0%, #ffffff 80%)' } }}
@@ -158,8 +149,8 @@ export default function DayDetailDrawer({ open, onClose, day, employeeName, cale
 
             {/* Body */}
             <div className="px-6 py-5 space-y-5">
-                {!day ? (
-                    <div className="text-center py-10 text-slate-400 text-sm">Veri yok</div>
+                {!day || calendarStatus === 'unrecorded' ? (
+                    <div className="text-center py-10 text-slate-500 text-sm">Bu gün için puantaj kaydı yok.</div>
                 ) : (
                     <>
                         {/* Quick stats grid */}
@@ -167,10 +158,10 @@ export default function DayDetailDrawer({ open, onClose, day, employeeName, cale
                             <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4">
                                 <div className="flex items-center gap-1.5 mb-1.5">
                                     <Clock size={11} className="text-indigo-600" />
-                                    <span className="text-[9px] font-bold text-slate-500 uppercase tracking-[0.15em]">Çalışma</span>
+                                    <span className="text-[9px] font-bold text-slate-500 uppercase tracking-[0.15em]">Krediler dahil toplam</span>
                                 </div>
                                 <div className="text-2xl font-black text-indigo-800 tabular-nums">
-                                    {formatHours(worked)}
+                                    {formatHours(total)}
                                 </div>
                                 <p className="text-[10px] text-slate-500 mt-0.5">
                                     Hedef: {hasTarget ? formatHours(target) : 'yok'}
@@ -188,7 +179,7 @@ export default function DayDetailDrawer({ open, onClose, day, employeeName, cale
                                     ) : '—'}
                                 </div>
                                 <p className="text-[10px] text-slate-500 mt-0.5">
-                                    {!hasTarget ? 'Hedefsiz gün' : efficiency >= 100 ? 'Hedef üstü' : efficiency >= 80 ? 'İyi' : efficiency >= 60 ? 'Orta' : 'Düşük'}
+                                    {!hasTarget ? 'Hedefsiz gün' : deficit > 0 ? 'Hedef altı' : 'Hedefe ulaşıldı'}
                                 </p>
                             </div>
 
@@ -234,17 +225,17 @@ export default function DayDetailDrawer({ open, onClose, day, employeeName, cale
                                 </div>
                             )}
 
-                            {/* Raporlu/İzinli (hastane ziyareti) — yalnız HV>0 ise göster */}
+                            {/* Hastane ziyareti günlük krediye bir defa dahil edilir. */}
                             {hospitalVisit > 0 && (
                                 <div className="rounded-xl border border-purple-200 bg-purple-50/50 p-4">
                                     <div className="flex items-center gap-1.5 mb-1.5">
                                         <Stethoscope size={11} className="text-purple-600" />
-                                        <span className="text-[9px] font-bold text-slate-500 uppercase tracking-[0.15em]">Raporlu/İzinli</span>
+                                        <span className="text-[9px] font-bold text-slate-500 uppercase tracking-[0.15em]">Hastane ziyareti</span>
                                     </div>
                                     <div className="text-2xl font-black text-purple-800 tabular-nums">
                                         {formatHours(hospitalVisit)}
                                     </div>
-                                    <p className="text-[10px] text-slate-500 mt-0.5">Sağlık raporu / izin</p>
+                                    <p className="text-[10px] text-slate-500 mt-0.5">Hedefe sayılan süre</p>
                                 </div>
                             )}
                         </div>
@@ -278,7 +269,14 @@ export default function DayDetailDrawer({ open, onClose, day, employeeName, cale
                                     <div
                                         className="h-full bg-orange-400 transition-all"
                                         style={{ width: barWidth(report) }}
-                                        title={`Rapor: ${formatHours(report)}`}
+                                        title={`Rapor / Özel izin · ${formatHours(report)}`}
+                                    />
+                                )}
+                                {hospitalVisit > 0 && (
+                                    <div
+                                        className="h-full bg-purple-500 transition-all"
+                                        style={{ width: barWidth(hospitalVisit) }}
+                                        title={`Hastane ziyareti · ${formatHours(hospitalVisit)}`}
                                     />
                                 )}
                                 {leave > 0 && (
@@ -314,7 +312,12 @@ export default function DayDetailDrawer({ open, onClose, day, employeeName, cale
                                 )}
                                 {report > 0 && (
                                     <span className="flex items-center gap-1 text-slate-500">
-                                        <span className="w-2 h-2 rounded-sm bg-orange-400" /> Rapor {formatHours(report)}
+                                        <span className="w-2 h-2 rounded-sm bg-orange-400" /> Rapor / Özel izin {formatHours(report)}
+                                    </span>
+                                )}
+                                {hospitalVisit > 0 && (
+                                    <span className="flex items-center gap-1 text-slate-500">
+                                        <span className="w-2 h-2 rounded-sm bg-purple-500" /> Hastane ziyareti {formatHours(hospitalVisit)}
                                     </span>
                                 )}
                                 {leave > 0 && (
@@ -398,9 +401,8 @@ export default function DayDetailDrawer({ open, onClose, day, employeeName, cale
                             <p className="text-[10px] text-slate-500 leading-relaxed flex items-start gap-2">
                                 <Coffee size={11} className="text-slate-400 flex-shrink-0 mt-0.5" />
                                 <span>
-                                    Çalışma süresi mola hariç net süreyi gösterir; izin süresi çalışmaya eklenmez,
-                                    hedefi karşılayan ayrı kalem olarak gösterilir. Ek mesai onaylı segmentleri kapsar.
-                                    Detaylı kayıtlar için ilgili çalışanın "Devam Takibi" sayfasını ziyaret edin.
+                                    Doluluk hesabında normal mesai, dış görev, izin, rapor ve hastane ziyareti süreleri yer alır.
+                                    Toplama ayrıca onaylı fazla mesai eklenir.
                                 </span>
                             </p>
                         </div>

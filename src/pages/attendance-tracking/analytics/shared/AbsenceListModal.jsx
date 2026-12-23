@@ -1,5 +1,7 @@
 import React, { useMemo } from 'react';
 import { Modal, Empty, Tag } from 'antd';
+import { fmtSaDk } from '../../../../utils/dateUtils';
+import { dayCredits } from '../tabs/performance/personalDetail';
 import { XCircle, Calendar, X as CloseIcon, AlertTriangle } from 'lucide-react';
 
 /**
@@ -76,7 +78,7 @@ export default function AbsenceListModal({ open, onClose, calendarData = [], emp
                 content: { padding: 0, overflow: 'hidden', borderRadius: 20 },
             }}
             closeIcon={null}
-            destroyOnClose
+            destroyOnHidden
             centered={false}
         >
             {/* Header */}
@@ -165,13 +167,11 @@ export default function AbsenceListModal({ open, onClose, calendarData = [], emp
                         </div>
                         <div className="space-y-1.5">
                             {partials.map((a) => {
-                                const worked = a.daily?.worked ?? null;
-                                const target = a.daily?.target ?? 8;
-                                // İzin çalışmaya dahil değil ama hedefi karşılar; eksik backend'den.
-                                const leave = a.daily?.leave ?? 0;
+                                const { covered, visit } = dayCredits(a.daily ?? {});
+                                const target = a.daily?.target;
                                 const deficit = a.daily?.missing != null
                                     ? a.daily.missing
-                                    : (worked != null ? Math.max(0, target - worked - leave) : null);
+                                    : (target > 0 ? Math.max(0, target - covered) : null);
                                 return (
                                     <div
                                         key={a.date}
@@ -186,18 +186,19 @@ export default function AbsenceListModal({ open, onClose, calendarData = [], emp
                                             </p>
                                             <p className="text-[10px] text-slate-500">
                                                 {a.fmt.day}
-                                                {worked != null && (
+                                                {a.daily && (
                                                     <span className="ml-2 text-amber-600 font-semibold tabular-nums">
-                                                        Çalışma: {worked}sa
-                                                        {leave > 0 && ` + ${a.daily?.leave_label || 'İzin'}: ${leave}sa`}
-                                                        {' '}/ Hedef: {target}sa
+                                                        Hedefe katkı {fmtSaDk(covered)}
+                                                        {target > 0 && ` / ${fmtSaDk(target)}`}
+                                                        {a.daily.leave > 0 && ` · ${a.daily.leave_label || 'İzin'} ${fmtSaDk(a.daily.leave)}`}
+                                                        {visit > 0 && ` · Hastane ziyareti ${fmtSaDk(visit)}`}
                                                     </span>
                                                 )}
                                             </p>
                                         </div>
                                         {deficit != null && deficit > 0 && (
                                             <Tag color="warning" className="!m-0 !text-[9px] !py-0 !px-1.5">
-                                                {deficit.toFixed(1)}sa eksik
+                                                {fmtSaDk(deficit)} eksik
                                             </Tag>
                                         )}
                                     </div>

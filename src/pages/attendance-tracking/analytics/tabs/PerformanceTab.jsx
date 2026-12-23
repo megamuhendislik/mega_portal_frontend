@@ -19,7 +19,7 @@ import LeaveTimelineModal from '../shared/LeaveTimelineModal';
 import AbsenceListModal from '../shared/AbsenceListModal';
 import {
     LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-    ResponsiveContainer, Area, AreaChart, ComposedChart, Legend, ReferenceLine,
+    ResponsiveContainer, Area, AreaChart, ComposedChart, Legend,
     Cell,
 } from 'recharts';
 
@@ -31,25 +31,19 @@ import GroupingPanel from './performance/GroupingPanel';
 import HeatmapView from './performance/HeatmapView';
 import WeeklyLimitPanel from './performance/WeeklyLimitPanel';
 import { applyPresets, TR_NORM as TR_NORM_HELPER } from './performance/helpers';
+import { dayCredits, forEmployee, leaveBalance, mealCard, targetRatio } from './performance/personalDetail';
+import { fmtSaDk } from '../../../../utils/dateUtils';
 
 // HH:MM formatter — "s:dd"
 const hoursFormatter = (value, name) => {
-    if (typeof value === 'number' && value % 1 !== 0) {
-        const h = Math.floor(value);
-        const m = String(Math.round((value % 1) * 60)).padStart(2, '0');
+    if (typeof value === 'number') {
+        const minutes = Math.round(value * 60);
+        const h = String(Math.floor(minutes / 60)).padStart(2, '0');
+        const m = String(minutes % 60).padStart(2, '0');
         return [`${h}:${m}`, name];
     }
     return [value, name];
 };
-
-// Saat (ondalık) → "Xs YYdk"
-function fmtHm(v) {
-    const x = Math.max(0, v || 0);
-    const h = Math.floor(x);
-    const m = Math.round((x - h) * 60);
-    if (h === 0 && m === 0) return '0';
-    return m ? `${h}s ${String(m).padStart(2, '0')}dk` : `${h}s`;
-}
 
 // Tooltip satırı (module seviyesinde — render sırasında bileşen oluşturmamak için)
 function TipLine({ c, label, val, bold }) {
@@ -60,7 +54,7 @@ function TipLine({ c, label, val, bold }) {
                 {label}
             </span>
             <span className={`tabular-nums ${bold ? 'font-black text-slate-800' : 'font-semibold text-slate-700'}`}>
-                {fmtHm(val)}
+                {fmtSaDk(val)}
             </span>
         </div>
     );
@@ -76,9 +70,10 @@ function DailyHoursTooltip({ active, payload }) {
             <TipLine c="#6366f1" label="Normal" val={d.normal} />
             {d.gorev > 0 && <TipLine c="#a5b4fc" label="Dış Görev" val={d.gorev} />}
             {d.izin > 0 && <TipLine c="#06b6d4" label={d.leaveLabel || 'İzin'} val={d.izin} />}
-            {d.rapor > 0 && <TipLine c="#fb923c" label="Rapor" val={d.rapor} />}
+            {d.rapor > 0 && <TipLine c="#fb923c" label="Rapor / Özel izin" val={d.rapor} />}
+            {d.visit > 0 && <TipLine c="#a855f7" label="Hastane ziyareti" val={d.visit} />}
             <TipLine c="#f59e0b" label="Fazla Mesai" val={d.ot} />
-            <TipLine label="Toplam Çalışma" val={d.worked} bold />
+            <TipLine label="Krediler dahil toplam" val={d.total} bold />
             <TipLine c="#ef4444" label="Eksik" val={d.eksik} />
             {d.hedef != null ? (
                 <TipLine label="Hedef" val={d.hedef} />
@@ -90,8 +85,8 @@ function DailyHoursTooltip({ active, payload }) {
             <div className="border-t border-slate-100 pt-1 mt-1">
                 <TipLine c="#10b981" label="Mola (öğle hariç)" val={d.molaTotal} />
                 <div className="flex items-center justify-between gap-4 text-[10px] text-slate-500 pl-3.5">
-                    <span>Kullanım: <span className="tabular-nums">{fmtHm(d.molaUsage)}</span></span>
-                    <span>Aşım: <span className="tabular-nums font-semibold text-rose-500">{fmtHm(d.molaOverage)}</span></span>
+                    <span>Kullanım: <span className="tabular-nums">{fmtSaDk(d.molaUsage)}</span></span>
+                    <span>Aşım: <span className="tabular-nums font-semibold text-rose-500">{fmtSaDk(d.molaOverage)}</span></span>
                 </div>
             </div>
         </div>
@@ -912,9 +907,32 @@ function TeamOverviewMode({ onSelectPerson }) {
 // ════════════════════════════════════════════════════════════════════
 
 function PersonalDetailMode({ selectedId, setSelectedId, onBack }) {
-    const { employees, queryParams } = useAnalytics();
+    const { employees, queryParams, refreshKey } = useAnalytics();
+    return (
+        <div className="space-y-5">
+            <button
+                onClick={onBack}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 text-[12px] font-bold text-slate-600 hover:text-indigo-700 transition-all"
+            >
+                <ChevronLeft size={14} /> Ekip Listesine Dön
+            </button>
+            <PersonPicker employees={employees} selectedId={selectedId} onChange={setSelectedId} />
+            {/* Kişi, dönem veya filtre değiştiği anda eski rapor ve açık gün detayı kalkar. */}
+            {selectedId ? (
+                <PersonalReport
+                    key={JSON.stringify([selectedId, queryParams, refreshKey])}
+                    selectedId={selectedId}
+                    queryParams={queryParams}
+                    employee={employees.find((e) => e.id === selectedId)}
+                />
+            ) : <EmptyState message="Kişi seçin" />}
+        </div>
+    );
+}
+
+function PersonalReport({ selectedId, queryParams, employee }) {
     const [personalData, setPersonalData] = useState(null);
-    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState('');
 
     // Day detail drawer
     const [dayDrawerOpen, setDayDrawerOpen] = useState(false);
@@ -925,34 +943,29 @@ function PersonalDetailMode({ selectedId, setSelectedId, onBack }) {
     const [absenceModalOpen, setAbsenceModalOpen] = useState(false);
 
     useEffect(() => {
-        if (!selectedId) return undefined;
-        let cancelled = false;
-        // setState'leri microtask'a ertele — react-hooks/set-state-in-effect uyumlu
-        Promise.resolve().then(() => {
-            if (!cancelled) setLoading(true);
-        });
+        const controller = new AbortController();
         api.get('/attendance-analytics/', {
             params: { ...queryParams, employee_id: selectedId },
+            signal: controller.signal,
         })
             .then((res) => {
-                if (cancelled) return;
-                setPersonalData(res.data);
+                if (controller.signal.aborted) return;
+                const report = forEmployee(res.data, selectedId);
+                if (report) setPersonalData(report);
+                else setError('Seçilen çalışana ait mesai verisi alınamadı.');
             })
-            .catch(() => {
-                if (cancelled) return;
-                setPersonalData(null);
-            })
-            .finally(() => {
-                if (!cancelled) setLoading(false);
+            .catch((err) => {
+                if (!controller.signal.aborted) {
+                    setError(err.response?.data?.error || 'Mesai verileri yüklenemedi. Yenile ile tekrar deneyin.');
+                }
             });
-        return () => { cancelled = true; };
+        return () => controller.abort();
     }, [selectedId, queryParams]);
 
     // Daily hours (Composed chart)
     const dailyHours = useMemo(() => {
         if (!personalData?.daily_hours) return [];
         const dayNames = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
-        const r1 = (v) => Math.round((v || 0) * 10) / 10;
         return personalData.daily_hours.map((d) => {
             const dt = new Date(d.date + 'T00:00:00');
             const dayName = dayNames[dt.getDay()];
@@ -960,25 +973,26 @@ function PersonalDetailMode({ selectedId, setSelectedId, onBack }) {
             // (normal/ot/missing/break_total/break_usage/break_overage).
             // İzin (saatlik/tam gün) normal'e dahil DEĞİL; ayrı 'leave' + 'leave_label'.
             // Normal yalnız kart mesaisi; dış görev ve rapor ayrı dilim.
-            const normal = d.normal != null ? r1(d.normal) : r1((d.worked || 0) - (d.ot || 0));
+            const { normal, visit, total } = dayCredits(d);
             return {
                 date: `${d.date?.slice(8)}/${d.date?.slice(5, 7)}`,
                 fullDate: d.date,
                 dayLabel: `${dayName} ${d.date?.slice(8)}`,
                 normal,
-                gorev: r1(d.duty),
-                izin: r1(d.leave),
-                rapor: r1(d.report),
+                gorev: d.duty ?? 0,
+                izin: d.leave ?? 0,
+                rapor: d.report ?? 0,
+                visit,
                 leaveLabel: d.leave_label,
-                ot: r1(d.ot),
-                eksik: r1(d.missing),
+                ot: d.ot ?? 0,
+                eksik: d.missing ?? 0,
                 // Takvimden gerçek günlük hedef; tatil (0) → null, hedef çizgisi kırılır.
                 hedef: d.target > 0 ? d.target : null,
-                molaTotal: r1(d.break_total),
-                molaUsage: r1(d.break_usage),
-                molaOverage: r1(d.break_overage),
+                molaTotal: d.break_total ?? 0,
+                molaUsage: d.break_usage ?? 0,
+                molaOverage: d.break_overage ?? 0,
                 status: d.status,
-                worked: r1(d.worked),
+                total,
                 _raw: d,
             };
         });
@@ -1023,14 +1037,19 @@ function PersonalDetailMode({ selectedId, setSelectedId, onBack }) {
         full: 'bg-emerald-400 hover:bg-emerald-500',
         partial: 'bg-amber-400 hover:bg-amber-500',
         absent: 'bg-red-400 hover:bg-red-500',
+        unrecorded: 'bg-slate-400 hover:bg-slate-500',
         leave: 'bg-sky-400 hover:bg-sky-500',
         off: 'bg-slate-200 hover:bg-slate-300',
         future: 'bg-slate-100 hover:bg-slate-200',
     };
+    const statusLabels = {
+        full: 'Tam', partial: 'Kısmi', absent: 'Devamsız', leave: 'İzinli',
+        off: 'Tatil', unrecorded: 'Kayıt yok', future: 'Gelecek',
+    };
 
     const kpi = personalData?.kpi;
     const summary = personalData?.summary;
-    const selectedEmp = employees.find((e) => e.id === selectedId);
+    const selectedEmp = employee || kpi?.employee;
     const selectedEmpName = selectedEmp?.name || selectedEmp?.full_name || '';
 
     // Daily map for absence modal
@@ -1040,36 +1059,21 @@ function PersonalDetailMode({ selectedId, setSelectedId, onBack }) {
     const handleCalendarClick = (day) => {
         if (!day || day.status === 'future') return;
         const daily = dailyHours.find((d) => d.fullDate === day.date);
-        // If we have detailed daily hours, use them; otherwise build a stub
-        // Kayıtsız gün: hedef bilinmiyor → null (drawer "Hedefsiz gün" gösterir)
-        const dayDetail = daily ? daily._raw : { date: day.date, worked: 0, ot: 0, target: null, status: day.status === 'absent' ? 'ABSENT' : '' };
+        const dayDetail = daily ? daily._raw : { date: day.date, target: null };
         setSelectedDay({ ...dayDetail, calendarStatus: day.status });
         setDayDrawerOpen(true);
     };
 
-    if (loading) return <LoadingSkeleton rows={4} />;
+    if (error) return <div role="alert" className="p-4 text-sm text-red-700">{error}</div>;
+    const ratio = (value) => {
+        const display = targetRatio(kpi, value);
+        return { value: display, suffix: display === '—' ? '' : '%' };
+    };
+    const normalRatio = kpi && ratio(kpi.normal_completion_pct ?? kpi.efficiency_pct);
 
     return (
         <div className="space-y-5">
-            {/* Geri butonu + PersonPicker */}
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-                <button
-                    onClick={onBack}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 text-[12px] font-bold text-slate-600 hover:text-indigo-700 transition-all"
-                >
-                    <ChevronLeft size={14} /> Ekip Listesine Dön
-                </button>
-            </div>
-
-            <PersonPicker
-                employees={employees}
-                selectedId={selectedId}
-                onChange={setSelectedId}
-            />
-
-            {!personalData ? (
-                <EmptyState message="Kişi seçin" />
-            ) : (
+            {!personalData ? <LoadingSkeleton rows={4} /> : (
                 <>
                     {/* Selected emp info banner */}
                     {selectedEmp && (
@@ -1088,7 +1092,10 @@ function PersonalDetailMode({ selectedId, setSelectedId, onBack }) {
                                 <div className="text-right flex-shrink-0">
                                     <div className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Dönem</div>
                                     <div className="text-[11px] font-bold text-slate-700 tabular-nums">
-                                        {personalData.period.start_date?.slice(5)} – {personalData.period.end_date?.slice(5)}
+                                        {personalData.period.start_date?.split('-').reverse().join('.')} – {personalData.period.end_date?.split('-').reverse().join('.')}
+                                    </div>
+                                    <div className="text-[11px] text-slate-600">
+                                        Yükümlülük {kpi.has_target === false ? '—' : fmtSaDk(kpi.prorated_target_hours)}
                                     </div>
                                 </div>
                             )}
@@ -1102,30 +1109,30 @@ function PersonalDetailMode({ selectedId, setSelectedId, onBack }) {
                             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
                                 <KPICard
                                     title="Yapılan Normal Mesai"
-                                    value={kpi.normal_completion_pct ?? kpi.efficiency_pct ?? 0}
-                                    suffix="%" icon={Target}
-                                    gradient="indigo" delta={kpi.vs_prev?.efficiency}
-                                    subtitle="Hedefe katkı / Yükümlülük (cap 100)"
+                                    {...normalRatio}
+                                    icon={Target}
+                                    gradient="indigo" delta={normalRatio.value === '—' ? null : kpi.vs_prev?.efficiency}
+                                    subtitle="Hedefe katkı / Yükümlülük (en çok %100)"
                                     info={METRIC_EXPLANATIONS.efficiency}
                                 />
                                 <KPICard
                                     title="Toplam Yapılan Mesai"
-                                    value={kpi.total_completion_pct ?? 0}
-                                    suffix="%" icon={TrendingUp}
+                                    {...ratio(kpi.total_completion_pct)}
+                                    icon={TrendingUp}
                                     gradient="emerald"
                                     subtitle="(Hedefe katkı + Fazla Mesai) / Yükümlülük"
                                 />
                                 <KPICard
                                     title="Fazla Mesai / Yükümlülük"
-                                    value={kpi.ot_to_target_pct ?? 0}
-                                    suffix="%" icon={Activity}
+                                    {...ratio(kpi.ot_to_target_pct)}
+                                    icon={Activity}
                                     gradient="amber"
                                     subtitle="Fazla mesai oranı"
                                 />
                                 <KPICard
                                     title="Eksik / Yükümlülük"
-                                    value={kpi.missing_to_target_pct ?? 0}
-                                    suffix="%" icon={BarChart3}
+                                    {...ratio(kpi.missing_to_target_pct)}
+                                    icon={BarChart3}
                                     gradient="red"
                                     subtitle="Eksik mesai oranı"
                                 />
@@ -1135,14 +1142,14 @@ function PersonalDetailMode({ selectedId, setSelectedId, onBack }) {
                                     suffix={kpi.ot_to_normal_pct == null ? '' : '%'}
                                     icon={TrendingUp}
                                     gradient="violet"
-                                    subtitle="Fazla mesai yoğunluğu"
+                                    subtitle="Onaylı fazla mesai / Hedefe katkı"
                                 />
                             </div>
 
                             {/* 6 saat-bazlı mini KPI */}
                             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
                                 <KPICard mini
-                                    title="Normal Mesai" value={kpi.normal_hours ?? Math.max(0, (kpi.total_worked_hours || 0) - (kpi.overtime_hours || 0))}
+                                    title="Normal Mesai" value={kpi.normal_hours ?? '—'}
                                     suffix="sa" icon={Clock} gradient="indigo"
                                     subtitle={`Yükümlülük: ${kpi.prorated_target_hours || 0}sa`}
                                 />
@@ -1169,7 +1176,7 @@ function PersonalDetailMode({ selectedId, setSelectedId, onBack }) {
                                 <KPICard mini
                                     title="Eksik Mesai" value={kpi.missing_hours}
                                     suffix="sa" icon={BarChart3} gradient="red"
-                                    delta={kpi.vs_prev?.missing} info={METRIC_EXPLANATIONS.missing_hours}
+                                    delta={kpi.vs_prev?.missing} invertColor info={METRIC_EXPLANATIONS.missing_hours}
                                 />
                             </div>
                         </>
@@ -1181,9 +1188,9 @@ function PersonalDetailMode({ selectedId, setSelectedId, onBack }) {
                             {[
                                 { label: 'Ort. Giriş', value: summary.avg_check_in || '—', icon: AlarmClock, color: 'emerald' },
                                 { label: 'Ort. Çıkış', value: summary.avg_check_out || '—', icon: AlarmClock, color: 'indigo' },
-                                { label: 'Yemek Oranı', value: `${summary.meal_orders || 0}/${summary.meal_working_days || 0}`, icon: Coffee, color: 'cyan' },
+                                { ...mealCard(summary), icon: Coffee, color: 'cyan' },
                             ].map((item, i) => (
-                                <KPICard key={i} mini title={item.label} value={item.value} icon={item.icon} gradient={item.color} />
+                                <KPICard key={i} mini title={item.label} value={item.value} suffix={item.suffix} icon={item.icon} gradient={item.color} />
                             ))}
                         </div>
                     )}
@@ -1191,7 +1198,7 @@ function PersonalDetailMode({ selectedId, setSelectedId, onBack }) {
                     {/* Daily hours composed chart */}
                     <SectionCard
                         title="Günlük Çalışma Saatleri" icon={Clock} iconGradient="from-indigo-500 to-indigo-600"
-                        subtitle="Gün başına toplam: normal + dış görev + izin + rapor + fazla mesai (üst üste) ve eksik — mola kırılımı için üzerine gelin"
+                        subtitle="Günlük toplama normal mesai, dış görev, izin ve rapor süreleri ile onaylı fazla mesai dahildir. Eksik süre ayrı gösterilir."
                     >
                         {dailyHours.length > 0 ? (
                             <div className="h-80">
@@ -1199,7 +1206,7 @@ function PersonalDetailMode({ selectedId, setSelectedId, onBack }) {
                                     <ComposedChart data={dailyHours} barGap={2} barSize={12}>
                                         <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
                                         <XAxis dataKey="dayLabel" tick={{ fontSize: 9, fontWeight: 600 }} interval="preserveStartEnd" angle={-30} textAnchor="end" height={50} />
-                                        <YAxis tick={{ fontSize: 10 }} domain={[0, 'auto']} unit="h" />
+                                        <YAxis tick={{ fontSize: 10 }} domain={[0, 'auto']} unit="sa" />
                                         <Tooltip content={<DailyHoursTooltip />} cursor={{ fill: 'rgba(99, 102, 241, 0.06)' }} />
                                         <Legend wrapperStyle={{ fontSize: '11px', fontWeight: 700 }} />
                                         {/* Normal + Dış Görev + İzin + Rapor + FM üst üste (stackId a); Eksik ayrı çubuk (stackId b) */}
@@ -1209,7 +1216,10 @@ function PersonalDetailMode({ selectedId, setSelectedId, onBack }) {
                                         )}
                                         <Bar dataKey="izin" name="İzin" stackId="a" fill="#06b6d4" radius={[0, 0, 0, 0]} />
                                         {dailyHours.some((d) => d.rapor > 0) && (
-                                            <Bar dataKey="rapor" name="Rapor" stackId="a" fill="#fb923c" radius={[0, 0, 0, 0]} />
+                                            <Bar dataKey="rapor" name="Rapor / Özel izin" stackId="a" fill="#fb923c" radius={[0, 0, 0, 0]} />
+                                        )}
+                                        {dailyHours.some((d) => d.visit > 0) && (
+                                            <Bar dataKey="visit" name="Hastane ziyareti" stackId="a" fill="#a855f7" />
                                         )}
                                         <Bar dataKey="ot" name="Fazla Mesai" stackId="a" fill="#f59e0b" radius={[3, 3, 0, 0]} />
                                         <Bar dataKey="eksik" name="Eksik" stackId="b" fill="#ef4444" radius={[3, 3, 0, 0]} />
@@ -1248,8 +1258,6 @@ function PersonalDetailMode({ selectedId, setSelectedId, onBack }) {
                                             tickFormatter={(v) => `${Math.floor(v)}:${String(Math.round((v % 1) * 60)).padStart(2, '0')}`} />
                                         <Tooltip content={<ChartTooltip formatter={hoursFormatter} />} />
                                         <Legend wrapperStyle={{ fontSize: '11px', fontWeight: 700 }} />
-                                        <ReferenceLine y={9} stroke="#94a3b8" strokeDasharray="4 4" strokeWidth={1}
-                                            label={{ value: '09:00', position: 'left', style: { fontSize: 9, fill: '#94a3b8' } }} />
                                         <Area type="monotone" dataKey="giriş" name="Giriş" stroke="#10b981" strokeWidth={2.5}
                                             fill="url(#gradEntry)" dot={{ r: 2.5, fill: '#10b981' }} activeDot={{ r: 5 }} />
                                         <Area type="monotone" dataKey="çıkış" name="Çıkış" stroke="#6366f1" strokeWidth={2.5}
@@ -1264,7 +1272,7 @@ function PersonalDetailMode({ selectedId, setSelectedId, onBack }) {
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                         <SectionCard
                             title="Haftalık Çalışma Örüntüsü" icon={TrendingUp} iconGradient="from-violet-500 to-purple-600"
-                            subtitle="Ortalama gün bazlı çalışma saatleri"
+                            subtitle="Çalışılan günlerde normal mesai, dış görev ve onaylı fazla mesai ortalaması"
                         >
                             {weeklyPattern.length > 0 ? (
                                 <div className="h-60">
@@ -1273,8 +1281,7 @@ function PersonalDetailMode({ selectedId, setSelectedId, onBack }) {
                                             <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
                                             <XAxis dataKey="day" tick={{ fontSize: 11, fontWeight: 700 }} />
                                             <YAxis tick={{ fontSize: 10 }} domain={[0, 12]} />
-                                            <Tooltip content={<ChartTooltip formatter={hoursFormatter} />} />
-                                            <ReferenceLine y={8} stroke="#ef4444" strokeDasharray="5 3" strokeWidth={1} />
+                                            <Tooltip content={<ChartTooltip formatter={(value, name) => [fmtSaDk(value), name]} />} />
                                             <Bar dataKey="saat" name="Ort. Saat" radius={[8, 8, 0, 0]}>
                                                 {weeklyPattern.map((e, i) => <Cell key={i} fill={e.fill} />)}
                                             </Bar>
@@ -1310,7 +1317,7 @@ function PersonalDetailMode({ selectedId, setSelectedId, onBack }) {
                                                     onClick={() => isClickable && handleCalendarClick(d)}
                                                     disabled={!isClickable}
                                                     className={`w-full aspect-square rounded-md transition-all relative group ${statusColors[d.status] || 'bg-slate-100'} ${isClickable ? 'cursor-pointer hover:scale-110 hover:ring-2 hover:ring-indigo-300 hover:z-10' : 'cursor-not-allowed opacity-60'}`}
-                                                    title={`${d.date}: ${d.status}`}
+                                                    title={`${d.date} · ${statusLabels[d.status] || 'Bilinmiyor'}`}
                                                 >
                                                     <span className="absolute inset-0 flex items-center justify-center text-[8px] font-bold text-white/80 opacity-0 group-hover:opacity-100 transition-opacity">
                                                         {d.date?.slice(8)}
@@ -1320,7 +1327,7 @@ function PersonalDetailMode({ selectedId, setSelectedId, onBack }) {
                                         })}
                                     </div>
                                     <div className="flex items-center gap-3 mt-3 text-[9px] font-bold text-slate-400 flex-wrap">
-                                        {Object.entries({ full: 'Tam', partial: 'Kısmi', absent: 'Devamsız', leave: 'İzinli', off: 'Tatil' }).map(([k, v]) => (
+                                        {Object.entries(statusLabels).map(([k, v]) => (
                                             <div key={k} className="flex items-center gap-1">
                                                 <div className={`w-3 h-3 rounded ${statusColors[k]}`} />
                                                 {v}
@@ -1344,7 +1351,7 @@ function PersonalDetailMode({ selectedId, setSelectedId, onBack }) {
                                 className="bg-white rounded-2xl border border-slate-200/80 p-5 space-y-3 hover:border-violet-300 hover:shadow-md hover:-translate-y-0.5 transition-all text-left group"
                             >
                                 <div className="flex items-center justify-between">
-                                    <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">İzin Durumu</h4>
+                                    <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Yıllık İzin Durumu</h4>
                                     <span className="text-[9px] font-bold text-violet-500 group-hover:text-violet-700 flex items-center gap-0.5">
                                         Detay <ChevronRight size={10} />
                                     </span>
@@ -1352,12 +1359,12 @@ function PersonalDetailMode({ selectedId, setSelectedId, onBack }) {
                                 <KPIProgressBar
                                     label="Kullanılan İzin"
                                     value={summary.leave_used || 0}
-                                    max={summary.leave_total || 14}
+                                    max={summary.leave_total || 0}
                                     suffix={` / ${summary.leave_total || 0} gün`}
                                     color="#8b5cf6"
                                 />
                                 <p className="text-[10px] text-slate-400">
-                                    Kalan: <strong className="text-slate-600">{Math.max(0, (summary.leave_total || 0) - (summary.leave_used || 0))} gün</strong>
+                                    Güncel bakiye <strong className="text-slate-600">{leaveBalance(summary)} gün</strong>
                                 </p>
                             </button>
 
@@ -1373,7 +1380,7 @@ function PersonalDetailMode({ selectedId, setSelectedId, onBack }) {
                                     </span>
                                 </div>
                                 <div className="text-3xl font-black text-red-500">
-                                    {summary.absence_days || 0}<span className="text-sm text-slate-400 ml-1">gün</span>
+                                    {calendarData.filter((d) => d.status === 'absent').length}<span className="text-sm text-slate-400 ml-1">gün</span>
                                 </div>
                                 <p className="text-[10px] text-slate-400">Bu dönemdeki tüm devamsız günler</p>
                             </button>
@@ -1407,6 +1414,7 @@ function PersonalDetailMode({ selectedId, setSelectedId, onBack }) {
                 employeeName={selectedEmpName}
                 leaveUsed={summary?.leave_used}
                 leaveTotal={summary?.leave_total}
+                leaveRemaining={summary && leaveBalance(summary)}
             />
 
             {/* Absence list modal */}

@@ -187,6 +187,7 @@ export function AnalyticsProvider({ children }) {
     const [loading, setLoading] = useState(false);
     const [compareLoading, setCompareLoading] = useState(false);
     const [lastFetchedAt, setLastFetchedAt] = useState(null);
+    const [refreshKey, setRefreshKey] = useState(0);
     const [sectionLastFetchedAt, setSectionLastFetchedAt] = useState({});
     const [error, setError] = useState(null);
     const [sectionErrors, setSectionErrors] = useState({});
@@ -587,7 +588,8 @@ export function AnalyticsProvider({ children }) {
         // Data
         data, loading, lastFetchedAt, sectionLastFetchedAt, queryParams, compareQueryParams,
         error, sectionErrors, setSectionError, clearSectionError,
-        refetch: () => { fetchData(); fetchCompareData(); },
+        refreshKey,
+        refetch: () => { setRefreshKey((key) => key + 1); fetchData(); fetchCompareData(); },
     }), [startDate, endDate, periodLabel, isMultiMonth, monthOffset,
         navigateMonth, navigateRange,
         viewMode, selectedYear, switchToYearly, switchToMonthly,
@@ -599,7 +601,7 @@ export function AnalyticsProvider({ children }) {
         departments, positions, employees, employeesLoading,
         data, loading, lastFetchedAt, sectionLastFetchedAt, queryParams, compareQueryParams,
         error, sectionErrors, setSectionError, clearSectionError,
-        fetchData, fetchCompareData]);
+        fetchData, fetchCompareData, refreshKey]);
 
     return <AnalyticsContext.Provider value={value}>{children}</AnalyticsContext.Provider>;
 }

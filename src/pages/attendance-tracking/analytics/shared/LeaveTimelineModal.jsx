@@ -8,8 +8,7 @@ import api from '../../../../services/api';
 /**
  * LeaveTimelineModal — kişinin yıllık izin geçmişi.
  *
- * Backend endpoint: GET /leave-requests/?employee_id={id}
- * (year filtresini frontend uyguluyor — backend tüm taleplerini döner)
+ * Backend endpoint: GET /leave-requests/?employee_id={id}&category=LEAVE
  *
  * Props:
  *  - open: boolean
@@ -27,6 +26,7 @@ const STATUS_CFG = {
     PENDING_MANAGER_APPROVAL: { label: 'Bekliyor', color: 'warning', icon: Clock },
     REJECTED: { label: 'Reddedildi', color: 'error', icon: XCircle },
     CANCELLED: { label: 'İptal', color: 'default', icon: XCircle },
+    ESCALATED: { label: 'Üst onayda', color: 'warning', icon: Clock },
 };
 
 const TR_MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
@@ -42,7 +42,7 @@ function formatDate(s) {
     }
 }
 
-export default function LeaveTimelineModal({ open, onClose, employeeId, employeeName, leaveUsed, leaveTotal }) {
+export default function LeaveTimelineModal({ open, onClose, employeeId, employeeName, leaveUsed, leaveTotal, leaveRemaining }) {
     const [data, setData] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
@@ -57,7 +57,7 @@ export default function LeaveTimelineModal({ open, onClose, employeeId, employee
             setError(null);
         });
         // Backend: /leave-requests/ list endpoint — employee_id filtresi destekleniyor
-        api.get('/leave-requests/', { params: { employee_id: employeeId, page_size: 200 } })
+        api.get('/leave-requests/', { params: { employee_id: employeeId, category: 'LEAVE' } })
             .then((res) => {
                 if (cancelled) return;
                 const arr = Array.isArray(res.data) ? res.data : (res.data?.results || []);
@@ -85,14 +85,13 @@ export default function LeaveTimelineModal({ open, onClose, employeeId, employee
             .map(([year, items]) => ({
                 year,
                 items: items.sort((a, b) => (b.start_date || '').localeCompare(a.start_date || '')),
-                total_days: items
-                    .filter((i) => i.status === 'APPROVED' || i.status === 'AUTO_APPROVED')
+                annualDays: items
+                    .filter((i) => i.request_type_detail?.code === 'ANNUAL_LEAVE'
+                        && ['APPROVED', 'AUTO_APPROVED'].includes(i.status))
                     .reduce((s, i) => s + (parseFloat(i.total_days) || 0), 0),
                 count: items.length,
             }));
     }, [data]);
-
-    const remaining = (leaveTotal || 0) - (leaveUsed || 0);
 
     return (
         <Modal
@@ -106,7 +105,7 @@ export default function LeaveTimelineModal({ open, onClose, employeeId, employee
                 content: { padding: 0, overflow: 'hidden', borderRadius: 20 },
             }}
             closeIcon={null}
-            destroyOnClose
+            destroyOnHidden
             centered={false}
         >
             {/* Header */}
@@ -130,7 +129,7 @@ export default function LeaveTimelineModal({ open, onClose, employeeId, employee
                     {employeeName ? `${employeeName} — İzin Zaman Çizelgesi` : 'İzin Zaman Çizelgesi'}
                 </h2>
                 <p className="text-[12px] text-slate-500">
-                    Tüm izin talepleri (yıllık, mazeret ve diğerleri) yıl bazında gruplanmıştır.
+                    Özet güncel yıllık izin bakiyesini gösterir. İzin talepleri başlangıç yılına göre listelenir.
                 </p>
 
                 {/* Üst özet kartlar */}
@@ -146,7 +145,7 @@ export default function LeaveTimelineModal({ open, onClose, employeeId, employee
                         </div>
                         <div className="rounded-lg bg-emerald-50/70 border border-emerald-200 px-3 py-2">
                             <div className="text-[9px] font-bold text-emerald-600 uppercase tracking-[0.15em]">Kalan</div>
-                            <div className="text-lg font-black text-emerald-800 tabular-nums">{remaining > 0 ? remaining : 0}<span className="text-xs text-slate-400 ml-1">gün</span></div>
+                            <div className="text-lg font-black text-emerald-800 tabular-nums">{leaveRemaining}<span className="text-xs text-slate-400 ml-1">gün</span></div>
                         </div>
                     </div>
                 )}
@@ -176,7 +175,7 @@ export default function LeaveTimelineModal({ open, onClose, employeeId, employee
                                 <div className="flex items-baseline gap-3 mb-2">
                                     <h3 className="text-lg font-black text-slate-800">{group.year}</h3>
                                     <span className="text-[11px] font-bold text-slate-400">
-                                        {group.count} talep · {group.total_days} gün onaylı
+                                        {group.count} talep · {group.annualDays} gün onaylı yıllık izin
                                     </span>
                                 </div>
 
@@ -184,7 +183,9 @@ export default function LeaveTimelineModal({ open, onClose, employeeId, employee
                                     {group.items.map((req) => {
                                         const cfg = STATUS_CFG[req.status] || STATUS_CFG.PENDING;
                                         const Icon = cfg.icon;
-                                        const typeName = req.request_type_name || req.leave_type_name || req.request_type?.name || 'İzin';
+                                        const typeName = req.request_type_detail?.name || req.request_type_name || req.leave_type_name || 'İzin';
+                                        const hourly = req.start_time && req.end_time && req.start_date === req.end_date
+                                            && req.request_type_detail?.code !== 'ANNUAL_LEAVE';
                                         return (
                                             <div
                                                 key={req.id}
@@ -214,9 +215,9 @@ export default function LeaveTimelineModal({ open, onClose, employeeId, employee
                                                 </div>
                                                 <div className="text-right flex-shrink-0">
                                                     <div className="text-base font-black text-slate-800 tabular-nums">
-                                                        {parseFloat(req.total_days || 0)}
+                                                        {hourly ? `${req.start_time.slice(0, 5)} – ${req.end_time.slice(0, 5)}` : parseFloat(req.total_days || 0)}
                                                     </div>
-                                                    <div className="text-[9px] font-bold text-slate-400 uppercase">gün</div>
+                                                    <div className="text-[9px] font-bold text-slate-400 uppercase">{hourly ? 'Saat aralığı' : 'gün'}</div>
                                                 </div>
                                             </div>
                                         );
