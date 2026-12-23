@@ -50,7 +50,7 @@ function StatusBadge({ status }) {
     );
 }
 
-function SectionStatusIcon({ passed, failed, warnings }) {
+function SectionStatusIcon({ failed, warnings }) {
     if (failed > 0) return <XCircleIcon className="w-6 h-6 text-red-500" />;
     if (warnings > 0) return <ExclamationTriangleIcon className="w-6 h-6 text-amber-500" />;
     return <CheckCircleIcon className="w-6 h-6 text-green-500" />;

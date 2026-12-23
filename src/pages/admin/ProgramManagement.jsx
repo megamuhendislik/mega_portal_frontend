@@ -44,8 +44,13 @@ const ProgramManagement = () => {
     };
 
     useEffect(() => {
-        fetchPrograms();
-        fetchDashboard();
+        api.get('/external-programs/')
+            .then(res => setPrograms(res.data))
+            .catch(err => console.error('Programs fetch error:', err))
+            .finally(() => setLoading(false));
+        api.get('/external-programs/dashboard/')
+            .then(res => setDashboard(res.data))
+            .catch(err => console.error('Dashboard fetch error:', err));
     }, []);
 
     // Select Program & Load Details

@@ -150,7 +150,9 @@ export default function RequestHealthTab() {
                     });
                     attendanceRecords = attRes.data?.results || attRes.data || [];
                 }
-            } catch { }
+        } catch {
+            // Failed optional lookup; the default state remains visible.
+        }
 
             setDiagnosticResult({
                 requestId: reqId,

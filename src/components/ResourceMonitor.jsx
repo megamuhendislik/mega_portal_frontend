@@ -19,7 +19,7 @@ const ResourceMonitor = () => {
                 const res = await api.get('/system/health-check/get_system_resources/');
                 setData(res.data);
                 setError(null);
-            } catch (err) {
+            } catch {
                 setError("Veri alınamadı veya psutil yüklü değil.");
             } finally {
                 setLoading(false);
@@ -134,7 +134,7 @@ const ResourceMonitor = () => {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-50">
-                            {data.processes.map((proc, i) => (
+                            {data.processes.map((proc) => (
                                 <tr key={proc.pid} className="hover:bg-blue-50/10">
                                     <td className="px-5 py-2 font-mono text-slate-500">{proc.pid}</td>
                                     <td className="px-5 py-2 font-bold text-slate-700">{proc.name}</td>

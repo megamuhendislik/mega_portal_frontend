@@ -31,11 +31,11 @@ export default function YearlyMatrixTab({ onNavigateToPersonel }) {
     // ── State ────────────────────────────────────────────────────
     const [employees, setEmployees] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
-    const [loadingEmployees, setLoadingEmployees] = useState(false);
+    const [loadingEmployees, setLoadingEmployees] = useState(true);
 
     const [listYear, setListYear] = useState(() => getIstanbulYear());
     const [bulkStats, setBulkStats] = useState({});
-    const [loadingStats, setLoadingStats] = useState(false);
+    const [loadingStats, setLoadingStats] = useState(true);
 
     const [settlementData, setSettlementData] = useState(null);
 
@@ -53,7 +53,6 @@ export default function YearlyMatrixTab({ onNavigateToPersonel }) {
 
     // ── Data fetching ────────────────────────────────────────────
     useEffect(() => {
-        setLoadingEmployees(true);
         api.get('/employees/?page_size=1000')
             .then((res) => {
                 const data = res.data.results || res.data;
@@ -63,10 +62,6 @@ export default function YearlyMatrixTab({ onNavigateToPersonel }) {
             .finally(() => setLoadingEmployees(false));
     }, []);
 
-    useEffect(() => {
-        fetchBulkStats();
-    }, [listYear]);
-
     const fetchBulkStats = () => {
         setLoadingStats(true);
         api.get('/system-data/get_bulk_yearly_stats/', { params: { year: listYear } })
@@ -74,6 +69,13 @@ export default function YearlyMatrixTab({ onNavigateToPersonel }) {
             .catch(() => message.error('İstatistik verisi yüklenemedi.'))
             .finally(() => setLoadingStats(false));
     };
+
+    useEffect(() => {
+        api.get('/system-data/get_bulk_yearly_stats/', { params: { year: listYear } })
+            .then((res) => setBulkStats(res.data))
+            .catch(() => message.error('İstatistik verisi yüklenemedi.'))
+            .finally(() => setLoadingStats(false));
+    }, [listYear]);
 
     // ── Settlement ───────────────────────────────────────────────
     const openSettlement = (employee, month, stat) => {

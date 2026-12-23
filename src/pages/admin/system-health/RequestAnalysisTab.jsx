@@ -111,7 +111,7 @@ export default function RequestAnalysisTab() {
             });
             message.success(approve ? 'Yönetici atandı ve onaylandı' : 'Yönetici atandı');
             fetchLifecycle();
-        } catch (err) {
+        } catch {
             message.error('Yönetici atanamadı');
         }
     };

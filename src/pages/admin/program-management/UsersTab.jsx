@@ -6,13 +6,15 @@ const UsersTab = ({ program, onUpdate, onRefresh }) => {
     const [allEmployees, setAllEmployees] = useState([]);
     const [search, setSearch] = useState('');
     const [saving, setSaving] = useState(false);
-    const [selectedIds, setSelectedIds] = useState(new Set());
-    const [loadingEmps, setLoadingEmps] = useState(false);
+    const sourceIds = program?.allowed_users_detail?.map(user => user.id) || [];
+    const sourceKey = `${program?.id || ''}:${sourceIds.join(',')}`;
+    const [selection, setSelection] = useState({ key: sourceKey, ids: new Set(sourceIds) });
+    const selectedIds = selection.key === sourceKey ? selection.ids : new Set(sourceIds);
+    const [loadingEmps, setLoadingEmps] = useState(true);
 
     // Load employees list
     useEffect(() => {
         const loadEmployees = async () => {
-            setLoadingEmps(true);
             try {
                 const res = await api.get('/employees/', { params: { is_active: true, page_size: 9999 } });
                 const data = Array.isArray(res.data) ? res.data : (res.data.results || []);
@@ -25,13 +27,6 @@ const UsersTab = ({ program, onUpdate, onRefresh }) => {
         loadEmployees();
     }, []);
 
-    // Sync selected IDs from program data
-    useEffect(() => {
-        if (program?.allowed_users_detail) {
-            setSelectedIds(new Set(program.allowed_users_detail.map(u => u.id)));
-        }
-    }, [program?.allowed_users_detail]);
-
     const filteredEmployees = allEmployees.filter(emp => {
         const name = `${emp.first_name} ${emp.last_name}`.toLowerCase();
         const dept = (emp.department_name || emp.department?.name || '').toLowerCase();
@@ -40,13 +35,16 @@ const UsersTab = ({ program, onUpdate, onRefresh }) => {
     });
 
     const toggleUser = (empId) => {
-        setSelectedIds(prev => {
-            const next = new Set(prev);
+        setSelection(prev => {
+            const current = prev.key === sourceKey ? prev.ids : new Set(sourceIds);
+            const next = new Set(current);
             if (next.has(empId)) next.delete(empId);
             else next.add(empId);
-            return next;
+            return { key: sourceKey, ids: next };
         });
     };
+
+    const applySelection = (ids) => setSelection({ key: sourceKey, ids });
 
     const saveUsers = async () => {
         setSaving(true);
@@ -63,11 +61,11 @@ const UsersTab = ({ program, onUpdate, onRefresh }) => {
     };
 
     const selectAll = () => {
-        setSelectedIds(new Set(filteredEmployees.map(e => e.id)));
+        applySelection(new Set(filteredEmployees.map(e => e.id)));
     };
 
     const deselectAll = () => {
-        setSelectedIds(new Set());
+        applySelection(new Set());
     };
 
     return (

@@ -128,7 +128,7 @@ const HealthReports = () => {
                     setSummary(summaryRes.value.data);
                 }
             }
-        } catch (error) {
+        } catch {
             toast.error('Veriler yüklenirken hata oluştu.');
         } finally {
             setLoading(false);
@@ -210,7 +210,7 @@ const HealthReports = () => {
             const res = await api.get(`/health-reports/${reportId}/`);
             setDetailModal(res.data);
             fetchData();
-        } catch (error) {
+        } catch {
             toast.error('Dosya silinemedi.');
         }
     };

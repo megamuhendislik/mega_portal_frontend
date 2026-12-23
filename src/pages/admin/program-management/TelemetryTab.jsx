@@ -12,12 +12,12 @@ const fmtDate = (v) => (v ? new Date(v).toLocaleString('tr-TR') : '-');
 const TelemetryTab = ({ programId }) => {
     const [rows, setRows] = useState([]);
     const [count, setCount] = useState(0);
-    const [loading, setLoading] = useState(false);
-    const [expanded, setExpanded] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [expandedState, setExpandedState] = useState({ programId: null, rowId: null });
+    const expanded = expandedState.programId === programId ? expandedState.rowId : null;
 
     const fetchTelemetry = useCallback(async () => {
         if (!programId) return;
-        setLoading(true);
         try {
             const res = await api.get(`/external-programs/${programId}/telemetry/`);
             setRows(res.data.results || []);
@@ -30,9 +30,18 @@ const TelemetryTab = ({ programId }) => {
     }, [programId]);
 
     useEffect(() => {
-        fetchTelemetry();
-        setExpanded(null);
-    }, [fetchTelemetry]);
+        if (!programId) return;
+        api.get(`/external-programs/${programId}/telemetry/`)
+            .then((res) => {
+                setRows(res.data.results || []);
+                setCount(res.data.count || 0);
+            })
+            .catch((err) => {
+                console.error('Telemetry fetch error:', err);
+                setRows([]);
+            })
+            .finally(() => setLoading(false));
+    }, [programId]);
 
     if (loading) {
         return <div className="text-center py-8 text-slate-400">Yükleniyor...</div>;
@@ -56,7 +65,7 @@ const TelemetryTab = ({ programId }) => {
                     Son {rows.length} kayıt gösteriliyor{count > rows.length ? ` (toplam ${count})` : ''}
                 </p>
                 <button
-                    onClick={fetchTelemetry}
+                    onClick={() => { setLoading(true); fetchTelemetry(); }}
                     className="flex items-center gap-1 px-3 py-1.5 text-sm bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
                 >
                     <RefreshCw size={14} /> Yenile
@@ -88,7 +97,7 @@ const TelemetryTab = ({ programId }) => {
                                 <React.Fragment key={row.id}>
                                     <tr
                                         className="hover:bg-slate-50 cursor-pointer"
-                                        onClick={() => setExpanded(isOpen ? null : row.id)}
+                                        onClick={() => setExpandedState({ programId, rowId: isOpen ? null : row.id })}
                                     >
                                         <td className="px-3 py-2 text-slate-400">
                                             {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}

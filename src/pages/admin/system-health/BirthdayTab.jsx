@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import api from '../../../services/api';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import {
@@ -24,31 +24,31 @@ export default function BirthdayTab() {
     const currentMonth = getIstanbulMonth();
     const currentYear = getIstanbulYear();
 
-    useEffect(() => {
-        fetchBirthdays();
-    }, [selectedMonth, selectedYear]);
-
-    useEffect(() => {
-        fetchStats();
-    }, [selectedYear]);
-
-    const fetchBirthdays = async () => {
+    const fetchBirthdays = useCallback(async () => {
         setLoading(true);
         try {
             const res = await api.get(`/system/health-check/birthdays-this-month/?month=${selectedMonth}&year=${selectedYear}`);
             setBirthdayData(res.data);
         } catch { setBirthdayData(null); }
         finally { setLoading(false); }
-    };
+    }, [selectedMonth, selectedYear]);
 
-    const fetchStats = async () => {
+    const fetchStats = useCallback(async () => {
         setStatsLoading(true);
         try {
             const res = await api.get(`/system/health-check/birthday-stats/?year=${selectedYear}`);
             setStats(res.data);
         } catch { setStats(null); }
         finally { setStatsLoading(false); }
-    };
+    }, [selectedYear]);
+
+    useEffect(() => {
+        fetchBirthdays();
+    }, [fetchBirthdays]);
+
+    useEffect(() => {
+        fetchStats();
+    }, [fetchStats]);
 
     const sendNotifications = async () => {
         if (!window.confirm(`${TURKISH_MONTHS[selectedMonth]} ${selectedYear} ayındaki çalışanlara doğum günü kutlama bildirimi gönderilecek. Onaylıyor musunuz?`)) return;

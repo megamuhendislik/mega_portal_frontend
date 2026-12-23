@@ -68,7 +68,7 @@ export default function PersonelTab({ initialEmployee }) {
             })
             .catch(() => message.error('Personel listesi yüklenemedi.'))
             .finally(() => setLoadingEmployees(false));
-    }, []);
+    }, [initialEmployee]);
 
     // ── Takvim verisini yükle ──────────────────────────────────────
     const fetchMonthlyData = useCallback(() => {

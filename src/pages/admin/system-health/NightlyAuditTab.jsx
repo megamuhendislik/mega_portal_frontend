@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
     ArrowPathIcon, CheckCircleIcon, ExclamationTriangleIcon,
     XCircleIcon, ClockIcon, ChevronDownIcon, ChevronUpIcon,
@@ -37,7 +37,7 @@ export default function NightlyAuditTab() {
     const [expandedDates, setExpandedDates] = useState(new Set());
     const [expandedEntries, setExpandedEntries] = useState(new Set());
 
-    const fetchLogs = async () => {
+    const fetchLogs = useCallback(async () => {
         setLoading(true);
         try {
             const res = await api.get('/system/health-check/nightly-audit-logs/', {
@@ -53,9 +53,9 @@ export default function NightlyAuditTab() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [dateFrom, dateTo]);
 
-    useEffect(() => { fetchLogs(); }, []);
+    useEffect(() => { fetchLogs(); }, [fetchLogs]);
 
     const toggleDate = (date) => {
         setExpandedDates(prev => {

@@ -23,7 +23,7 @@ const DebugConsole = ({ treeData }) => {
         if (activeTab !== 'hierarchy' && !fullState) {
             fetchAttributes();
         }
-    }, [activeTab]);
+    }, [activeTab, fullState]);
 
     const tabs = [
         { id: 'hierarchy', label: 'Hiyerarşi (Ağaç)' },
