@@ -111,10 +111,6 @@ const IncomingRequestsTab = ({ onPendingCountChange, onDataChange, refreshTrigge
         if (d.substitute_requests !== undefined) setSubstituteData(d.substitute_requests);
         if (d.all_team_requests) {
             const atData = d.all_team_requests || [];
-            console.log('[fetchAllData] all_team toplam:', atData.length,
-                'EXTERNAL_DUTY:', atData.filter(r => r.type === 'EXTERNAL_DUTY').length,
-                'APPROVED ED:', atData.filter(r => r.type === 'EXTERNAL_DUTY' && r.status === 'APPROVED').map(r => ({ id: r.request_id, status: r.status, can_override: r.can_override }))
-            );
             setAllTeamData(atData);
         }
         if (d._meta) setMetaInfo(d._meta);
@@ -151,10 +147,6 @@ const IncomingRequestsTab = ({ onPendingCountChange, onDataChange, refreshTrigge
         else setSubstituteData(null);
         if (allTeamRes.status === 'fulfilled') {
             const atData = allTeamRes.value.data || [];
-            console.log('[fetchAllData] all_team toplam:', atData.length,
-                'EXTERNAL_DUTY:', atData.filter(r => r.type === 'EXTERNAL_DUTY').length,
-                'APPROVED ED:', atData.filter(r => r.type === 'EXTERNAL_DUTY' && r.status === 'APPROVED').map(r => ({ id: r.request_id, status: r.status, can_override: r.can_override }))
-            );
             setAllTeamData(atData);
         }
     }, [parentProvidesSubs]);
@@ -226,12 +218,9 @@ const IncomingRequestsTab = ({ onPendingCountChange, onDataChange, refreshTrigge
 
     // --- Approval / Rejection Handlers ---
     const handleApprove = async (req, notes) => {
-        const effectiveType = req._type || req.type;
-        console.log('[handleApprove] req.id:', req.id, 'req.type:', req.type, '_type:', req._type, 'effectiveType:', effectiveType);
         let outcome = interpretApprovalResponse(null);
         try {
             if (req.type === 'LEAVE' || req.type === 'EXTERNAL_DUTY') {
-                console.log('[handleApprove] → POST /leave/requests/' + req.id + '/approve_reject/');
                 const result = await postWithDutyOtLimitAck(
                     extra => api.post(`/leave/requests/${req.id}/approve_reject/`, { action: 'approve', notes: notes || 'Onaylandı', ...extra }),
                     confirmDutyOtLimit,
@@ -255,7 +244,6 @@ const IncomingRequestsTab = ({ onPendingCountChange, onDataChange, refreshTrigge
                 message.warning('Bilinmeyen talep tipi: ' + req.type);
                 return;
             }
-            console.log('[handleApprove] Başarılı, optimistic update...');
             // Optimistic: hemen local state güncelle (full refetch yok — cache sorununu önler)
             setIncomingRequests(prev => prev.filter(r => !(r.id === req.id && (r._type || r.type) === (req._type || req.type))));
             setAllTeamData(prev => prev.map(r => (r.id === req.id && (r._type || r.type) === (req._type || req.type)) ? { ...r, ...outcome.patch } : r));
@@ -274,7 +262,6 @@ const IncomingRequestsTab = ({ onPendingCountChange, onDataChange, refreshTrigge
 
     const handleReject = async (req, reason) => {
         if (!reason) return;
-        console.log('[handleReject] req.id:', req.id, 'req.type:', req.type);
         try {
             if (req.type === 'LEAVE' || req.type === 'EXTERNAL_DUTY') {
                 await api.post(`/leave/requests/${req.id}/approve_reject/`, { action: 'reject', reason });

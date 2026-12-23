@@ -92,11 +92,7 @@ export default function YearlyMatrixTab({ onNavigateToPersonel }) {
 
     // ── Calendar navigation ──────────────────────────────────────
     const handleCalendarClick = (emp) => {
-        if (onNavigateToPersonel) {
-            onNavigateToPersonel(emp);
-        } else {
-            console.log('onNavigateToPersonel not provided, selected:', emp.id);
-        }
+        if (onNavigateToPersonel) onNavigateToPersonel(emp);
     };
 
     // ── Render ───────────────────────────────────────────────────
