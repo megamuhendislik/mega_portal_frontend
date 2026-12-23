@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
-import { Table, Button, Modal, Tag, Alert, message, Space, Statistic, Card, Checkbox, Tooltip } from 'antd';
+import { Table, Button, Modal, Tag, Alert, message, Statistic, Card, Tooltip } from 'antd';
 import {
     SearchOutlined,
     DeleteOutlined,
     ExclamationCircleOutlined,
-    UserDeleteOutlined,
-    CheckCircleOutlined,
+    CheckCircleOutlined
 } from '@ant-design/icons';
 import api from '../../../services/api';
 

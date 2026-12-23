@@ -1,13 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-    BarChart, Bar, LineChart, Line, AreaChart, Area, ComposedChart,
+    Bar, Line, ComposedChart,
     XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-    ReferenceLine, Legend
+    Legend
 } from 'recharts';
-import { Calendar, ChevronLeft, ChevronRight, TrendingUp, BarChart2, Activity } from 'lucide-react';
+import { ChevronLeft, ChevronRight, BarChart2 } from 'lucide-react';
 import {
-    startOfWeek, endOfWeek, addDays, format, isSameDay,
-    startOfMonth, endOfMonth, getWeek, getYear, eachWeekOfInterval
+    startOfWeek, addDays, format
 } from 'date-fns';
 import { tr } from 'date-fns/locale';
 import api from '../services/api';

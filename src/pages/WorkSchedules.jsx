@@ -3,7 +3,7 @@ import { format } from 'date-fns';
 import { tr } from 'date-fns/locale';
 import api from '../services/api';
 import {
-    Calendar, Users, Clock, Save, Plus, Trash2, CheckCircle,
+    Calendar, Users, Clock, Save, Plus, CheckCircle,
     RefreshCw, AlertTriangle, X, Loader2, Paintbrush, Layers
 } from 'lucide-react';
 import FiscalCalendarView from '../components/FiscalCalendarView';

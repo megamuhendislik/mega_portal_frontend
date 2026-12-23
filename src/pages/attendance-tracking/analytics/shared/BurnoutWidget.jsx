@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Progress, Tag, Tooltip, Empty } from 'antd';
+import { Progress, Tag, Tooltip } from 'antd';
 import { Flame, TrendingUp, Coffee, Clock, AlertCircle } from 'lucide-react';
 import api from '../../../../services/api';
 import { useAnalytics } from '../AnalyticsContext';

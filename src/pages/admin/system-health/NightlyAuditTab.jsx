@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
     ArrowPathIcon, CheckCircleIcon, ExclamationTriangleIcon,
     XCircleIcon, ClockIcon, ChevronDownIcon, ChevronUpIcon,
-    MagnifyingGlassIcon, WrenchScrewdriverIcon,
+    MagnifyingGlassIcon
 } from '@heroicons/react/24/outline';
 import { getIstanbulToday, getIstanbulDateOffset } from '../../../utils/dateUtils';
 import api from '../../../services/api';

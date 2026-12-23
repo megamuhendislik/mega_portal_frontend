@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback, Suspense } from 'react';
 import {
     FileText, TrendingUp, PieChart as PieChartIcon, Users,
-    CheckCircle2, Clock, XCircle, Calendar, BarChart3, Hourglass, X as CloseIcon,
-    UserCheck,
+    CheckCircle2, Clock, XCircle, Calendar, Hourglass, X as CloseIcon,
+    UserCheck
 } from 'lucide-react';
 import SLATab from './SLATab';
 import api from '../../../../services/api';
@@ -16,8 +16,8 @@ import ChartTooltip from '../shared/ChartTooltip';
 import ScopeBanner from '../shared/ScopeBanner';
 import RequestDetailDrawer from '../shared/RequestDetailDrawer';
 import {
-    BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-    Legend, PieChart, Pie, Cell, LineChart, Line, ComposedChart, Area,
+    Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+    Legend, PieChart, Pie, Cell, Line, ComposedChart
 } from 'recharts';
 
 // Lazy-load — yalnızca bekleyen talep filtresi etkin olunca tablo render edilir

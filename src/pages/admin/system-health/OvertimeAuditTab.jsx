@@ -9,8 +9,7 @@ import {
     ChevronUpIcon,
     TrashIcon,
     MagnifyingGlassIcon,
-    FunnelIcon,
-    ArrowPathIcon,
+    ArrowPathIcon
 } from '@heroicons/react/24/outline';
 import api from '../../../services/api';
 

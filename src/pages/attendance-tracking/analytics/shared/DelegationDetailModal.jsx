@@ -1,8 +1,8 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Modal, Input, Table, Empty, Segmented, Tag } from 'antd';
+import { Modal, Input, Table, Empty, Segmented } from 'antd';
 import {
-    Search as SearchIcon, X as CloseIcon, Users, Calendar,
-    SortAsc, SortDesc, Filter as FilterIcon, Building2, AlertTriangle,
+    Search as SearchIcon, X as CloseIcon, Users,
+    SortAsc, SortDesc, Filter as FilterIcon
 } from 'lucide-react';
 import api from '../../../../services/api';
 

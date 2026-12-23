@@ -4,7 +4,6 @@ import api from '../../services/api';
 // Icons
 import {
     ServerStackIcon,
-    ClockIcon,
     ShieldCheckIcon,
     PlayCircleIcon,
     ArrowPathIcon,
@@ -12,22 +11,12 @@ import {
     ExclamationTriangleIcon,
     CommandLineIcon,
     TrashIcon,
-    KeyIcon,
     SparklesIcon,
     ClipboardDocumentCheckIcon,
     WrenchScrewdriverIcon,
-    PauseCircleIcon,
-    ChartBarIcon,
-    UsersIcon,
-    BuildingOfficeIcon,
     UserGroupIcon,
-    CakeIcon,
     BeakerIcon,
     BoltIcon,
-    BugAntIcon,
-    MoonIcon,
-    UserIcon,
-    FunnelIcon,
     CalculatorIcon,
     ArrowsRightLeftIcon,
     MagnifyingGlassIcon,
@@ -36,7 +25,6 @@ import {
     CalendarDaysIcon
 } from '@heroicons/react/24/outline';
 
-import ResourceMonitor from '../../components/ResourceMonitor';
 
 // Extracted tab components (sadece doğrudan kullanılanlar; hub'lar kendi içe import yapar)
 import DashboardTab from './system-health/DashboardTab';

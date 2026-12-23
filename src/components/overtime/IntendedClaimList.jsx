@@ -1,6 +1,5 @@
 import React from 'react';
 import { ArrowLeft, CalendarCheck, User, Clock, FileText, AlertCircle } from 'lucide-react';
-import WeeklyOTLimitBar from './WeeklyOTLimitBar';
 
 function formatDuration(seconds) {
   if (!seconds || seconds <= 0) return null;

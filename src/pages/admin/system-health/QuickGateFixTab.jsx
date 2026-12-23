@@ -9,7 +9,7 @@
 import { useState, useCallback } from 'react';
 import {
   Card, Button, Tag, Space, Typography, Row, Col, Statistic, Alert,
-  Table, DatePicker, InputNumber, Switch, Divider, Empty, Descriptions,
+  Table, DatePicker, InputNumber, Switch, Divider, Empty
 } from 'antd';
 import {
   ThunderboltOutlined, CheckCircleOutlined, CloseCircleOutlined,

@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Card, Button, Upload, Checkbox, Modal, message, Spin, Tag, Descriptions, Typography, Alert } from 'antd';
 import {
     DownloadOutlined,
-    UploadOutlined,
     FileTextOutlined,
     FileExcelOutlined,
     DatabaseOutlined,
@@ -10,7 +9,7 @@ import {
     CloudUploadOutlined,
     CheckCircleOutlined,
     InboxOutlined,
-    SafetyCertificateOutlined,
+    SafetyCertificateOutlined
 } from '@ant-design/icons';
 import api from '../../../services/api';
 import { getIstanbulToday } from '../../../utils/dateUtils';

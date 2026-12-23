@@ -9,12 +9,12 @@
 import { useState, useCallback } from 'react';
 import {
   Card, Button, Tag, Space, Typography, Row, Col, Statistic, Alert,
-  Table, Empty, Divider,
+  Table, Empty
 } from 'antd';
 import {
   PlayCircleOutlined, CheckCircleOutlined, CloseCircleOutlined,
-  ExclamationCircleOutlined, LoadingOutlined, ReloadOutlined,
-  WarningOutlined, InfoCircleOutlined, SafetyCertificateOutlined,
+  ExclamationCircleOutlined, LoadingOutlined,
+  WarningOutlined, InfoCircleOutlined, SafetyCertificateOutlined
 } from '@ant-design/icons';
 import api from '../../../services/api';
 

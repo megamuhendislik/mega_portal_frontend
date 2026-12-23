@@ -1,11 +1,11 @@
 import React, { useMemo, useState, useEffect, useCallback } from 'react';
-import { Users, Target, Clock, AlertCircle, CalendarCheck, Coffee, Activity, TrendingUp, Award, BarChart3, Shield, GitCompare, ExternalLink, RotateCw, Zap } from 'lucide-react';
+import { Users, Target, Clock, AlertCircle, CalendarCheck, Coffee, TrendingUp, Award, BarChart3, GitCompare, ExternalLink, RotateCw, Zap } from 'lucide-react';
 import { Button } from 'antd';
 import api from '../../../../services/api';
 import { useAnalytics } from '../AnalyticsContext';
 import KPICard, { KPIProgressBar } from '../shared/KPICard';
 import SectionCard from '../shared/SectionCard';
-import { LoadingSkeleton, EmptyState } from '../shared/EmptyState';
+import { LoadingSkeleton } from '../shared/EmptyState';
 import { METRIC_EXPLANATIONS } from '../shared/InfoTooltip';
 import EfficiencyDetailModal from '../shared/EfficiencyDetailModal';
 import KPIDetailModal from '../shared/KPIDetailModal';

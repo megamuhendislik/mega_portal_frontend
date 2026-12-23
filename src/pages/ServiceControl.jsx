@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { Play, CheckCircle, XCircle, AlertCircle, Monitor, Activity } from 'lucide-react';
-import { format, subDays } from 'date-fns';
+import { format } from 'date-fns';
 import { tr } from 'date-fns/locale';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';

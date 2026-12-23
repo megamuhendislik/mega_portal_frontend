@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-    ChevronLeft, Users, Settings, Shield, Save, Plus, X, CalendarRange, FileText, LayoutDashboard, User, Mail, Phone, Briefcase, Calendar, MapPin, AlertCircle, Clock,
+    ChevronLeft, Users, Settings, Shield, Save, Plus, X, CalendarRange, User, Clock,
     UserX, UserCheck, Snowflake, Trash2
 } from 'lucide-react';
 import { Modal } from 'antd';

@@ -1,5 +1,5 @@
-import React, { useState, useRef } from 'react';
-import { Tabs, ConfigProvider } from 'antd';
+import React, { useState } from 'react';
+import { Tabs } from 'antd';
 import { useAuth } from '../../context/AuthContext';
 import { Database, Users, Layers, BarChart3, HardDrive } from 'lucide-react';
 import PersonelTab from './data-management/PersonelTab';

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Table, Tag, Empty, Progress, Tooltip, Collapse } from 'antd';
+import { Table, Tag, Progress } from 'antd';
 import { Clock, AlertTriangle, CheckCircle2, Target, Users, TrendingUp, Hourglass, BarChart3 } from 'lucide-react';
 import api from '../../../../services/api';
 import { useAnalytics } from '../AnalyticsContext';
@@ -12,7 +12,7 @@ import GaugeCluster from '../shared/GaugeCluster';
 import ManagerDecisionDetailModal from '../shared/ManagerDecisionDetailModal';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RTooltip,
-    ResponsiveContainer, Legend, PieChart, Pie, Cell,
+    ResponsiveContainer, Legend, Cell
 } from 'recharts';
 
 const SLA_BUCKET_COLORS = {

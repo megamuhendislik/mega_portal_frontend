@@ -1,14 +1,14 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { Tag, Tooltip, Progress, Empty, Button } from 'antd';
+import React, { useState, useEffect } from 'react';
+import { Tag, Tooltip, Empty, Button } from 'antd';
 import {
-    Users, Calendar, Coins, Hourglass, UserCheck, Clock,
-    TrendingDown, AlertCircle, Award, ChevronRight, Maximize2,
+    Users, Calendar, Coins, Hourglass, UserCheck,
+    TrendingDown, Award, Maximize2
 } from 'lucide-react';
 import api from '../../../../services/api';
 import { useAnalytics } from '../AnalyticsContext';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RTooltip, ResponsiveContainer,
-    PieChart, Pie, Cell, LineChart, Line, Area, AreaChart,
+    Cell, Area, AreaChart
 } from 'recharts';
 import ChartTooltip from './ChartTooltip';
 import TenureDetailModal from './TenureDetailModal';

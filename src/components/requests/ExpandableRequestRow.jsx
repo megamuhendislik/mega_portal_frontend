@@ -2,7 +2,7 @@ import React from 'react';
 import {
     ChevronDown, ChevronRight, Clock, FileText, Utensils, Briefcase,
     CreditCard, CheckCircle2, XCircle, AlertCircle, User, ArrowRight,
-    Check, X, Eye, Edit2, Trash2, HeartPulse, Stethoscope, Shield, CalendarHeart,
+    Eye, Edit2, Trash2, HeartPulse, Stethoscope, Shield, CalendarHeart,
     RotateCw
 } from 'lucide-react';
 import RequestImpactPanel from './RequestImpactPanel';

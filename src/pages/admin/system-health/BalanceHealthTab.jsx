@@ -16,8 +16,8 @@ import {
   Spin, Empty, Statistic, Row, Col, Space, Typography, Alert, Divider,
 } from 'antd';
 import {
-  WalletOutlined, ReloadOutlined, ToolOutlined, SearchOutlined,
-  CheckCircleOutlined, WarningOutlined, PlusOutlined,
+  WalletOutlined, ToolOutlined, SearchOutlined,
+  CheckCircleOutlined, WarningOutlined, PlusOutlined
 } from '@ant-design/icons';
 import api from '../../../services/api';
 

@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
-    Clock, Calendar, Users, User, Filter, FileDown
+    Clock, Calendar, Users, User, FileDown
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';

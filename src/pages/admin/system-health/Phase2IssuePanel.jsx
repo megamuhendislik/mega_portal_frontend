@@ -3,12 +3,11 @@ import {
     CheckCircleIcon,
     XCircleIcon,
     ExclamationTriangleIcon,
-    MagnifyingGlassIcon,
     WrenchScrewdriverIcon,
     ChevronDownIcon,
     ChevronUpIcon,
     ClockIcon,
-    BellAlertIcon,
+    BellAlertIcon
 } from '@heroicons/react/24/outline';
 import api from '../../../services/api';
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, Coffee, Briefcase, Timer, CheckCircle2 } from 'lucide-react';
+import { Clock, Coffee, Briefcase, Timer } from 'lucide-react';
 import clsx from 'clsx';
 import { fmtSaDkSec } from '../utils/dateUtils';
 

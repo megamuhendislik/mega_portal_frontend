@@ -22,8 +22,8 @@ import {
 import {
   PlayCircleOutlined, CheckCircleOutlined, CloseCircleOutlined,
   ClockCircleOutlined, LoadingOutlined,
-  ExclamationCircleOutlined, BugOutlined, CodeOutlined,
-  DownloadOutlined, StopOutlined, WarningOutlined,
+  BugOutlined, CodeOutlined,
+  DownloadOutlined, StopOutlined, WarningOutlined
 } from '@ant-design/icons';
 import api from '../../../services/api';
 

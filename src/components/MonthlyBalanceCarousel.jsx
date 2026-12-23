@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Target, Clock, Zap, AlertTriangle } from 'lucide-react';
 import { getIstanbulMonth, fmtSaDkSec } from '../utils/dateUtils';
 

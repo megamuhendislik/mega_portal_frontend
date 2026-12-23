@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  Card, Table, Button, Tag, Modal, Form, Input, Select, InputNumber,
-  Space, Tabs, message, Popconfirm, Descriptions, Badge, Statistic,
+  Table, Button, Tag, Modal, Form, Input, Select, InputNumber,
+  Space, Tabs, message, Popconfirm, Descriptions, Badge,
   Row, Col, Tooltip, Empty, Drawer
 } from 'antd';
 import {

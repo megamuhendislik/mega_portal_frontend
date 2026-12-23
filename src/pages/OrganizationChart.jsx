@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Trash2, PlusCircle, Edit, Save, X as XIcon, ChevronDown, ChevronUp, User, Building, ZoomIn, ZoomOut, Maximize, MousePointer, Star, Clock, Users, Eye, EyeOff } from 'lucide-react';
+import { Trash2, PlusCircle, Edit, X as XIcon, User, Building, ZoomIn, ZoomOut, Maximize, MousePointer, Star, Clock, Users } from 'lucide-react';
 import ModalOverlay from '../components/ui/ModalOverlay';
 import api from '../services/api';
 import DebugConsole from '../components/DebugConsole';

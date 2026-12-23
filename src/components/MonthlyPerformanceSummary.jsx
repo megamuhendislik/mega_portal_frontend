@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { TrendingUp, Clock, AlertTriangle, Briefcase, MinusCircle, CheckCircle, Scale, ChevronUp, ChevronDown, Info } from 'lucide-react';
+import { AlertTriangle, Briefcase, CheckCircle, Scale, ChevronUp, ChevronDown, Info } from 'lucide-react';
 import { Popover, Tooltip } from 'antd';
 import { getIstanbulMonth, getIstanbulYear } from '../utils/dateUtils';
 

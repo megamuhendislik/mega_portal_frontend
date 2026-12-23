@@ -3,15 +3,12 @@ import {
     ServerStackIcon,
     BugAntIcon,
     ChartBarIcon,
-    CommandLineIcon,
     ClipboardDocumentCheckIcon,
-    SparklesIcon,
     BuildingOfficeIcon,
-    ExclamationTriangleIcon,
     UsersIcon,
     CakeIcon,
     WalletIcon,
-    BanknotesIcon,
+    BanknotesIcon
 } from '@heroicons/react/24/outline';
 
 import ServiceHealthTab from './ServiceHealthTab';

@@ -10,8 +10,7 @@ import {
   Heart,
   Sparkles,
   Ban,
-  ChevronDown,
-  ChevronUp,
+  ChevronUp
 } from 'lucide-react';
 
 const SPECIAL_LEAVES = [

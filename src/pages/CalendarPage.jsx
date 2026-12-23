@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { format, startOfMonth, endOfMonth, startOfISOWeek, endOfISOWeek, addDays, addWeeks, addMonths, subWeeks, subMonths, subDays, isBefore, isAfter, isSameDay, startOfDay, differenceInDays } from 'date-fns';
+import { format, startOfMonth, endOfMonth, startOfISOWeek, endOfISOWeek, addDays, addWeeks, addMonths, subWeeks, subMonths, subDays, isBefore, isAfter, startOfDay, differenceInDays } from 'date-fns';
 import { tr } from 'date-fns/locale';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -8,10 +8,10 @@ import useInterval from '../hooks/useInterval';
 import toast from 'react-hot-toast';
 import { getIstanbulTodayDate, getIstanbulToday, formatIstanbulTime } from '../utils/dateUtils';
 import {
-    Plus, Users, Globe, Lock, Bell, ChevronLeft, ChevronRight,
+    Plus, Users, Globe, Lock, ChevronLeft, ChevronRight,
     Calendar as CalendarIcon, CalendarCheck, ClipboardList, Heart,
-    CreditCard, MapPin, Building2, Trash2, Edit3, Clock, Star,
-    UsersRound, X as XIcon, Download, Search, Repeat, LayoutGrid, Columns3, GripVertical
+    CreditCard, MapPin, Trash2, Edit3, Clock,
+    UsersRound, X as XIcon, Download, Search, Repeat, LayoutGrid, Columns3
 } from 'lucide-react';
 
 // ─── Color config for event types ───

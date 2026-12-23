@@ -3,8 +3,7 @@ import {
     MagnifyingGlassIcon,
     DocumentArrowDownIcon,
     ExclamationTriangleIcon,
-    CheckCircleIcon,
-    ClockIcon,
+    ClockIcon
 } from '@heroicons/react/24/outline';
 import api from '../../../services/api';
 

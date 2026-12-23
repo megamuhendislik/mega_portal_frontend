@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Clock, Utensils, TrendingUp, BarChart3, Zap, Award, AlertTriangle, Calendar, Coffee } from 'lucide-react';
+import { Clock, Utensils, TrendingUp, BarChart3, Zap, Award, Calendar, Coffee } from 'lucide-react';
 import api from '../../../../services/api';
 import { useAnalytics } from '../AnalyticsContext';
 import KPICard, { KPIProgressBar } from '../shared/KPICard';

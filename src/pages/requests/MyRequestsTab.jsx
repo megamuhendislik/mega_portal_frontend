@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
     Search, Calendar, Clock, Utensils, CreditCard, Plus, Briefcase,
-    CheckCircle2, XCircle, AlertCircle, Zap, HeartPulse, Stethoscope, Cake, Info, FileText,
+    XCircle, AlertCircle, Zap, HeartPulse, Stethoscope, Cake, Info, FileText,
     ChevronLeft, ChevronRight
 } from 'lucide-react';
 import { Tooltip, Modal, message } from 'antd';

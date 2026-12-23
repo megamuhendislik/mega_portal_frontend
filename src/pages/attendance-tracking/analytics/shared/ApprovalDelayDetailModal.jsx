@@ -16,7 +16,7 @@
  *   (iş günü bazlı, weekend hariç — K1 fix 2026-05-17).
  */
 import React, { useState, useMemo, useEffect } from 'react';
-import { Modal, Input, Table, Empty, Segmented, Tag } from 'antd';
+import { Modal, Input, Table, Empty, Segmented } from 'antd';
 import {
     Search as SearchIcon, X as CloseIcon, Hourglass, Clock,
     SortAsc, SortDesc, Filter as FilterIcon, Building2, CheckCircle2, XCircle,

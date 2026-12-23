@@ -5,7 +5,6 @@ import {
     PlayIcon,
     ArrowPathIcon,
     XCircleIcon,
-    CheckCircleIcon,
     ChevronDownIcon,
     ChevronRightIcon,
     UsersIcon,
@@ -13,7 +12,7 @@ import {
     ShieldCheckIcon,
     UserGroupIcon,
     DocumentTextIcon,
-    MagnifyingGlassIcon,
+    MagnifyingGlassIcon
 } from '@heroicons/react/24/outline';
 import api from '../../../services/api';
 

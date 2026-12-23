@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Segmented, Tag, Tooltip, Empty, Select } from 'antd';
+import { Segmented, Tag, Empty, Select } from 'antd';
 import {
     TrendingUp, Clock, AlertTriangle, Users, Building2, GitCompare,
     Search as SearchIcon, X as CloseIcon, Crown,

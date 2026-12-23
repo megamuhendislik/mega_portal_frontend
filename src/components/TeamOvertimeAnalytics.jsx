@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { BarChart3, Clock, CheckCircle2, XCircle, AlertCircle, Timer, Users, TrendingUp, Calendar, ChevronUp, ChevronDown, Loader2, Info } from 'lucide-react';
+import { BarChart3, Clock, CheckCircle2, XCircle, AlertCircle, Timer, Users, TrendingUp, Calendar, ChevronUp, ChevronDown, Info } from 'lucide-react';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import api from '../services/api';
 

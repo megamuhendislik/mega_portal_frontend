@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Bell, Check, Trash2, ExternalLink, Loader2, Send, Settings } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Bell, Loader2, Send, Settings } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import TelegramConnectModal from './telegram/TelegramConnectModal';

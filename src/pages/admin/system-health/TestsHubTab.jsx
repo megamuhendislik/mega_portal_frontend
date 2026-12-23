@@ -4,9 +4,8 @@ import {
     SparklesIcon,
     BugAntIcon,
     CheckCircleIcon,
-    ServerStackIcon,
     BoltIcon,
-    PlayCircleIcon,
+    PlayCircleIcon
 } from '@heroicons/react/24/outline';
 
 import SpecTestsTab from './SpecTestsTab';

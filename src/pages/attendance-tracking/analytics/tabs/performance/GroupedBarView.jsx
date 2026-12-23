@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-    ResponsiveContainer, Legend, Cell, ReferenceLine,
+    ResponsiveContainer, Cell, ReferenceLine
 } from 'recharts';
 import { Segmented, Empty } from 'antd';
 import SectionCard from '../../shared/SectionCard';

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import api from '../services/api';
-import { format, addDays, endOfMonth, isBefore, isAfter, isEqual, parseISO } from 'date-fns';
+import { format, addDays, endOfMonth, isBefore, isEqual } from 'date-fns';
 import { tr } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Clock, Plus, Pencil, Trash2 } from 'lucide-react';
 import DailyConfigModal from './DailyConfigModal';

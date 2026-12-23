@@ -4,8 +4,8 @@ import ModalOverlay from '../../components/ui/ModalOverlay';
 import {
     HeartPulse, Search, Loader2, Check, X, Ban,
     ChevronLeft, ChevronRight, Eye, FileText, Trash2,
-    Download, Upload, Calendar, Clock, User, Building,
-    Filter, RefreshCw, Pencil, AlertCircle, ExternalLink, Stethoscope
+    Calendar, Clock,
+    RefreshCw, Pencil, ExternalLink, Stethoscope
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 

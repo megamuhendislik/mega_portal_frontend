@@ -8,10 +8,9 @@ import {
     ClockIcon,
     CheckCircleIcon,
     ExclamationTriangleIcon,
-    ArrowPathIcon,
     XCircleIcon,
     CommandLineIcon,
-    TrashIcon,
+    TrashIcon
 } from '@heroicons/react/24/outline';
 
 export default function DashboardTab({ stats, refresh, loading }) {

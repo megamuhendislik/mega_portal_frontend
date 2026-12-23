@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Segmented, Empty, Select, Tag } from 'antd';
+import { Segmented, Empty, Select } from 'antd';
 import {
     Calendar, TrendingUp, AlertTriangle, Target, Users, Building2, Search,
 } from 'lucide-react';

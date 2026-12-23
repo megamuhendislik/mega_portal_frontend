@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
     User, Clock, AlarmClock, Coffee, TrendingUp, Calendar, Target, BarChart3,
-    Users, ChevronLeft, Trophy, AlertTriangle, ArrowUpDown, Search, Building2,
-    Activity, Crown, ChevronRight, ChevronDown, Zap, Minus, ExternalLink, Maximize2,
+    Users, ChevronLeft, Search,
+    Activity, ChevronRight, ChevronDown, ExternalLink, Maximize2
 } from 'lucide-react';
-import { Segmented, Empty, Tag } from 'antd';
+import { Segmented, Empty } from 'antd';
 import api from '../../../../services/api';
 import { useAnalytics } from '../AnalyticsContext';
 import KPICard, { KPIProgressBar } from '../shared/KPICard';
@@ -18,9 +18,9 @@ import DayDetailDrawer from '../shared/DayDetailDrawer';
 import LeaveTimelineModal from '../shared/LeaveTimelineModal';
 import AbsenceListModal from '../shared/AbsenceListModal';
 import {
-    LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
+    Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
     ResponsiveContainer, Area, AreaChart, ComposedChart, Legend,
-    Cell,
+    Cell
 } from 'recharts';
 
 // v3 grafik-odakli redesign komponentleri
@@ -30,7 +30,7 @@ import ScatterMatrix from './performance/ScatterMatrix';
 import GroupingPanel from './performance/GroupingPanel';
 import HeatmapView from './performance/HeatmapView';
 import WeeklyLimitPanel from './performance/WeeklyLimitPanel';
-import { applyPresets, TR_NORM as TR_NORM_HELPER } from './performance/helpers';
+import { applyPresets } from './performance/helpers';
 import { dayCredits, forEmployee, leaveBalance, mealCard } from './performance/personalDetail';
 import { WORK_RATES, formatRate, workRates } from './performance/workRates';
 import { fmtSaDk } from '../../../../utils/dateUtils';

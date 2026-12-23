@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Button } from 'antd';
+import { Button } from 'antd';
 import { RotateCw, AlertTriangle } from 'lucide-react';
 
 /**

@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { Search, FileText, Loader2, Eye, ChevronDown, ChevronRight } from 'lucide-react';
+import { Search, FileText, Loader2, ChevronDown, ChevronRight } from 'lucide-react';
 import api from '../../../services/api';
 
 const STATUS_COLORS = {

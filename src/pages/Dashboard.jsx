@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import useSmartPolling from '../hooks/useSmartPolling'; // Import Hook
@@ -10,10 +10,10 @@ import MonthlyPerformanceSummary from '../components/MonthlyPerformanceSummary';
 import MonthlyBalanceCarousel from '../components/MonthlyBalanceCarousel';
 import StatCard from '../components/StatCard';
 import Skeleton from '../components/Skeleton';
-import { Clock, Briefcase, Timer, FileText, CheckCircle2, ChefHat, Calendar as CalendarIcon, Zap, Coffee, Scale, User, ArrowUpRight, AlertTriangle, AlertCircle, XCircle, Cake, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Clock, Briefcase, FileText, Calendar as CalendarIcon, Zap, Coffee, ArrowUpRight, AlertTriangle, AlertCircle, XCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 import WeeklyOtDetailDrawer from '../components/WeeklyOtDetailDrawer';
 import clsx from 'clsx';
-import { format, addDays, startOfDay, endOfDay, startOfWeek, endOfWeek } from 'date-fns';
+import { format } from 'date-fns';
 import { tr } from 'date-fns/locale';
 import { getIstanbulToday, getIstanbulDateOffset, formatIstanbulTime, fmtSaDk, fmtSaDkSec } from '../utils/dateUtils';
 import { ADMIN_PENDING_STATUS, ADMIN_PENDING_LABEL, ADMIN_REJECTED_STATUS, resolveStatusKey } from '../utils/overtimeApprovalStage';
