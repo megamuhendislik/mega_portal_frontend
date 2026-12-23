@@ -46,7 +46,6 @@ const CATEGORY_LABELS = {
     status_anomaly: 'Durum Anomalisi',
 };
 
-// SEVERITY renk haritası — DataIntegrityAuditTab ile birebir tutarlı.
 const SEVERITY_COLORS = {
     HIGH: 'bg-red-100 text-red-800 border-red-200',
     MEDIUM: 'bg-amber-100 text-amber-800 border-amber-200',
