@@ -1,7 +1,7 @@
 # Mega Portal Playbook
 
-> **Single Source of Truth** — Compaction sonrasi bile once bu dosyayi oku, "Next feature"i buradan belirle.
-> Her feature adimi bittiginde bu dosyayi guncellemeden bir sonraki feature'a gecme.
+> Bu dosya 2026-02-22 tarihli walkthrough ve güvenlik incelemesi notlarını içerir. İlerleme tablosu, test sayıları, commit kayıtları ve "Next Feature" bölümü tarihsel kayıttır. Güncel kod durumunu gösterdiği varsayılmamalıdır.
+> Güncel endpoint ve servis davranışını backend kaynak kodundan, çalışma komutlarını ilgili README ve proje yapılandırmasından doğrulayın.
 
 ---
 

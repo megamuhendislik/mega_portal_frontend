@@ -1,18 +1,32 @@
-# React + Vite
+# Mega Portal Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 ve Vite tabanlı arayüz Ant Design ve Tailwind CSS kullanır. Kurulu Vite sürümü Node.js 20.19 ve üzeri 20.x sürümlerini veya Node.js 22.12 ve üzerini destekler.
 
-Currently, two official plugins are available:
+## Yerel geliştirme
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Komutları bu dizinde çalıştırın. `npm ci` kilit dosyasına göre temiz kurulum yapar ve mevcut `node_modules` dizinini yeniler.
 
-## React Compiler
+```bash
+npm ci
+npm run dev
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Geliştirme sunucusu varsayılan olarak `http://localhost:5173` adresinde açılır. [API istemcisi](src/services/api.js) varsayılan olarak `http://localhost:8000/api` kullanır. Farklı bir sunucu için `.env.local` içinde `VITE_API_URL` değerini `/api` yolunu içerecek şekilde ayarlayın.
 
-## Expanding the ESLint configuration
+## Test ve derleme
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```bash
+node --test "src/**/*.test.js"
+npm run lint -- --max-warnings 0
+npm run build
+npm run preview
+```
 
-<!-- Dummy change to verify git functionality -->
+Test komutu, dosya kalıplarını destekleyen Node.js sürümlerinde iç içe dizinleri de tarar. Alternatif olarak macOS veya Linux'ta `find src -name '*.test.js' -print0 | xargs -0 node --test` çalıştırabilirsiniz. Üretim çıktısı `dist/` dizinine yazılır. Railway komutları [railway.json](railway.json) içindedir.
+
+## Kaynaklar
+
+- [Sayfa yolları ve erişim kontrolleri](src/App.jsx)
+- [Oturum ve yetki yönetimi](src/context/AuthProvider.jsx)
+- [Veri yenileme](src/hooks/useSmartPolling.js)
+- [Tarihsel proje notları](docs/MEGA_PORTAL_PLAYBOOK.md)
