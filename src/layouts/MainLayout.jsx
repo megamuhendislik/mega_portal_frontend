@@ -69,7 +69,7 @@ const MainLayout = () => {
 
     // Overtime Modal State
     const [isOvertimeModalOpen, setIsOvertimeModalOpen] = useState(false);
-    const [lastAttendanceData, setLastAttendanceData] = useState(null);
+    const [lastAttendanceData] = useState(null);
 
     // Break summary from today_summary (same source as Dashboard KALAN MOLA)
     const [breakSummary, setBreakSummary] = useState(null);
@@ -104,7 +104,7 @@ const MainLayout = () => {
         if (hasPermission('CARDLESS_CLOCK')) {
             checkShiftStatus();
         }
-    }, [user]);
+    }, [hasPermission]);
 
     // Close sidebar on route change if mobile
     useEffect(() => {
@@ -125,7 +125,7 @@ const MainLayout = () => {
             const res = await api.get('/attendance/today_summary/');
             _breakSummaryCache = { data: res.data, fetchedAt: Date.now() };
             setBreakSummary(res.data);
-        } catch (e) {
+        } catch {
             // Silently ignore - non-critical UI feature
         }
     }, []);

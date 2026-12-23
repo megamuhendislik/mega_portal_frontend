@@ -35,7 +35,7 @@ const NotificationBell = ({ telegramStatus }) => {
         try {
             const response = await api.get('/notifications/unread-count/');
             setUnreadCount(response.data.count);
-        } catch (error) {
+        } catch {
             // silent fail
         }
     };

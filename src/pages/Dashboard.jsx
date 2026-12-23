@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import useSmartPolling from '../hooks/useSmartPolling'; // Import Hook
@@ -182,7 +182,7 @@ const Dashboard = () => {
     const [lastFetchedAt, setLastFetchedAt] = useState(null);
 
     // UI States
-    const [requestTab, setRequestTab] = useState('my_requests');
+    const [requestTab] = useState('my_requests');
 
     // Fiscal month navigation — kullanıcının çalışma takvimini esas alır
     // (26-25 hardcoded varsayım YOK).
@@ -238,10 +238,10 @@ const Dashboard = () => {
     };
 
     // Period dates state (updated from backend response)
-    const [periodDates, setPeriodDates] = useState(null);
+    const [, setPeriodDates] = useState(null);
 
     // Fallback: old 7-call pattern (used if consolidated endpoint is unavailable)
-    const fetchDashboardDataLegacy = async (employeeId, startStr, endStr, mySeq) => {
+    const fetchDashboardDataLegacy = useCallback(async (employeeId, startStr, endStr, mySeq) => {
         const [todayRes, monthRes, logsRes, reqRes, incReqRes, eventsRes, birthdayRes] = await Promise.allSettled([
             api.get('/attendance/today_summary/'),
             api.get(`/attendance/monthly_summary/?employee_id=${employeeId}&start_date=${startStr}&end_date=${endStr}`),
@@ -280,9 +280,9 @@ const Dashboard = () => {
         }
         if (birthdayRes.status === 'fulfilled') setBirthdayBalance(birthdayRes.value.data);
         setLastFetchedAt(new Date());
-    };
+    }, []);
 
-    const fetchDashboardData = async () => {
+    const fetchDashboardData = useCallback(async () => {
         const employeeId = user?.employee?.id || user?.id;
         if (!employeeId) { setLoading(false); return; }
         // #61: Hook ÇÖZÜLDÜYSE (başarı-ama-null VEYA hata) skeleton'dan çık; yalnız hook hâlâ
@@ -359,12 +359,12 @@ const Dashboard = () => {
         } finally {
             if (!isStale()) setLoading(false);  // #60: bayat fetch loading'i erken kapatmasın
         }
-    };
+    }, [user, selectedFiscal, fiscalLoading, findFiscalByYearMonth, fetchDashboardDataLegacy]);
 
     // Fetch on mount + when fiscal month changes (selectedFiscal hook'tan gelir)
     useEffect(() => {
         if (selectedFiscal) fetchDashboardData();
-    }, [user, selectedFiscal?.year, selectedFiscal?.month]);
+    }, [fetchDashboardData, selectedFiscal]);
 
     // Smart Polling (Every 60s)
     useSmartPolling(fetchDashboardData, 60000);

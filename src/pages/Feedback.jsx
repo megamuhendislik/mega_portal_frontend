@@ -362,7 +362,7 @@ const FeedbackDetailModal = ({ feedback, open, onClose, isAdmin, onRespond, onSt
             cancelled = true;
             Object.values(urls).forEach(u => URL.revokeObjectURL(u));
         };
-    }, [open, feedback?.id]);
+    }, [open, feedback?.id, feedback?.attachments]);
 
     if (!open || !feedback) return null;
 
@@ -647,17 +647,17 @@ const Feedback = () => {
     useEffect(() => {
         const load = async () => {
             setLoading(true);
-            await Promise.allSettled([fetchMyFeedbacks(), fetchAdminFeedbacks()]);
+        await Promise.allSettled([fetchMyFeedbacks(), fetchAdminFeedbacks()]);
             setLoading(false);
         };
         load();
-    }, []);
+    }, [fetchAdminFeedbacks, fetchMyFeedbacks]);
 
     useEffect(() => {
         if (activeTab === 'admin') {
             fetchAdminFeedbacks();
         }
-    }, [categoryFilter]);
+    }, [activeTab, categoryFilter, fetchAdminFeedbacks]);
 
     const handleRespond = async (id, text) => {
         await api.post(`/feedback/${id}/respond/`, { response: text });

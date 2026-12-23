@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { BookOpen, Search, ChevronRight, ExternalLink, ChevronDown, Lightbulb, AlertTriangle, CheckCircle2, ZoomIn, ArrowRight, Hash, X, Star } from 'lucide-react';
 import ModalOverlay from '../components/ui/ModalOverlay';
 import { Link } from 'react-router-dom';
@@ -108,11 +108,11 @@ const HelpLibrary = () => {
     // hover artık lightbox açmıyor — sadece tıklama ile açılır
     // Escape key handled by ModalOverlay
 
-    const checkPerm = (perm) => {
+    const checkPerm = useCallback((perm) => {
         if (!perm) return true;
         if (Array.isArray(perm)) return perm.some(p => hasPermission(p));
         return hasPermission(perm);
-    };
+    }, [hasPermission]);
 
     // managerOnly: /analytics gibi requireManager rotalarının bölümleri
     // (MainLayout visibleWhen + isFullAccessUser bypass'ı ile aynı küme: yönetici, superuser, admin veya SYSTEM_ADMIN rolü)
@@ -123,7 +123,7 @@ const HelpLibrary = () => {
         return helpContent.filter(section =>
             (!section.managerOnly || isManagerUser) && checkPerm(section.permission)
         );
-    }, [hasPermission, isManagerUser]);
+    }, [checkPerm, isManagerUser]);
 
     const filteredSections = useMemo(() => {
         if (!searchQuery.trim()) return sections;
@@ -136,13 +136,8 @@ const HelpLibrary = () => {
         );
     }, [sections, searchQuery]);
 
-    useEffect(() => {
-        if (filteredSections.length > 0 && !activeSection) {
-            setActiveSection(filteredSections[0].id);
-        }
-    }, [filteredSections]);
-
-    const rawSection = filteredSections.find(s => s.id === activeSection);
+    const activeSectionId = activeSection || filteredSections[0]?.id;
+    const rawSection = filteredSections.find(s => s.id === activeSectionId);
     const currentSection = useMemo(() => {
         if (!rawSection) return null;
         return {
@@ -152,7 +147,7 @@ const HelpLibrary = () => {
             tips: rawSection.tips?.filter(item => checkPerm(item.permission)),
             faq: rawSection.faq?.filter(item => checkPerm(item.permission)),
         };
-    }, [rawSection, hasPermission]);
+    }, [rawSection, checkPerm]);
 
     const handleSectionClick = (id) => {
         setActiveSection(id);
