@@ -502,18 +502,6 @@ const StepDetails = ({ formData, handleChange, setFormData, workSchedules }) => 
     // Find selected Fiscal Calendar to show defaults
     const selectedSchedule = workSchedules.find(ws => ws.id == (formData.fiscal_calendar || ''));
 
-    // Helper to get default time from schedule JSON (assuming MON as standard)
-    const getDefaultTime = (type) => {
-        if (!selectedSchedule?.schedule?.MON) return '';
-        return selectedSchedule.schedule.MON[type] || '';
-    };
-
-    const defaultShiftStart = getDefaultTime('start');
-    const defaultShiftEnd = getDefaultTime('end');
-    const defaultLunchStart = selectedSchedule?.lunch_start?.slice(0, 5) || '';
-    const defaultLunchEnd = selectedSchedule?.lunch_end?.slice(0, 5) || '';
-    const defaultBreak = selectedSchedule?.daily_break_allowance || '';
-    const defaultTolerance = selectedSchedule?.tolerance_minutes || '';
     const defaultServiceTolerance = selectedSchedule?.service_tolerance_minutes || '';
 
     return (

@@ -57,11 +57,6 @@ const ManagerAssignmentSection = ({
         }
     }, [isPrimary, isBoardMember]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    // Seçili yönetici ID'lerini topla (duplicate filtre için)
-    const selectedManagerIds = managers
-        .map(m => String(m.manager_id || ''))
-        .filter(Boolean);
-
     // Belirli bir satır için uygun yönetici listesi (duplicate + self filtreli)
     const getAvailableManagers = (currentIdx) => {
         const othersSelected = managers

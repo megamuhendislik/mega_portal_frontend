@@ -280,30 +280,10 @@ const ApprovalInfoSection = ({ req }) => {
 };
 
 // ─── Overtime Panel ───────────────────────────────────────────────────────
-const OvertimePanel = ({ req, mode }) => {
+const OvertimePanel = ({ req }) => {
     const duration = calcDurationFromSeconds(req.duration_seconds)
         || calcDurationFromMinutes(req.duration_minutes)
         || calcDurationFromTimes(req.start_time, req.end_time);
-
-    const stats = req.employee_monthly_stats || {};
-    const currentOtMins = stats.ot_total_approved_minutes || 0;
-    const currentOtHours = (currentOtMins / 60).toFixed(1);
-
-    // Calculate new OT to add
-    let addMinutes = 0;
-    if (req.duration_seconds) addMinutes = Math.floor(req.duration_seconds / 60);
-    else if (req.duration_minutes) addMinutes = req.duration_minutes;
-    else if (req.start_time && req.end_time) {
-        const [sh, sm] = req.start_time.split(':').map(Number);
-        const [eh, em] = req.end_time.split(':').map(Number);
-        addMinutes = (eh * 60 + em) - (sh * 60 + sm);
-        if (addMinutes < 0) addMinutes += 24 * 60;
-    }
-    const addHours = (addMinutes / 60).toFixed(1);
-    const newOtHours = ((currentOtMins + addMinutes) / 60).toFixed(1);
-
-    const currentApprovedCount = stats.ot_requests_approved || 0;
-    const weeklyOtLimit = 30; // default
 
     const logs = req.attendance_logs || [];
     const cardLogs = logs.filter((log) => log.record_type !== 'leave');
@@ -366,8 +346,7 @@ const OvertimePanel = ({ req, mode }) => {
 };
 
 // ─── Leave Panel ──────────────────────────────────────────────────────────
-const LeavePanel = ({ req, mode }) => {
-    const balance = req.employee_annual_leave_balance || {};
+const LeavePanel = ({ req }) => {
     const totalDays = req.total_days || 0;
     const totalHours = req.start_time && req.end_time
         ? (() => { const [sh,sm] = req.start_time.split(':').map(Number); const [eh,em] = req.end_time.split(':').map(Number); let m = (eh*60+em)-(sh*60+sm); if(m<0) m+=1440; return (m/60).toFixed(1); })()
@@ -396,7 +375,7 @@ const LeavePanel = ({ req, mode }) => {
 };
 
 // ─── Cardless Entry Panel ─────────────────────────────────────────────────
-const CardlessEntryPanel = ({ req, mode }) => {
+const CardlessEntryPanel = ({ req }) => {
     const workDuration = calcDurationFromTimes(req.check_in_time, req.check_out_time);
 
     return (
@@ -414,7 +393,7 @@ const CardlessEntryPanel = ({ req, mode }) => {
 };
 
 // ─── Meal Panel ───────────────────────────────────────────────────────────
-const MealPanel = ({ req, mode }) => (
+const MealPanel = ({ req }) => (
     <>
         <Section title="Kapsam" icon={<Utensils size={14} className="text-emerald-600" />} color="emerald">
             <InfoRow label="Tarih" value={formatDate(req.date || req.start_date)} />
@@ -445,13 +424,13 @@ const RequestImpactPanel = ({ req, mode = 'incoming', onApprove, onReject }) => 
     const renderTypePanel = () => {
         switch (req._type || req.type) {
             case 'OVERTIME':
-                return <OvertimePanel req={req} mode={mode} />;
+                return <OvertimePanel req={req} />;
             case 'LEAVE':
-                return <LeavePanel req={req} mode={mode} />;
+                return <LeavePanel req={req} />;
             case 'CARDLESS_ENTRY':
-                return <CardlessEntryPanel req={req} mode={mode} />;
+                return <CardlessEntryPanel req={req} />;
             case 'MEAL':
-                return <MealPanel req={req} mode={mode} />;
+                return <MealPanel req={req} />;
             case 'EXTERNAL_DUTY': {
                 const dwi = req.duty_work_info;
                 const totalOtMin = dwi?.total_ot_minutes || 0;

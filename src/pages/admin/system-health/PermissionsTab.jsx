@@ -247,7 +247,6 @@ function PermissionMatrixView() {
     const frontendFeaturePerms = allPerms
         .filter(p => ['REQUEST', 'HR_ORG', 'SYSTEM', 'ACCOUNTING'].includes(p.category))
         .map(p => p.code).sort();
-    const allCriticalPerms = [...frontendPagePerms, ...frontendFeaturePerms];
 
     // Detect issues per user
     const getUserIssues = (user) => {
@@ -289,17 +288,6 @@ function PermissionMatrixView() {
         }
         return true;
     });
-
-    // Category color mapping
-    const catColor = (cat) => {
-        const colors = {
-            'PAGE': 'bg-blue-500', 'MENU': 'bg-blue-400', 'ACTION': 'bg-orange-400',
-            'REQUEST': 'bg-amber-500', 'APPROVAL': 'bg-purple-500', 'SYSTEM': 'bg-slate-700',
-            'FEATURE': 'bg-teal-500', 'ADMIN': 'bg-red-500', 'ACCOUNTING': 'bg-emerald-500',
-            'OTHER': 'bg-gray-400'
-        };
-        return colors[cat] || 'bg-gray-300';
-    };
 
     const catBadgeColor = (cat) => {
         const colors = {
@@ -372,8 +360,6 @@ function PermissionMatrixView() {
                         {filteredUsers.map(u => {
                             const issues = getUserIssues(u);
                             const isExpanded = expandedUser === u.id;
-                            const userPagePerms = frontendPagePerms.filter(p => u.is_superuser || u.permissions?.includes(p));
-                            const userFeaturePerms = frontendFeaturePerms.filter(p => u.is_superuser || u.permissions?.includes(p));
                             const totalPerms = u.is_superuser ? data.permissions.length : (u.permissions?.length || 0);
 
                             return (

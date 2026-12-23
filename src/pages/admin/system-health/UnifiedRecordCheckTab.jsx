@@ -701,7 +701,6 @@ export default function UnifiedRecordCheckTab() {
 
     // Drawer tab helper counts
     const anomalyCount = forensicData?.anomalies?.length || 0;
-    const timelineCount = forensicData?.timeline?.length || 0;
     const attCount = inspectionData?.attendance?.length || forensicData?.attendance_records?.length || 0;
     const gateCount = inspectionData?.gate_events?.length || 0;
     const otCount = inspectionData?.overtime_requests?.length || 0;

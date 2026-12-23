@@ -153,7 +153,6 @@ const EmployeeDetailModal = ({ employee, onClose, canViewProfile, isInTeam, pref
     const empSecondaryMgrs = employee.secondary_managers || [];
 
     const statusDotColor = statusColor === 'green' ? 'bg-emerald-400' : statusColor === 'amber' ? 'bg-amber-400' : 'bg-slate-300';
-    const statusBgColor = statusColor === 'green' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : statusColor === 'amber' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-50 text-slate-600 border-slate-200';
 
     const headerGradients = {
         'blue': 'from-blue-600 to-blue-700',

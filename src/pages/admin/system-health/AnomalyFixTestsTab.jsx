@@ -272,7 +272,6 @@ export default function AnomalyFixTestsTab() {
     },
   ];
 
-  const overallStatus = !result ? 'IDLE' : result.status;
 
   return (
     <div>

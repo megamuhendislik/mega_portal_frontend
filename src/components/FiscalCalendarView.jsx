@@ -271,17 +271,6 @@ const FiscalCalendarView = ({
         }
     };
 
-    const handleMonthPaint = (monthIndex) => {
-        // monthIndex is 0-based (0=Jan, 11=Dec)
-        const start = format(new Date(year, monthIndex, 1), 'yyyy-MM-dd');
-        const end = format(endOfMonth(new Date(year, monthIndex, 1)), 'yyyy-MM-dd');
-        if (eraserActive) {
-            onBulkPaint && onBulkPaint(start, end, null);
-        } else if (selectedBrushId) {
-            onBulkPaint && onBulkPaint(start, end, selectedBrushId);
-        }
-    };
-
     const overrideList = Object.values(overrides).sort((a, b) => a.date.localeCompare(b.date));
 
     const renderMonth = (monthData) => {

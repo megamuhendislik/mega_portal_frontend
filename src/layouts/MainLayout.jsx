@@ -483,7 +483,6 @@ const MainLayout = () => {
                         {breakSummary && !breakSummary.is_off_day && (breakSummary.break_allowance > 0) && (() => {
                             const used = Math.round((breakSummary.break_used || 0) / 60);
                             const allowed = Math.round((breakSummary.break_allowance || 1800) / 60);
-                            const remaining = Math.max(0, allowed - used);
                             const isOver = used > allowed;
                             const isFull = used === allowed;
                             return (

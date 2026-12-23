@@ -23,7 +23,6 @@ const DailyConfigModal = ({ date, calendarId, initialOverride, isHoliday, initia
     const [holidayName, setHolidayName] = useState(initialOverride?.is_off ? (initialOverride?.description || 'Tatil') : (initialHolidayData?.title || 'Resmi Tatil'));
 
     const isNewMode = !date;
-    const canSave = selectedDateStr && activeTab !== 'STANDARD' || (selectedDateStr && activeTab === 'STANDARD' && initialOverride);
 
     const handleSave = async () => {
         if (!selectedDateStr) return;
