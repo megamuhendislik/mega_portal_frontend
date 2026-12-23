@@ -40,14 +40,12 @@ import { message } from 'antd';
 import api from '../services/api';
 import useSmartPolling from '../hooks/useSmartPolling';
 
-import OvertimeRequestModal from '../components/OvertimeRequestModal';
 import NotificationBell from '../components/NotificationBell';
 import ModalOverlay from '../components/ui/ModalOverlay';
 import SystemMessagePopup from '../components/SystemMessagePopup';
 import NotificationPopup from '../components/NotificationPopup';
 import TelegramConnectPrompt from '../components/TelegramConnectPrompt';
 import useTelegramStatus from '../hooks/useTelegramStatus';
-import { overtimeCreatedMessage } from '../utils/overtimeApprovalStage';
 
 // Module-level cache for today_summary to avoid duplicate calls (MainLayout + Dashboard)
 let _breakSummaryCache = { data: null, fetchedAt: 0 };
@@ -66,10 +64,6 @@ const MainLayout = () => {
     // Shift State
     const [isShiftActive, setIsShiftActive] = useState(false);
     const [shiftLoading, setShiftLoading] = useState(false);
-
-    // Overtime Modal State
-    const [isOvertimeModalOpen, setIsOvertimeModalOpen] = useState(false);
-    const [lastAttendanceData] = useState(null);
 
     // Break summary from today_summary (same source as Dashboard KALAN MOLA)
     const [breakSummary, setBreakSummary] = useState(null);
@@ -222,16 +216,6 @@ const MainLayout = () => {
 
     return (
         <div className="flex h-screen bg-[#F8FAFC] font-sans overflow-hidden">
-            {/* Overtime Modal */}
-            <OvertimeRequestModal
-                isOpen={isOvertimeModalOpen}
-                onClose={() => setIsOvertimeModalOpen(false)}
-                attendanceData={lastAttendanceData}
-                onSuccess={(adminPreview) => {
-                    alert(overtimeCreatedMessage(adminPreview));
-                }}
-            />
-
             {/* Sistem Mesajları Pop-up */}
             <SystemMessagePopup />
 
