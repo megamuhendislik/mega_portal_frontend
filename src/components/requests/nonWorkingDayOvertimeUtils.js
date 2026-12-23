@@ -50,10 +50,6 @@ export const formatOvertimeSeconds = (seconds) => {
     return parts.length > 0 ? parts.join(' ') : '0dk';
 };
 
-export const formatOvertimeMinutes = (minutes) => (
-    formatOvertimeSeconds(firstNumber(minutes) * 60)
-);
-
 export const formatWarningDate = (value) => {
     if (!value) return '';
     const parsed = new Date(`${dateOnly(value)}T00:00:00`);
@@ -66,7 +62,7 @@ export const formatWarningDate = (value) => {
     });
 };
 
-export const getNonWorkingDayOvertimeRuleText = (warning) => {
+const getNonWorkingDayOvertimeRuleText = (warning) => {
     const sourceKind = String(warning?.sourceKind || warning?.source_kind || '').toUpperCase();
     const calculationMode = warning?.calculationMode || warning?.calculation_mode;
     const deductScheduledLunch = warning?.deductScheduledLunch ?? warning?.deduct_scheduled_lunch;

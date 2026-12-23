@@ -2,7 +2,7 @@ import { buildDutyOtLimitRows, buildLeaveOverlapRows } from '../../utils/dutyOtL
 import { fmtSaDkSec } from '../../utils/dateUtils';
 import { dutyAdminApprovalNote } from '../../utils/overtimeApprovalStage';
 
-export const DutyOtLimitWarningTable = ({ warning }) => {
+const DutyOtLimitWarningTable = ({ warning }) => {
     const rows = buildDutyOtLimitRows(warning);
     if (rows.length === 0) return null;
     const hasOldRule = rows.some(row => row.exceeds && !row.limitExempt);
@@ -39,7 +39,7 @@ export const DutyOtLimitWarningTable = ({ warning }) => {
     );
 };
 
-export const DutyLeaveOverlapList = ({ warning }) => {
+const DutyLeaveOverlapList = ({ warning }) => {
     const rows = buildLeaveOverlapRows(warning);
     if (rows.length === 0) return null;
     return (

@@ -31,5 +31,3 @@ export const AdminApprovalCheck = ({ employeeId, date, durationSeconds, excludeR
     useEffect(() => () => onResult?.(null), [onResult]);
     return <AdminApprovalNotice text={employeeAdminNotice(preview)} className={className} />;
 };
-
-export default AdminApprovalNotice;

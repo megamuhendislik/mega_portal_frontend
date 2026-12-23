@@ -2,7 +2,7 @@
 // Sistem yöneticisini bekleyen talebin status'u PENDING kalır, approval_stage 'ADMIN' olur.
 import { fmtSaDkSec } from './dateUtils.js';
 
-export const APPROVAL_STAGE = {
+const APPROVAL_STAGE = {
     MANAGER: 'MANAGER',
     ADMIN: 'ADMIN',
     COMPLETED: 'COMPLETED',
@@ -49,7 +49,7 @@ export const overtimeCreatedMessage = (adminPreview) => {
 export const isAwaitingAdmin = (req) =>
     req?.approval_stage === APPROVAL_STAGE.ADMIN && (!req.status || req.status === 'PENDING');
 
-export const isRejectedByAdmin = (req) => req?.approval_stage === APPROVAL_STAGE.REJECTED_BY_ADMIN;
+const isRejectedByAdmin = (req) => req?.approval_stage === APPROVAL_STAGE.REJECTED_BY_ADMIN;
 
 export const resolveStatusKey = (req) => {
     if (isAwaitingAdmin(req)) return ADMIN_PENDING_STATUS;
@@ -199,7 +199,7 @@ export const approvalReasonLine = (req) => {
 
 const DONE_AFTER_MANAGER = [APPROVAL_STAGE.ADMIN, APPROVAL_STAGE.COMPLETED, APPROVAL_STAGE.REJECTED_BY_ADMIN];
 
-export const STAGE_STATE_LABELS = {
+const STAGE_STATE_LABELS = {
     done: 'Onaylandı',
     pending: 'Bekliyor',
     rejected: 'Reddedildi',

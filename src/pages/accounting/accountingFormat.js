@@ -116,7 +116,7 @@ export const fmtRange = (start, end) => {
 };
 
 // Saniye -> "Xs Ydk" (örn 3900 -> "1s 5dk", 1800 -> "30dk")
-export const fmtDurationFromSeconds = (sec) => {
+const fmtDurationFromSeconds = (sec) => {
     if (sec == null || isNaN(sec)) return '—';
     const total = Math.round(Math.abs(sec) / 60);
     const h = Math.floor(total / 60);

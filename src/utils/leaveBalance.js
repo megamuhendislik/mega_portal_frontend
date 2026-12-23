@@ -19,13 +19,3 @@ export function advanceSuffix(adv = {}) {
   const remaining = adv.remaining == null ? limit : Number(adv.remaining);
   return ` (+${remaining} avans)`;
 }
-
-/**
- * "{net} {unit}{suffix}" tam metni üretir.
- * @param {{net?: number, limit?: number, used?: number, remaining?: number|null}} s
- * @param {{unit?: string}} [opts]
- */
-export function formatLeaveBalance(s = {}, { unit = 'gün' } = {}) {
-  const net = Number(s.net ?? 0);
-  return `${net} ${unit}${advanceSuffix(s)}`;
-}

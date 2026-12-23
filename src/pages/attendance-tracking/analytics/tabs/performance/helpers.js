@@ -22,17 +22,6 @@ export function intensityColor(pct) {
     return '#10b981';
 }
 
-// Heatmap arka plan rengi: deger 0..1 normalize, dusuk -> yesil, yuksek -> kirmizi
-export function heatmapColor(normalized, invert = false) {
-    const v = invert ? 1 - normalized : normalized;
-    if (v >= 0.95) return 'bg-emerald-500 text-white';
-    if (v >= 0.80) return 'bg-emerald-400 text-white';
-    if (v >= 0.60) return 'bg-yellow-300 text-slate-800';
-    if (v >= 0.40) return 'bg-orange-300 text-slate-800';
-    if (v >= 0.20) return 'bg-orange-400 text-white';
-    return 'bg-red-500 text-white';
-}
-
 // Tablo + chart icin Turkce normalize
 export const TR_NORM = (s) => String(s || '').toLocaleLowerCase('tr')
     .replace(/[şçöüğıİ]/g, c => ({ ş: 's', ç: 'c', ö: 'o', ü: 'u', ğ: 'g', ı: 'i', İ: 'i' })[c]);
@@ -94,25 +83,8 @@ export function applyPresets(employees, activePresets) {
     });
 }
 
-export function applyMetricRanges(employees, ranges) {
-    if (!ranges) return employees;
-    return employees.filter((e) => {
-        const norm = e.normal_completion_pct ?? e.efficiency_pct ?? 0;
-        const total = e.total_completion_pct ?? 0;
-        const otY = e.ot_to_target_pct ?? 0;
-        const missY = e.missing_to_target_pct ?? 0;
-        const otN = e.ot_to_normal_pct;
-        if (ranges.normal && (norm < ranges.normal[0] || norm > ranges.normal[1])) return false;
-        if (ranges.total && (total < ranges.total[0] || total > ranges.total[1])) return false;
-        if (ranges.ot_y && (otY < ranges.ot_y[0] || otY > ranges.ot_y[1])) return false;
-        if (ranges.miss_y && (missY < ranges.miss_y[0] || missY > ranges.miss_y[1])) return false;
-        if (ranges.ot_n && otN != null && (otN < ranges.ot_n[0] || otN > ranges.ot_n[1])) return false;
-        return true;
-    });
-}
-
 // Avatar gradient + initials
-export const GRADIENTS = [
+const GRADIENTS = [
     'from-indigo-500 to-purple-600',
     'from-emerald-500 to-teal-600',
     'from-amber-500 to-orange-600',

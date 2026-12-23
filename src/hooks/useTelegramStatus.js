@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import api from '../services/api';
 
-export const TELEGRAM_STATUS_EVENT = 'telegram-status-changed';
+const TELEGRAM_STATUS_EVENT = 'telegram-status-changed';
 
 // Telegram bağlantı durumu; bağlanınca/kesilince 'telegram-status-changed' olayıyla yenilenir.
 export default function useTelegramStatus() {

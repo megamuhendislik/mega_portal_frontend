@@ -22,7 +22,7 @@ export function getIstanbulToday() {
  * new Date().getFullYear() / getMonth() / getDate() yerine kullan.
  * @returns {{ year: number, month: number, day: number }}
  */
-export function getIstanbulTodayParts() {
+function getIstanbulTodayParts() {
     const s = getIstanbulToday(); // "2026-03-20"
     const [y, m, d] = s.split('-').map(Number);
     return { year: y, month: m, day: d };
@@ -65,14 +65,6 @@ export function getIstanbulMonth() {
 }
 
 /**
- * Istanbul saatinde günü döndürür.
- * @returns {number}
- */
-export function getIstanbulDay() {
-    return getIstanbulTodayParts().day;
-}
-
-/**
  * Istanbul today'i Date nesnesi olarak döndürür (gece yarısı).
  * Calendar component'leri gibi Date nesnesi gereken yerler için.
  * @returns {Date}
@@ -108,51 +100,6 @@ export function getIstanbulDateOffset(days) {
 }
 
 /**
- * Verilen tarih Istanbul'da bugün mü?
- * @param {string|Date} date
- * @returns {boolean}
- */
-export function isIstanbulToday(date) {
-    if (!date) return false;
-    const d = typeof date === 'string' ? new Date(date) : date;
-    if (isNaN(d.getTime())) return false;
-    const dateStr = d.toLocaleDateString('en-CA', { timeZone: TZ });
-    return dateStr === getIstanbulToday();
-}
-
-/**
- * Verilen tarihin YYYY-MM-DD string'ini Istanbul TZ'de döndürür.
- * @param {string|Date} date
- * @returns {string} YYYY-MM-DD
- */
-export function toIstanbulDateStr(date) {
-    if (!date) return '';
-    const d = typeof date === 'string' ? new Date(date) : date;
-    if (isNaN(d.getTime())) return '';
-    return d.toLocaleDateString('en-CA', { timeZone: TZ });
-}
-
-/**
- * Verilen tarihi Türkçe okunabilir formatta döndür (ör: 12 Oca 2024).
- * timeZone: Europe/Istanbul garantili.
- * @param {string|Date} date
- * @param {object} [options] - Intl options override
- * @returns {string}
- */
-export const formatDate = (date, options) => {
-    if (!date) return '';
-    const d = typeof date === 'string' ? new Date(date) : date;
-    if (isNaN(d.getTime())) return '';
-    return d.toLocaleDateString('tr-TR', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        timeZone: TZ,
-        ...options
-    });
-};
-
-/**
  * Verilen tarihi "20.03.2026" formatında döndür.
  * @param {string|Date} date
  * @returns {string}
@@ -186,43 +133,6 @@ export function formatIstanbulTime(date) {
 }
 
 /**
- * Verilen tarihi "20.03.2026 14:30" formatında döndür.
- * @param {string|Date} date
- * @returns {string}
- */
-export function formatIstanbulDateTime(date) {
-    if (!date) return '';
-    const d = typeof date === 'string' ? new Date(date) : date;
-    if (isNaN(d.getTime())) return '';
-    return d.toLocaleString('tr-TR', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: TZ
-    });
-}
-
-/**
- * Türkçe uzun tarih formatı (ör: "20 Mart 2026, Cuma").
- * @param {string|Date} date
- * @returns {string}
- */
-export function formatIstanbulDateLong(date) {
-    if (!date) return '';
-    const d = typeof date === 'string' ? new Date(date) : date;
-    if (isNaN(d.getTime())) return '';
-    return d.toLocaleDateString('tr-TR', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-        weekday: 'long',
-        timeZone: TZ
-    });
-}
-
-/**
  * @deprecated 26-25 hardcoded varsayım. Kullanıcı çalışma takvimi (FiscalCalendar)
  * farklı sınırlarda olabilir (22-21 vs.). Bunun yerine `useFiscalPeriods` hook'unu
  * kullan: `const { current, findByDate } = useFiscalPeriods();`.
@@ -251,18 +161,6 @@ export function getIstanbulFiscalMonth(date) {
 }
 
 /**
- * Verilen YYYY-MM-DD string'den Date nesnesi oluştur (gece yarısı).
- * new Date(dateStr) yerine kullan — timezone kayması önlenir.
- * @param {string} dateStr - YYYY-MM-DD
- * @returns {Date}
- */
-export function parseLocalDate(dateStr) {
-    if (!dateStr) return new Date(NaN);
-    const [y, m, d] = dateStr.split('-').map(Number);
-    return new Date(y, m - 1, d);
-}
-
-/**
  * Verilen YYYY-MM-DD tarihinin ait olduğu SABİT Pzt–Paz haftasının
  * Pazartesi'sini YYYY-MM-DD olarak döndürür.
  *
@@ -285,19 +183,6 @@ export function getWeekMondayISO(dateStr) {
     const mm = String(dt.getMonth() + 1).padStart(2, '0');
     const dd = String(dt.getDate()).padStart(2, '0');
     return `${yy}-${mm}-${dd}`;
-}
-
-/**
- * Intl.DateTimeFormat ile Istanbul TZ'de Türkçe format.
- * @param {string|Date} date
- * @param {object} options - Intl.DateTimeFormat options (timeZone otomatik eklenir)
- * @returns {string}
- */
-export function formatTR(date, options = {}) {
-    if (!date) return '';
-    const d = typeof date === 'string' ? new Date(date) : date;
-    if (isNaN(d.getTime())) return '';
-    return new Intl.DateTimeFormat('tr-TR', { timeZone: TZ, ...options }).format(d);
 }
 
 /**

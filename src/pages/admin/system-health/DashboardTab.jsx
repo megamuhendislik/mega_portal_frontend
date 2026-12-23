@@ -543,7 +543,7 @@ function GateStatusBadge({ lastEventAt, eventsToday }) {
     );
 }
 
-export function KPICard({ title, value, icon: Icon, color, loading }) {
+function KPICard({ title, value, icon: Icon, color, loading }) {
     const colorClasses = {
         blue: 'text-blue-600 bg-blue-50',
         green: 'text-green-600 bg-green-50',
@@ -571,7 +571,7 @@ export function KPICard({ title, value, icon: Icon, color, loading }) {
     );
 }
 
-export function ActionButton({ label, description, onClick, hazard }) {
+function ActionButton({ label, description, onClick, hazard }) {
     return (
         <button
             onClick={onClick}

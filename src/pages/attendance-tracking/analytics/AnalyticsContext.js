@@ -44,27 +44,6 @@ export function getFiscalMonth(offset = 0) {
     };
 }
 
-export function getFiscalRange(startOffset, endOffset) {
-    const start = getFiscalMonth(startOffset);
-    const end = getFiscalMonth(endOffset);
-    return { startDate: start.startDate, endDate: end.endDate };
-}
-
-/**
- * Mali yıl Y için aralık: 26 Ara (Y-1) → 25 Ara Y
- * Mali ay 1 of year Y = "26 Ara (Y-1) → 25 Oca Y" (Ocak Y maaşı)
- * Mali ay 12 of year Y = "26 Kas Y → 25 Ara Y" (Aralık Y maaşı)
- */
-export function getFiscalYearRange(year) {
-    const fmt = (yr, mo, dy) => `${yr}-${String(mo).padStart(2, '0')}-${String(dy).padStart(2, '0')}`;
-    return {
-        startDate: fmt(year - 1, 12, 26),
-        endDate: fmt(year, 12, 25),
-        year,
-        label: `${year} Mali Yılı`,
-    };
-}
-
 /** Compare mode options */
 export const COMPARE_MODES = [
     { key: 'none', label: 'Karşılaştırma Kapalı' },

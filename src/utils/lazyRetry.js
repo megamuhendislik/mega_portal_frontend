@@ -25,5 +25,3 @@ export const lazyRetry = (importFn) =>
                 throw error;
             });
     });
-
-export default lazyRetry;

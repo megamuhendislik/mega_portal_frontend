@@ -147,29 +147,3 @@ export function KPIProgressBar({ label, value, max = 100, suffix = '%', color = 
         </div>
     );
 }
-
-/**
- * A circle KPI gauge.
- */
-export function KPIGauge({ value, max = 100, label, size = 80, strokeWidth = 6, color = '#6366f1' }) {
-    const pct = max > 0 ? Math.min(value / max, 1) : 0;
-    const radius = (size - strokeWidth) / 2;
-    const circumference = 2 * Math.PI * radius;
-    const dashoffset = circumference * (1 - pct);
-
-    return (
-        <div className="flex flex-col items-center gap-1">
-            <svg width={size} height={size} className="-rotate-90">
-                <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#f1f5f9" strokeWidth={strokeWidth} />
-                <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={color}
-                    strokeWidth={strokeWidth} strokeLinecap="round"
-                    strokeDasharray={circumference} strokeDashoffset={dashoffset}
-                    className="transition-all duration-1000 ease-out" />
-            </svg>
-            <div className="absolute flex flex-col items-center justify-center" style={{ width: size, height: size }}>
-                <span className="text-lg font-black text-slate-800 tabular-nums">{Math.round(value)}</span>
-            </div>
-            {label && <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{label}</span>}
-        </div>
-    );
-}

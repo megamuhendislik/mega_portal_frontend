@@ -3,7 +3,7 @@
 // acknowledge_ot_limit: true ile tekrar gönderilir.
 import { fmtSaDkSec } from './dateUtils.js';
 
-export const DUTY_OT_LIMIT_ACK_CODE = 'OT_LIMIT_ACK_REQUIRED';
+const DUTY_OT_LIMIT_ACK_CODE = 'OT_LIMIT_ACK_REQUIRED';
 export const DUTY_OT_LIMIT_ACK_FIELD = 'acknowledge_ot_limit';
 
 export const getDutyOtLimitWarning = (error) => {
