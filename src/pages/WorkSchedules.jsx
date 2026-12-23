@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { format } from 'date-fns';
 import { tr } from 'date-fns/locale';
 import api from '../services/api';
@@ -41,73 +41,51 @@ const WorkSchedules = () => {
     const [dayAssignments, setDayAssignments] = useState({});
     const [calendarYear, setCalendarYear] = useState(Number(getIstanbulToday().split('-')[0]));
 
-    useEffect(() => {
-        fetchCalendars();
-    }, []);
-
-    useEffect(() => {
-        if (selectedCalendarId) {
-            fetchCalendarDetails(selectedCalendarId);
-            fetchTemplates(selectedCalendarId);
-        } else {
-            setDraftData(null);
-            setTemplates([]);
-            setDayAssignments({});
-        }
-    }, [selectedCalendarId]);
-
-    useEffect(() => {
-        if (selectedCalendarId) {
-            fetchDayAssignments(selectedCalendarId, calendarYear);
-        }
-    }, [selectedCalendarId, calendarYear]);
-
     // --- API Functions ---
 
-    const fetchCalendars = async () => {
+    const fetchCalendars = useCallback(async () => {
         setLoading(true);
         try {
             const res = await api.get('/attendance/fiscal-calendars/');
             const data = res.data.results || res.data;
             setCalendars(data);
-            if (data.length > 0 && !selectedCalendarId) {
-                setSelectedCalendarId(data[0].id);
-            }
+            if (data.length > 0) setSelectedCalendarId(current => current || data[0].id);
         } catch (error) {
             console.error("Error fetching calendars:", error);
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
-    const fetchCalendarDetails = async (id) => {
+    const fetchCalendarDetails = useCallback(async (id, signal) => {
         try {
             const [calRes, assignRes] = await Promise.all([
-                api.get(`/attendance/fiscal-calendars/${id}/`),
-                api.get(`/attendance/fiscal-calendars/${id}/assigned_employees/`)
+                api.get(`/attendance/fiscal-calendars/${id}/`, { signal }),
+                api.get(`/attendance/fiscal-calendars/${id}/assigned_employees/`, { signal })
             ]);
+            if (signal?.aborted) return;
             setDraftData(calRes.data);
             setAssignments(assignRes.data.map(e => e.id));
         } catch (error) {
-            console.error("Error details:", error);
+            if (!signal?.aborted) console.error("Error details:", error);
         }
-    };
+    }, []);
 
-    const fetchTemplates = async (calendarId) => {
+    const fetchTemplates = useCallback(async (calendarId, signal) => {
         try {
-            const res = await api.get(`/attendance/schedule-templates/?calendar=${calendarId}`);
+            const res = await api.get(`/attendance/schedule-templates/?calendar=${calendarId}`, { signal });
+            if (signal.aborted) return;
             const data = res.data.results || res.data;
+            // Only a calendar change should select a template automatically.
             setTemplates(data);
-            if (data.length > 0 && !selectedTemplateId) {
-                setSelectedTemplateId(data[0].id);
-                setEditingTemplate({ ...data[0] });
-            }
+            setSelectedTemplateId(data[0]?.id ?? null);
+            setEditingTemplate(data.length ? { ...data[0] } : null);
         } catch (error) {
-            console.error("Error fetching templates:", error);
+            if (!signal.aborted) console.error("Error fetching templates:", error);
         }
-    };
+    }, []);
 
-    const fetchDayAssignments = async (calendarId, year) => {
+    const fetchDayAssignments = useCallback(async (calendarId, year) => {
         try {
             const res = await api.get(`/attendance/day-assignments/?calendar=${calendarId}&year=${year}`);
             const data = res.data.results || res.data;
@@ -124,7 +102,30 @@ const WorkSchedules = () => {
         } catch (error) {
             console.error("Error fetching day assignments:", error);
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        fetchCalendars();
+    }, [fetchCalendars]);
+
+    useEffect(() => {
+        if (selectedCalendarId) {
+            const controller = new AbortController();
+            fetchCalendarDetails(selectedCalendarId, controller.signal);
+            fetchTemplates(selectedCalendarId, controller.signal);
+            return () => controller.abort();
+        } else {
+            setDraftData(null);
+            setTemplates([]);
+            setDayAssignments({});
+        }
+    }, [selectedCalendarId, fetchCalendarDetails, fetchTemplates]);
+
+    useEffect(() => {
+        if (selectedCalendarId) {
+            fetchDayAssignments(selectedCalendarId, calendarYear);
+        }
+    }, [selectedCalendarId, calendarYear, fetchDayAssignments]);
 
     // --- Template CRUD ---
 

@@ -9,12 +9,10 @@ import api from '../services/api';
 export default function useCalendarData(enabled = true) {
   const [holidays, setHolidays] = useState([]);
   const [leaveHistory, setLeaveHistory] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(enabled);
 
   const fetchData = useCallback(() => {
     if (!enabled) return;
-    setLoading(true);
-
     Promise.allSettled([
       api.get('/public-holidays/?page_size=200'),
       api.get('/leave/requests/my_requests/?page_size=50'),
@@ -34,5 +32,11 @@ export default function useCalendarData(enabled = true) {
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
-  return { holidays, leaveHistory, loading, refetch: fetchData };
+  const refetch = useCallback(() => {
+    if (!enabled) return;
+    setLoading(true);
+    fetchData();
+  }, [enabled, fetchData]);
+
+  return { holidays, leaveHistory, loading, refetch };
 }

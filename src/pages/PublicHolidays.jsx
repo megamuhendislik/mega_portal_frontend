@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Plus, Edit, Trash2, Save, X, Calendar as CalendarIcon, Eye, EyeOff } from 'lucide-react';
 import api from '../services/api';
 import { format } from 'date-fns';
@@ -5,6 +6,14 @@ import { tr } from 'date-fns/locale';
 import YearCalendar from '../components/YearCalendar';
 import ModalOverlay from '../components/ui/ModalOverlay';
 import { getIstanbulYear } from '../utils/dateUtils';
+
+const EMPTY_HOLIDAY = {
+    name: '',
+    date: '',
+    type: 'FULL_DAY',
+    description: '',
+    start_time: '',
+};
 
 const PublicHolidays = () => {
     const [holidays, setHolidays] = useState([]);
@@ -14,13 +23,7 @@ const PublicHolidays = () => {
     const [viewYear, setViewYear] = useState(getIstanbulYear());
     const [showCalendar, setShowCalendar] = useState(true);
 
-    const [formData, setFormData] = useState({
-        name: '',
-        date: '',
-        type: 'FULL_DAY',
-        description: '',
-        start_time: ''
-    });
+    const [formData, setFormData] = useState(EMPTY_HOLIDAY);
 
     useEffect(() => {
         fetchHolidays();
@@ -45,12 +48,7 @@ const PublicHolidays = () => {
     };
 
     const handleInitForm = () => {
-        setFormData({
-            name: '',
-            date: '',
-            type: 'FULL_DAY',
-            description: ''
-        });
+        setFormData(EMPTY_HOLIDAY);
         setEditingId(null);
         setShowModal(true);
     };
@@ -60,7 +58,7 @@ const PublicHolidays = () => {
             name: holiday.name,
             date: holiday.date,
             type: holiday.type,
-            description: holiday.description,
+            description: holiday.description || '',
             start_time: holiday.start_time || ''
         });
         setEditingId(holiday.id);
@@ -80,11 +78,14 @@ const PublicHolidays = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        const payload = formData.type === 'FULL_DAY'
+            ? { ...formData, start_time: null, end_time: null }
+            : formData;
         try {
             if (editingId) {
-                await api.put(`/public-holidays/${editingId}/`, formData);
+                await api.put(`/public-holidays/${editingId}/`, payload);
             } else {
-                await api.post('/public-holidays/', formData);
+                await api.post('/public-holidays/', payload);
             }
             setShowModal(false);
             fetchHolidays();

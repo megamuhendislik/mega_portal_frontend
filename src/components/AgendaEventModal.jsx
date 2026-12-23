@@ -42,24 +42,19 @@ const AgendaEventModal = ({ onClose, onSuccess, onDelete, initialDate, initialDa
     });
 
     useEffect(() => {
-        loadOptions();
-    }, []);
-
-    const loadOptions = async () => {
-        try {
-            const [empRes, depRes, grpRes] = await Promise.all([
-                api.get('/employees/'),
-                api.get('/core/departments/'),
-                api.get('/personal-event-groups/')
-            ]);
+        Promise.all([
+            api.get('/employees/'),
+            api.get('/core/departments/'),
+            api.get('/personal-event-groups/')
+        ]).then(([empRes, depRes, grpRes]) => {
             setEmployees(empRes.data.results || empRes.data);
             setDepartments(depRes.data.results || depRes.data);
             setGroups(grpRes.data.results || grpRes.data);
-        } catch (err) {
+        }).catch((err) => {
             console.error("Failed to load options", err);
             toast.error("Veriler yüklenirken hata oluştu.");
-        }
-    };
+        });
+    }, []);
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
@@ -131,7 +126,7 @@ const AgendaEventModal = ({ onClose, onSuccess, onDelete, initialDate, initialDa
             await api.delete(`/personal-event-groups/${groupId}/`);
             setGroups(prev => prev.filter(g => g.id !== groupId));
             toast.success("Grup silindi.");
-        } catch (error) {
+        } catch {
             toast.error("Silme başarısız.");
         }
     };

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { format, isBefore, isSameDay, getDaysInMonth } from 'date-fns';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { getIstanbulYear, getIstanbulTodayDate } from '../utils/dateUtils';
@@ -11,7 +11,6 @@ const YearCalendar = ({
     onMonthClick,
     onDateClick,
     onRangeSelect, // Callback for range selection (start, end)
-    customDayRenderer
 }) => {
     // Explicitly defining Turkish months to ensure localization consistency
     const months = [
@@ -46,7 +45,7 @@ const YearCalendar = ({
         setDragEnd(date);
     };
 
-    const handleMouseUp = () => {
+    const handleMouseUp = useCallback(() => {
         if (!isDragging) return;
         setIsDragging(false);
         if (onRangeSelect && dragStart && dragEnd) {
@@ -57,7 +56,7 @@ const YearCalendar = ({
         }
         setDragStart(null);
         setDragEnd(null);
-    };
+    }, [isDragging, dragStart, dragEnd, onRangeSelect]);
 
     // Check Global Mouse Up
     useEffect(() => {
@@ -66,7 +65,7 @@ const YearCalendar = ({
         };
         window.addEventListener('mouseup', handleGlobalMouseUp);
         return () => window.removeEventListener('mouseup', handleGlobalMouseUp);
-    }, [isDragging, dragStart, dragEnd]);
+    }, [isDragging, handleMouseUp]);
 
 
     return (

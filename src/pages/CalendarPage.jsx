@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { format, startOfMonth, endOfMonth, startOfISOWeek, endOfISOWeek, addDays, addWeeks, addMonths, subWeeks, subMonths, subDays, isBefore, isAfter, startOfDay, differenceInDays } from 'date-fns';
 import { tr } from 'date-fns/locale';
 import api from '../services/api';
-import { useAuth } from '../context/AuthContext';
 import AgendaEventModal from '../components/AgendaEventModal';
 import useInterval from '../hooks/useInterval';
 import toast from 'react-hot-toast';
@@ -541,8 +540,6 @@ const TeamTable = ({ teamData }) => {
 
 // ─── Main CalendarPage ───
 const CalendarPage = () => {
-    const { user } = useAuth();
-
     // Calendar state
     const [currentDate, setCurrentDate] = useState(getIstanbulTodayDate());
     const [selectedDate, setSelectedDate] = useState(getIstanbulTodayDate());
@@ -730,7 +727,7 @@ const CalendarPage = () => {
         setShowModal(true);
     };
 
-    const handleQuickAdd = (date, hour) => {
+    const handleQuickAdd = (date) => {
         setSelectedDate(date);
         setSelectedEventData(null);
         setShowModal(true);

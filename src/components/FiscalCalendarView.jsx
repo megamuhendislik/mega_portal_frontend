@@ -163,10 +163,6 @@ const FiscalCalendarView = ({
         setDragMonthHighlight(new Set(filled));
     }, []);
 
-    useEffect(() => {
-        fetchData();
-    }, [year, calendarId]);
-
     // Auto-select first template as brush, reset if current brush no longer valid
     useEffect(() => {
         if (paintMode && templates.length > 0) {
@@ -176,9 +172,9 @@ const FiscalCalendarView = ({
                 setEraserActive(false);
             }
         }
-    }, [paintMode, templates]);
+    }, [paintMode, templates, selectedBrushId]);
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         setLoading(true);
         try {
             const startStr = `${year}-01-01`;
@@ -212,7 +208,11 @@ const FiscalCalendarView = ({
         } finally {
             setLoading(false);
         }
-    };
+    }, [year, calendarId, paintMode]);
+
+    useEffect(() => {
+        fetchData();
+    }, [fetchData]);
 
     const getMonths = () => {
         return Array.from({ length: 12 }, (_, i) => ({

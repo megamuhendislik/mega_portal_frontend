@@ -22,14 +22,10 @@ export default function FiscalMonthPicker({ onDateChange, defaultAll = false }) 
   const [periods, setPeriods] = useState([]);
   const [selectedPeriod, setSelectedPeriod] = useState(defaultAll ? '__ALL__' : null);
   const [loading, setLoading] = useState(true);
-  const [initialFired, setInitialFired] = useState(false);
 
   // Fire initial onDateChange for defaultAll mode (once, synchronously after mount)
   useEffect(() => {
-    if (defaultAll && !initialFired) {
-      setInitialFired(true);
-      onDateChange(null, null);
-    }
+    if (defaultAll) onDateChange(null, null);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {

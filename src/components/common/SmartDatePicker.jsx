@@ -75,7 +75,7 @@ export default function SmartDatePicker({
   const containerPadding = compact ? 'p-2' : 'p-4';
   const dotSize = compact ? 'w-1 h-1' : 'w-1.5 h-1.5';
   const navBtnSize = compact ? 'w-7 h-7' : 'w-8 h-8';
-  const initialDate = useMemo(() => {
+  const [initialDate] = useState(() => {
     if (mode === 'single' && value) {
       const [y, m] = value.split('-').map(Number);
       return { year: y, month: m - 1 };
@@ -86,7 +86,7 @@ export default function SmartDatePicker({
     }
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  });
 
   const [viewYear, setViewYear] = useState(initialDate.year);
   const [viewMonth, setViewMonth] = useState(initialDate.month);
