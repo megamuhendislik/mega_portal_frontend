@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useEffectEvent, useMemo } from 'react';
 import {
     Bar, Line, ComposedChart,
     XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -60,15 +60,19 @@ const WeeklyView = ({ logs, showBreaks, employeeId, onDateClick }) => {
     const [dailyTargets, setDailyTargets] = useState({});
     const [loading, setLoading] = useState(false);
 
-    useEffect(() => {
-        if (logs && logs.length > 0 && logs[0].work_date) {
-            const firstLog = safeParse(logs[0].work_date);
-            if (firstLog && Math.abs(weekStart - firstLog) > 1000 * 60 * 60 * 24 * 45) {
-                setWeekStart(startOfWeek(firstLog, { weekStartsOn: 1 }));
-                setFetchedLogs([]);
-            }
+    // A new period can reset the chart. Moving through historical weeks
+    // manually should never snap the user back to the newest week.
+    const newestDate = logs?.[0]?.work_date;
+    const syncPeriod = useEffectEvent((date) => {
+        const firstLog = safeParse(date);
+        if (firstLog && Math.abs(weekStart - firstLog) > 1000 * 60 * 60 * 24 * 45) {
+            setWeekStart(startOfWeek(firstLog, { weekStartsOn: 1 }));
+            setFetchedLogs([]);
         }
-    }, [logs]);
+    });
+    useEffect(() => {
+        if (newestDate) syncPeriod(newestDate);
+    }, [newestDate]);
 
     const allLogs = useMemo(() => {
         const combined = [...(logs || []), ...fetchedLogs];
@@ -112,7 +116,7 @@ const WeeklyView = ({ logs, showBreaks, employeeId, onDateClick }) => {
             }
         };
         checkAndFetch();
-    }, [weekStart, employeeId]);
+    }, [weekStart, employeeId, logs, fetchedLogs]);
 
     useEffect(() => {
         const fetchTargets = async () => {
@@ -388,7 +392,7 @@ const MonthlyBarView = ({ data, showBreaks, showTotals }) => {
                             label={{ value: 'Toplam Sa', angle: 90, position: 'insideRight', offset: 15, fontSize: 9, fill: '#6366f1' }}
                         />
                     )}
-                    <Tooltip wrapperStyle={{ zIndex: 50 }} content={<CustomTooltip />} />
+                    <Tooltip wrapperStyle={{ zIndex: 50 }} content={CustomTooltip} />
                     <Legend iconType="circle" wrapperStyle={{ paddingTop: '10px', fontSize: '10px' }} />
 
                     {/* Average daily bars */}
@@ -565,10 +569,10 @@ const YearlyView = ({ data }) => {
             <ResponsiveContainer width="100%" height="100%" debounce={100}>
                 <ComposedChart data={simplifiedData} barSize={isMobile ? 12 : 18} margin={{ top: 25, right: 40, left: isMobile ? 0 : -20, bottom: isMobile ? 30 : 15 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={<CustomXTick />} dy={10} interval={0} />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={CustomXTick} dy={10} interval={0} />
                     <YAxis yAxisId="left" domain={[0, 'auto']} axisLine={false} tickLine={false} tick={{ fontSize: isMobile ? 9 : 11, fill: '#94A3B8' }} label={{ value: 'Saat', angle: -90, position: 'insideLeft', offset: 15, fontSize: 10, fill: '#94a3b8' }} />
                     <YAxis yAxisId="right" orientation="right" axisLine={false} tickLine={false} tick={{ fontSize: isMobile ? 9 : 11, fill: '#8b5cf6' }} />
-                    <Tooltip wrapperStyle={{ zIndex: 50 }} content={<CustomTooltip />} />
+                    <Tooltip wrapperStyle={{ zIndex: 50 }} content={CustomTooltip} />
                     <Legend iconType="circle" wrapperStyle={{ paddingTop: '10px', fontSize: '11px' }} />
 
                     <Bar yAxisId="left" dataKey="normal" stackId="a" fill="#3b82f6" radius={[0, 0, 4, 4]} name="Normal (Sa)" shape={<CustomBar />} label={renderBarLabel} />
@@ -730,7 +734,7 @@ const AttendanceAnalyticsChart = ({ logs, currentYear = Number(getIstanbulToday(
             <div className="flex-1 w-full min-h-0 relative">
                 {loading && <div className="absolute inset-0 bg-white/50 z-10 flex items-center justify-center text-indigo-600 text-xs font-bold">Yükleniyor...</div>}
 
-                {scope === 'WEEKLY' && <WeeklyView logs={logs} showBreaks={showBreaks} employeeId={employeeId} onDateClick={onDateClick} />}
+                {scope === 'WEEKLY' && <WeeklyView key={employeeId} logs={logs} showBreaks={showBreaks} employeeId={employeeId} onDateClick={onDateClick} />}
                 {scope === 'MONTHLY' && <MonthlyBarView data={monthlyBarData} showBreaks={showBreaks} showTotals={showTotals} />}
                 {scope === 'YEARLY' && <YearlyView data={yearlyData} />}
             </div>

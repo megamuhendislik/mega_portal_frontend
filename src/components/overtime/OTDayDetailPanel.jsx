@@ -68,7 +68,6 @@ function formatDuration(seconds) {
 export default function OTDayDetailPanel({
   dayData,
   onClose,
-  onClaim,
   onClaimAll,
   onOverride,
   onRefresh,

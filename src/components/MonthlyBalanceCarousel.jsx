@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Target, Clock, Zap, AlertTriangle } from 'lucide-react';
 import { getIstanbulMonth, fmtSaDkSec } from '../utils/dateUtils';
 
@@ -6,30 +6,26 @@ const MONTHS = ['', 'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
     'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 
 export default function MonthlyBalanceCarousel({ periodSummary }) {
-    if (!periodSummary?.cumulative?.breakdown) return null;
-
-    const breakdown = periodSummary.cumulative.breakdown || [];
-    const systemStart = periodSummary.cumulative?.system_start_fiscal_month || 1;
-    const currentFiscalMonth = periodSummary.fiscal_month || getIstanbulMonth();
+    const breakdown = periodSummary?.cumulative?.breakdown || [];
+    const systemStart = periodSummary?.cumulative?.system_start_fiscal_month || 1;
+    const currentFiscalMonth = periodSummary?.fiscal_month || getIstanbulMonth();
 
     // Sistem başlangıcından itibaren ayları filtrele
-    const months = useMemo(() =>
-        breakdown.filter(b => b.month >= systemStart),
-        [breakdown, systemStart]
-    );
-
-    if (months.length === 0) return null;
+    const months = breakdown.filter(b => b.month >= systemStart);
 
     // Başlangıç pozisyonu: cari ayı ortala
-    const [startIdx, setStartIdx] = useState(() => {
+    const [startIdx, setStartIdx] = useState(null);
+    const currentStartIdx = startIdx ?? (() => {
         const curIdx = months.findIndex(b => b.month === currentFiscalMonth);
         if (curIdx === -1) return 0;
         return Math.max(0, Math.min(curIdx - 1, months.length - 3));
-    });
+    })();
 
-    const canGoLeft = startIdx > 0;
-    const canGoRight = startIdx < months.length - 3;
-    const visibleSlice = months.slice(startIdx, startIdx + 3);
+    if (!periodSummary?.cumulative?.breakdown || months.length === 0) return null;
+
+    const canGoLeft = currentStartIdx > 0;
+    const canGoRight = currentStartIdx < months.length - 3;
+    const visibleSlice = months.slice(currentStartIdx, currentStartIdx + 3);
 
     const fmtSigned = (sec) => {
         if (sec == null) return null;
@@ -53,7 +49,7 @@ export default function MonthlyBalanceCarousel({ periodSummary }) {
                                 className={`rounded-full transition-all duration-300 ${
                                     m.month === currentFiscalMonth
                                         ? 'w-2 h-2 bg-indigo-400'
-                                        : i >= startIdx && i < startIdx + 3
+                                : i >= currentStartIdx && i < currentStartIdx + 3
                                             ? 'w-1.5 h-1.5 bg-slate-300'
                                             : 'w-1 h-1 bg-slate-200'
                                 }`}
@@ -61,14 +57,14 @@ export default function MonthlyBalanceCarousel({ periodSummary }) {
                         ))}
                     </div>
                     <button
-                        onClick={() => setStartIdx(p => Math.max(0, p - 1))}
+                        onClick={() => setStartIdx(p => Math.max(0, (p ?? currentStartIdx) - 1))}
                         disabled={!canGoLeft}
                         className="p-1.5 rounded-lg hover:bg-slate-100 disabled:opacity-20 disabled:cursor-not-allowed transition-all active:scale-90"
                     >
                         <ChevronLeft size={14} className="text-slate-500" />
                     </button>
                     <button
-                        onClick={() => setStartIdx(p => Math.min(months.length - 3, p + 1))}
+                        onClick={() => setStartIdx(p => Math.min(months.length - 3, (p ?? currentStartIdx) + 1))}
                         disabled={!canGoRight}
                         className="p-1.5 rounded-lg hover:bg-slate-100 disabled:opacity-20 disabled:cursor-not-allowed transition-all active:scale-90"
                     >

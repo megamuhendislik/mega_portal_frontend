@@ -14,17 +14,6 @@ function fmtSec(s) {
     return `${sign}${h}:${String(m).padStart(2, '0')}`;
 }
 
-// Ondalık saat → "H:MM" formatı (örn: 163.5 → "163:30")
-function fmtHours(h) {
-    if (!h || h === 0) return '0:00';
-    const neg = h < 0;
-    const abs = Math.abs(parseFloat(h));
-    const hours = Math.floor(abs);
-    const mins = Math.round((abs - hours) * 60);
-    const sign = neg ? '-' : '';
-    return `${sign}${hours}:${String(mins).padStart(2, '0')}`;
-}
-
 const EffortDetailPopover = ({ stats }) => {
     if (!stats) return null;
     const rows = [
@@ -375,7 +364,7 @@ const MonthlyPerformanceSummary = ({ logs, periodSummary, onMonthSelect }) => {
                             acc.push({
                                 ...month,
                                 cumulativeBalanceRaw: currentCumulative,
-                                cumulativeBalance: fmtHours(currentCumulative / 3600)
+                                cumulativeBalance: fmtSec(currentCumulative)
                             });
                             return acc;
                         }, []);
@@ -409,16 +398,14 @@ const MonthlyPerformanceSummary = ({ logs, periodSummary, onMonthSelect }) => {
         return stats.cumulative.breakdown.filter(m => m.month >= systemStart);
     }, [stats]);
 
+    const currentFM = stats?.cumulative?.currentFiscalMonth || stats?.fiscalMonth;
+    const currentIdx = filteredBreakdown.findIndex(m => m.month === currentFM);
     useEffect(() => {
-        if (filteredBreakdown.length > 0) {
-            const currentFM = stats?.cumulative?.currentFiscalMonth || stats?.fiscalMonth;
-            const currentIdx = filteredBreakdown.findIndex(m => m.month === currentFM);
-            if (currentIdx >= 0) {
-                // Cari ayı ortada göster (3'lü pencerede)
-                setMonthScrollIndex(Math.max(0, Math.min(currentIdx - 1, filteredBreakdown.length - 3)));
-            }
+        if (currentIdx >= 0) {
+            // Cari ayı ortada göster, veri yenilenince elle seçilen ayı koru.
+            setMonthScrollIndex(Math.max(0, Math.min(currentIdx - 1, filteredBreakdown.length - 3)));
         }
-    }, [filteredBreakdown.length]);
+    }, [currentIdx, filteredBreakdown.length]);
 
     if (!stats) return <div className="p-4 text-center text-slate-400">Veri hesaplanıyor...</div>;
 

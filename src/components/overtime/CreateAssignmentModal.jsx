@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { Calendar, X, AlertTriangle, Clock } from 'lucide-react';
 import api from '../../services/api';
 import { getIstanbulToday } from '../../utils/dateUtils';
@@ -19,30 +19,32 @@ const CreateAssignmentModal = ({ isOpen, onClose, onSuccess, teamMembers }) => {
     const [fiscalPeriods, setFiscalPeriods] = useState(null);
     const [weeklyUsage, setWeeklyUsage] = useState(null);
 
-    // Çalışan seçildiğinde dolu günleri getir
-    const fetchBusyDays = useCallback(async (employeeId) => {
-        if (!employeeId) { setBusyDays([]); return; }
-        setLoadingBusy(true);
-        try {
-            const [busyRes, maxRes] = await Promise.allSettled([
-                api.get(`/overtime-assignments/busy-days/${employeeId}/`),
-                api.get(`/overtime-assignments/last-max-hours/?employee_ids=${employeeId}`),
-            ]);
-            if (busyRes.status === 'fulfilled') setBusyDays(busyRes.value.data || []);
-            if (maxRes.status === 'fulfilled') {
-                const lastMax = maxRes.value.data[String(employeeId)];
-                if (lastMax !== null && lastMax !== undefined) {
-                    setForm(prev => ({ ...prev, max_duration_hours: lastMax }));
-                }
-            }
-        } catch { setBusyDays([]); }
-        setLoadingBusy(false);
-    }, []);
+    const handleEmployeeChange = (event) => {
+        const employee = event.target.value;
+        setForm(prev => ({ ...prev, employee, date: '', max_duration_hours: 6 }));
+        setWeeklyUsage(null);
+        setBusyDays([]);
+        setLoadingBusy(Boolean(employee));
+    };
 
+    // Önceki çalışanın geç gelen yanıtı yeni atama formunu değiştirmesin.
     useEffect(() => {
-        if (form.employee) fetchBusyDays(form.employee);
-        else setBusyDays([]);
-    }, [form.employee, fetchBusyDays]);
+        const employee = form.employee;
+        if (!employee) return;
+        const controller = new AbortController();
+        const { signal } = controller;
+        Promise.allSettled([
+            api.get(`/overtime-assignments/busy-days/${employee}/`, { signal }),
+            api.get(`/overtime-assignments/last-max-hours/?employee_ids=${employee}`, { signal }),
+        ]).then(([busyRes, maxRes]) => {
+            if (signal.aborted) return;
+            if (busyRes.status === 'fulfilled') setBusyDays(busyRes.value.data || []);
+            const lastMax = maxRes.status === 'fulfilled' ? maxRes.value.data?.[employee] : null;
+            if (lastMax != null) setForm(prev => ({ ...prev, max_duration_hours: lastMax }));
+            setLoadingBusy(false);
+        });
+        return () => controller.abort();
+    }, [form.employee]);
 
     // Fetch fiscal periods on mount
     useEffect(() => {
@@ -54,13 +56,18 @@ const CreateAssignmentModal = ({ isOpen, onClose, onSuccess, teamMembers }) => {
 
     // Fetch weekly OT usage when employee + date selected
     useEffect(() => {
-        if (form.employee && form.date) {
-            api.get('/overtime-requests/weekly-ot-status/', {
-                params: { employee_id: form.employee, reference_date: form.date },
-            }).then(res => setWeeklyUsage(res.data)).catch(() => setWeeklyUsage(null));
-        } else {
-            setWeeklyUsage(null);
-        }
+        if (!form.employee || !form.date) return;
+        const controller = new AbortController();
+        const { signal } = controller;
+        api.get('/overtime-requests/weekly-ot-status/', {
+            params: { employee_id: form.employee, reference_date: form.date },
+            signal,
+        }).then(res => {
+            if (!signal.aborted) setWeeklyUsage(res.data);
+        }).catch(() => {
+            if (!signal.aborted) setWeeklyUsage(null);
+        });
+        return () => controller.abort();
     }, [form.employee, form.date]);
 
     if (!isOpen) return null;
@@ -89,6 +96,7 @@ const CreateAssignmentModal = ({ isOpen, onClose, onSuccess, teamMembers }) => {
             } else {
                 setForm({ employee: '', date: '', max_duration_hours: 6, task_description: '', notes: '' });
                 setBusyDays([]);
+                setWeeklyUsage(null);
                 onSuccess();
                 onClose();
             }
@@ -129,7 +137,7 @@ const CreateAssignmentModal = ({ isOpen, onClose, onSuccess, teamMembers }) => {
                         <label className="text-xs font-bold text-slate-500 mb-1 block">Çalışan</label>
                         <select
                             value={form.employee}
-                            onChange={e => setForm({...form, employee: e.target.value, date: ''})}
+                            onChange={handleEmployeeChange}
                             className="w-full p-3 bg-slate-50 rounded-xl border border-slate-200 text-sm font-medium focus:ring-2 focus:ring-blue-200 outline-none"
                             required
                         >
@@ -189,7 +197,10 @@ const CreateAssignmentModal = ({ isOpen, onClose, onSuccess, teamMembers }) => {
                                 min={effectiveMin}
                                 max={dateMax}
                                 value={form.date}
-                                onChange={e => setForm({...form, date: e.target.value})}
+                                onChange={e => {
+                                    setForm({...form, date: e.target.value});
+                                    setWeeklyUsage(null);
+                                }}
                                 className={`w-full p-3 bg-slate-50 rounded-xl border text-sm font-medium focus:ring-2 focus:ring-blue-200 outline-none ${
                                     selectedDateBusy ? 'border-red-300 bg-red-50' : 'border-slate-200'
                                 }`}

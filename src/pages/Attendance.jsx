@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     Clock, Calendar, Users, User, FileDown
 } from 'lucide-react';
@@ -20,22 +20,32 @@ import { getIstanbulToday, toIstanbulParts, fmtSaDk } from '../utils/dateUtils';
 import useFiscalPeriods from '../hooks/useFiscalPeriods';
 
 const Attendance = () => {
-    const { user, hasPermission } = useAuth();
+    const { user } = useAuth();
     const [searchParams, setSearchParams] = useSearchParams();
 
     // UI State
-    const [activeTab, setActiveTab] = useState('my_attendance'); // 'my_attendance', 'team_attendance', 'team_detail'
-    const [loading, setLoading] = useState(true);
-    const [hasTeam, setHasTeam] = useState(false);
+    const [tab, setTab] = useState('my_attendance');
+    const linkId = Number(searchParams.get('employee_id'));
+    const linkedEmployeeId = Number.isSafeInteger(linkId) && linkId > 0 ? linkId : null;
+    const activeTab = linkedEmployeeId ? 'team_detail' : tab;
+    const setActiveTab = nextTab => {
+        if (linkedEmployeeId) {
+            const remaining = new URLSearchParams(searchParams);
+            remaining.delete('employee_id');
+            setSearchParams(remaining, { replace: true });
+        }
+        setTab(nextTab);
+    };
+    const hasTeam = user?.user?.is_superuser || user?.has_team;
 
-    // Data State
-    const [logs, setLogs] = useState([]);
-    const [periodSummary, setPeriodSummary] = useState(null);
-    const [todaySummary, setTodaySummary] = useState(null);
-    const [leaveCoverageMap, setLeaveCoverageMap] = useState({});
+    const [periodResult, setPeriodResult] = useState(null);
+    const [dailyResult, setDailyResult] = useState(null);
+    const [weeklyResult, setWeeklyResult] = useState(null);
 
     // Filters
-    const [selectedEmployeeId, setSelectedEmployeeId] = useState(null);
+    const [teamEmployeeId, setTeamEmployeeId] = useState(null);
+    const ownEmployeeId = user?.employee?.id || user?.id;
+    const selectedEmployeeId = activeTab === 'team_detail' ? (linkedEmployeeId ?? teamEmployeeId) : ownEmployeeId;
 
     // Date State — useFiscalPeriods hook'tan (kullanıcı takvimi) gelir.
     // Eski hardcoded `_id >= 26` mantığı kaldırıldı; FiscalCalendar custom
@@ -43,27 +53,20 @@ const Attendance = () => {
     const todayStr = getIstanbulToday();
     const {
         current: fiscalCurrent,
+        loading: fiscalLoading,
+        refetch: retryFiscalPeriods,
         findByYearMonth: findFiscalByYearMonth,
         findByDate: findFiscalByDate,
     } = useFiscalPeriods({ months: 24 });
 
-    const [viewYear, setViewYear] = useState(null);
-    const [viewMonth, setViewMonth] = useState(null); // 0-based index
-
-    // Hook hazır olunca initial year/month'i kur
-    useEffect(() => {
-        if (fiscalCurrent && viewYear === null) {
-            setViewYear(fiscalCurrent.year);
-            setViewMonth(fiscalCurrent.month - 1); // 1-based → 0-based
-        }
-    }, [fiscalCurrent, viewYear]);
+    const [selectedYear, setViewYear] = useState(null);
+    const [selectedMonth, setViewMonth] = useState(null);
+    const viewYear = selectedYear ?? fiscalCurrent?.year;
+    const viewMonth = selectedMonth ?? (fiscalCurrent ? fiscalCurrent.month - 1 : null);
     const [viewScope, setViewScope] = useState('DAILY'); // 'DAILY' | 'MONTHLY'
-    const [monthlyWeeklyOt, setMonthlyWeeklyOt] = useState(null);
     const [weeklyOtDrawerOpen, setWeeklyOtDrawerOpen] = useState(false);
     const [reportsModalOpen, setReportsModalOpen] = useState(false);
     const [weeklyOtDrawerRefDate, setWeeklyOtDrawerRefDate] = useState(null);
-    const [startDate, setStartDate] = useState('');
-    const [endDate, setEndDate] = useState('');
     const [selectedDate, setSelectedDate] = useState(todayStr);
 
     const months = [
@@ -72,162 +75,94 @@ const Attendance = () => {
     ];
     const years = [2024, 2025, 2026, 2027];
 
-    // --- EFFECT: Fetch monthly weekly OT ---
-    const weeklyOtEmployeeId = selectedEmployeeId || user?.employee?.id || user?.id;
+    // Use calendar-specific boundaries when available.
+    const hasPeriod = viewYear != null && viewMonth != null;
+    const period = hasPeriod ? findFiscalByYearMonth(viewYear, viewMonth + 1) : null;
+    const startDate = period?.start_date
+        || (hasPeriod ? format(new Date(viewYear, viewMonth - 1, 26), 'yyyy-MM-dd') : '');
+    const endDate = period?.end_date
+        || (hasPeriod ? format(new Date(viewYear, viewMonth, 25), 'yyyy-MM-dd') : '');
+
+    // Kişi veya tarih değiştiğinde önceki yanıtı yeni seçimin altında göstermeyelim.
+    const showDetail = activeTab !== 'team_attendance';
+    const periodKey = `${selectedEmployeeId}/${startDate}/${endDate}`;
+    const dailyDate = viewScope === 'DAILY' ? selectedDate : '';
+    const dailyKey = `${selectedEmployeeId}/${dailyDate}`;
+    const currentPeriod = periodResult?.key === periodKey ? periodResult : null;
+    const currentDay = dailyResult?.key === dailyKey ? dailyResult : null;
+    const monthlyWeeklyOt = weeklyResult?.key === periodKey ? weeklyResult.data : null;
+    const { logs = [], periodSummary, leaveCoverageMap = {} } = currentPeriod || {};
+    const isLoading = showDetail && !currentPeriod;
+
     useEffect(() => {
-        if (viewYear == null || viewMonth == null) return; // Hook henüz hazır değil
-        const apiMonth = viewMonth + 1; // 0-based → 1-based
-        const params = { month_view: true, year: viewYear, month: apiMonth };
-        if (weeklyOtEmployeeId) params.employee_id = weeklyOtEmployeeId;
-        api.get('/overtime-requests/weekly-ot-status/', { params })
-            .then(res => setMonthlyWeeklyOt(res.data)).catch(() => setMonthlyWeeklyOt(null));
-    }, [viewYear, viewMonth, weeklyOtEmployeeId]);
+        if (!showDetail || !selectedEmployeeId || viewYear == null || viewMonth == null) return;
+        const controller = new AbortController();
+        const { signal } = controller;
+        const params = { month_view: true, year: viewYear, month: viewMonth + 1, employee_id: selectedEmployeeId };
+        api.get('/overtime-requests/weekly-ot-status/', { params, signal })
+            .then(res => {
+                if (!signal.aborted) setWeeklyResult({ key: periodKey, data: res.data });
+            })
+            .catch(() => {
+                if (!signal.aborted) setWeeklyResult(null);
+            });
+        return () => controller.abort();
+    }, [showDetail, selectedEmployeeId, viewYear, viewMonth, periodKey]);
 
-    // --- EFFECT: Init ---
     useEffect(() => {
-        if (viewYear != null && viewMonth != null) updateDateRange(viewYear, viewMonth, viewScope);
-        checkTeamVisibility();
-
-        // URL'den employee_id varsa doğrudan o kişinin mesai detayına geç
-        const urlEmployeeId = searchParams.get('employee_id');
-        if (urlEmployeeId) {
-            setSelectedEmployeeId(parseInt(urlEmployeeId));
-            setActiveTab('team_detail');
-            // URL'i temizle (tekrar ziyarette kalmasın)
-            searchParams.delete('employee_id');
-            setSearchParams(searchParams, { replace: true });
-        }
-    }, [user]);
-
-    // Recalculate dates when year/month/scope changes
-    useEffect(() => {
-        if (viewYear != null && viewMonth != null) updateDateRange(viewYear, viewMonth, viewScope);
-    }, [viewYear, viewMonth, viewScope]);
-
-    // --- HANDLERS ---
-    const checkTeamVisibility = () => {
-        if (!user) return;
-        const canViewTeam = user.user?.is_superuser || user.has_team;
-        setHasTeam(canViewTeam);
-        if (activeTab === 'my_attendance' && !selectedEmployeeId) {
-            setSelectedEmployeeId(user.employee?.id || user.id);
-        }
-    };
-
-    // Fiscal calendar bilinçli period range. Hook'tan (kullanıcı takvimi)
-    // okur; bulunamazsa eski 26-25 fallback (test/initial render).
-    const updateDateRange = (year, month, scope) => {
-        // year=int 1-based fiscal, month=0-based JS index → 1-based for lookup
-        const oneBasedMonth = month + 1;
-        const entry = findFiscalByYearMonth(year, oneBasedMonth);
-        let start, end;
-        if (entry) {
-            start = entry.start_date;
-            end = entry.end_date;
-        } else {
-            // Fallback (hook henüz yüklenmedi): 26-25 varsayım
-            const e = new Date(year, month, 25);
-            const s = new Date(year, month - 1, 26);
-            start = format(s, 'yyyy-MM-dd');
-            end = format(e, 'yyyy-MM-dd');
-        }
-        setStartDate(start);
-        setEndDate(end);
-    };
-
-    // Separate loading states — only true on FIRST load (no data yet)
-    const [isPeriodLoading, setIsPeriodLoading] = useState(true);
-    const [isDailyLoading, setIsDailyLoading] = useState(false);
-
-    // Consolidated loading for initial render
-    const isLoading = isPeriodLoading && !logs.length;
-
-    // #60: fetch sıra-jetonları (bayat yanıt yeni seçimi ezmesin)
-    const periodSeqRef = useRef(0);
-    const dailySeqRef = useRef(0);
-
-    const fetchPeriodData = useCallback(async () => {
-        if (!selectedEmployeeId || !startDate || !endDate) return;
-        // Only show loading if we have no data yet (first load)
-        if (!logs.length) setIsPeriodLoading(true);
-        // #60: bayat yanıt yeni seçimi (kişi/dönem hızlı değişimi) ezmesin
-        const mySeq = ++periodSeqRef.current;
-        const isStale = () => mySeq !== periodSeqRef.current;
-        try {
-            const [logsRes, sumRes] = await Promise.all([
-                api.get(`/attendance/?employee_id=${selectedEmployeeId}&start_date=${startDate}&end_date=${endDate}&limit=1000`),
-                api.get(`/attendance/monthly_summary/?employee_id=${selectedEmployeeId}&start_date=${startDate}&end_date=${endDate}`)
-            ]);
-            if (isStale()) return;  // #60
-            setLogs(logsRes.data.results || logsRes.data);
-            setPeriodSummary(sumRes.data);
-
-            // Fetch leave coverage for the period
-            if (selectedEmployeeId && startDate && endDate) {
-                try {
-                    const coverageRes = await api.get('/attendance/leave-coverage/', {
-                        params: {
-                            employee_ids: String(selectedEmployeeId),
-                            start_date: startDate,
-                            end_date: endDate,
-                        }
-                    });
-                    if (isStale()) return;  // #60
-                    const empCoverage = coverageRes.data?.coverages?.[String(selectedEmployeeId)] || {};
-                    setLeaveCoverageMap(empCoverage);
-                } catch (err) {
-                    console.error('Leave coverage fetch error:', err);
-                    if (!isStale()) setLeaveCoverageMap({});
-                }
+        if (!showDetail || !selectedEmployeeId || !startDate || !endDate) return;
+        const controller = new AbortController();
+        const { signal } = controller;
+        const params = { employee_id: selectedEmployeeId, start_date: startDate, end_date: endDate };
+        const fetchPeriod = async () => {
+            try {
+                const [logsRes, sumRes] = await Promise.all([
+                    api.get('/attendance/', { params: { ...params, limit: 1000 }, signal }),
+                    api.get('/attendance/monthly_summary/', { params, signal }),
+                ]);
+                if (signal.aborted) return;
+                setPeriodResult({
+                    key: periodKey,
+                    logs: logsRes.data.results || logsRes.data,
+                    periodSummary: sumRes.data,
+                });
+            } catch {
+                if (!signal.aborted) setPeriodResult({ key: periodKey, error: true });
+                return;
             }
-        } catch (error) {
-            console.error(error);
-        } finally {
-            if (!isStale()) {  // #60: bayat fetch loading'i erken kapatmasın
-                setIsPeriodLoading(false);
-                setLoading(false);
+            try {
+                const res = await api.get('/attendance/leave-coverage/', {
+                    params: { employee_ids: String(selectedEmployeeId), start_date: startDate, end_date: endDate },
+                    signal,
+                });
+                if (signal.aborted) return;
+                const coverage = res.data?.coverages?.[selectedEmployeeId] || {};
+                setPeriodResult(prev => prev?.key === periodKey ? { ...prev, leaveCoverageMap: coverage } : prev);
+            } catch (error) {
+                if (!signal.aborted) console.error('Leave coverage fetch error:', error);
             }
-        }
-    }, [selectedEmployeeId, startDate, endDate]);
+        };
+        fetchPeriod();
+        return () => controller.abort();
+    }, [showDetail, selectedEmployeeId, startDate, endDate, periodKey]);
 
-    const fetchDailyData = useCallback(async () => {
-        if (!selectedEmployeeId) return;
-        if (activeTab !== 'my_attendance' && activeTab !== 'team_detail') return;
-
-        // Only show loading on first load
-        if (!todaySummary) setIsDailyLoading(true);
-        const mySeq = ++dailySeqRef.current;  // #60
-        const isStale = () => mySeq !== dailySeqRef.current;
-        try {
-            const dateParam = viewScope === 'DAILY' && selectedDate ? `&date=${selectedDate}` : '';
-            const todayRes = await api.get(`/attendance/today_summary/?employee_id=${selectedEmployeeId}${dateParam}`);
-            if (isStale()) return;  // #60
-            setTodaySummary(todayRes.data);
-        } catch (error) {
-            console.error("Daily summary fetch error", error);
-        } finally {
-            if (!isStale()) setIsDailyLoading(false);  // #60
-        }
-    }, [selectedEmployeeId, selectedDate, viewScope, activeTab]);
-
-    // --- EFFECT: Load Period Data ---
     useEffect(() => {
-        if (selectedEmployeeId && startDate && endDate) {
-            if (activeTab === 'my_attendance' || activeTab === 'team_detail') {
-                fetchPeriodData();
-            }
-        }
-    }, [fetchPeriodData, activeTab]);
-
-    // --- EFFECT: Load Daily Summary ---
-    useEffect(() => {
-        if (selectedEmployeeId) {
-            fetchDailyData();
-        }
-    }, [fetchDailyData]);
+        if (!showDetail || !selectedEmployeeId) return;
+        const controller = new AbortController();
+        const { signal } = controller;
+        const params = { employee_id: selectedEmployeeId, date: dailyDate || undefined };
+        api.get('/attendance/today_summary/', { params, signal })
+            .then(res => {
+                if (!signal.aborted) setDailyResult({ key: dailyKey, data: res.data });
+            })
+            .catch(() => {
+                if (!signal.aborted) setDailyResult({ key: dailyKey, error: true });
+            });
+        return () => controller.abort();
+    }, [showDetail, selectedEmployeeId, dailyDate, dailyKey]);
 
     const handleTeamMemberClick = (id) => {
-        setSelectedEmployeeId(id);
+        setTeamEmployeeId(id);
         setActiveTab('team_detail');
     };
 
@@ -410,7 +345,14 @@ const Attendance = () => {
             }
 
             {
-                isLoading ? (
+                showDetail && !fiscalLoading && !hasPeriod && !fiscalCurrent ? (
+                    <div role="alert" className="p-6 text-center text-slate-600">
+                        Güncel çalışma dönemi yüklenemedi.
+                        <button className="ml-2 font-semibold text-indigo-600" onClick={retryFiscalPeriods}>Tekrar dene</button>
+                    </div>
+                ) : showDetail && currentPeriod?.error ? (
+                    <div role="alert" className="p-6 text-center text-slate-600">Dönemin mesai kayıtları yüklenemedi.</div>
+                ) : isLoading ? (
                     <div className="space-y-6">
                         <Skeleton className="h-48 rounded-2xl" />
                         <div className="grid grid-cols-2 gap-6"><Skeleton className="h-64 rounded-2xl" /><Skeleton className="h-64 rounded-2xl" /></div>
@@ -422,7 +364,11 @@ const Attendance = () => {
                         {/* 1.5. Hero Daily Summary (Today) - ONLY IF DAILY SCOPE */}
                         {viewScope === 'DAILY' && (
                             <div className="animate-in fade-in slide-in-from-top-2 duration-500">
-                                <HeroDailySummary summary={todaySummary} loading={isDailyLoading} />
+                                {currentDay?.error ? (
+                                    <p role="alert" className="text-slate-600">Günlük mesai özeti yüklenemedi.</p>
+                                ) : (
+                                    <HeroDailySummary summary={currentDay?.data} loading={!currentDay} />
+                                )}
                             </div>
                         )}
 
@@ -494,7 +440,7 @@ const Attendance = () => {
                             })()}
                         </div>
 
-                        <WeeklyOtDetailDrawer open={weeklyOtDrawerOpen} onClose={() => setWeeklyOtDrawerOpen(false)} referenceDate={weeklyOtDrawerRefDate} employeeId={weeklyOtEmployeeId} />
+                        <WeeklyOtDetailDrawer open={weeklyOtDrawerOpen} onClose={() => setWeeklyOtDrawerOpen(false)} referenceDate={weeklyOtDrawerRefDate} employeeId={selectedEmployeeId} />
 
                         {/* 3. Charts Row */}
                         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 h-[500px]">
