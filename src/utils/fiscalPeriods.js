@@ -40,11 +40,6 @@ export async function fetchMyFiscalPeriods({ months = 24, force = false } = {}) 
     return _inFlight;
 }
 
-/** Cache'i temizle (logout/calendar değişimi sonrası). */
-export function clearFiscalPeriodsCache() {
-    _cache = null;
-}
-
 /**
  * Periods listesinden cari dönemi bul (is_current=true).
  * @returns {{year, month, start_date, end_date}|null}
