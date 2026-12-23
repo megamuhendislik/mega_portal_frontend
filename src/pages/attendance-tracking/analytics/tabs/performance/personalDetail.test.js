@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dayCredits, mealCard, forEmployee, targetRatio, leaveBalance } from './personalDetail.js';
+import { dayCredits, mealCard, forEmployee, leaveBalance } from './personalDetail.js';
 
 test('yemek oranı yalnız onaylı fazla mesai günlerinden hesaplanır', () => {
     const card = mealCard({ meal_days_on_ot: 3, approved_ot_days: 4, meal_orders: 8, meal_working_days: 20 });
@@ -9,13 +9,6 @@ test('yemek oranı yalnız onaylı fazla mesai günlerinden hesaplanır', () => 
     assert.equal(mealCard({ meal_days_on_ot: 0, approved_ot_days: 0 }).value, '—');
     assert.equal(mealCard({ meal_days_on_ot: 0, approved_ot_days: 3 }).value, 0);
     assert.equal(mealCard({ meal_orders: 2, meal_working_days: 18 }).value, '2/18');
-});
-
-test('hedef olmadığında oran ölçülemez, ölçülmüş sıfır korunur', () => {
-    assert.equal(targetRatio({ has_target: false, prorated_target_hours: 12 }, 75), '—');
-    assert.equal(targetRatio({ has_target: true, prorated_target_hours: 0 }, 0), '—');
-    assert.equal(targetRatio({ has_target: true, prorated_target_hours: 40 }, 0), 0);
-    assert.equal(targetRatio({ has_target: true, prorated_target_hours: 40 }, 125), 125);
 });
 
 test('yıllık izin avansı eksi gösterilir ve hesaplanmış bakiye önceliklidir', () => {

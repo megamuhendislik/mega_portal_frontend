@@ -1,5 +1,6 @@
 import React from 'react';
 import { Modal } from 'antd';
+import { WORK_RATES } from '../tabs/performance/workRates';
 import { Keyboard, Info } from 'lucide-react';
 
 /**
@@ -18,11 +19,7 @@ const SHORTCUTS = [
 ];
 
 const METRICS_GLOSSARY = [
-    { name: 'Yapılan Normal Mesai', formula: '(Normal Mesai / Pro-rata Yükümlülük) × 100, capped 100', desc: 'Fazla Mesai hariç. Ölçülebilir kapsam içindeki normal mesainin tamamlanma oranı.' },
-    { name: 'Toplam Yapılan Mesai', formula: '((Normal + Fazla Mesai) / Yükümlülük) × 100, uncapped', desc: 'Fazla Mesai dahil. Hedefin üstüne çıkanlar %100 üstünde görünür.' },
-    { name: 'Fazla Mesai/Normal Oranı', formula: '(Fazla Mesai / Normal) × 100', desc: 'Fazla mesainin normal mesaiye yoğunluk oranı. Normal=0 ise tanımsız.' },
-    { name: 'Fazla Mesai/Yükümlülük', formula: '(Fazla Mesai / Yükümlülük) × 100', desc: 'Fazla mesainin aylık yükümlülüğe oranı.' },
-    { name: 'Eksik/Yükümlülük', formula: '(Eksik / Yükümlülük) × 100, capped 100', desc: 'Eksik mesainin yükümlülüğe oranı.' },
+    ...WORK_RATES,
     { name: 'Devam Oranı', formula: '(Gelinen Gün / İş Günü) × 100', desc: 'İzinli/devamsız günler hariç gelme yüzdesi.' },
     { name: 'Sağlık Skoru', formula: '%40 doluluk + %40 devam + %20 kayıp azaltma', desc: 'Ekip performansı için birleşik skor (0–100).' },
     { name: 'Mazeret İzni', formula: 'Yıllık 18 saat (max 4.5 sa/gün)', desc: 'Saatlik izin kontingenti (yıllık 1 Ocak sıfırlama).' },

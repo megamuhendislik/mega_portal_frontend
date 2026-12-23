@@ -10,11 +10,6 @@ export function mealCard(summary) {
     };
 }
 
-export function targetRatio(kpi, value) {
-    if (kpi.has_target === false || (kpi.prorated_target_hours ?? kpi.target_hours) <= 0) return '—';
-    return value ?? '—';
-}
-
 export function leaveBalance(summary) {
     return summary.leave_remaining ?? ((summary.leave_total ?? 0) - (summary.leave_used ?? 0));
 }

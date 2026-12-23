@@ -31,7 +31,8 @@ import GroupingPanel from './performance/GroupingPanel';
 import HeatmapView from './performance/HeatmapView';
 import WeeklyLimitPanel from './performance/WeeklyLimitPanel';
 import { applyPresets, TR_NORM as TR_NORM_HELPER } from './performance/helpers';
-import { dayCredits, forEmployee, leaveBalance, mealCard, targetRatio } from './performance/personalDetail';
+import { dayCredits, forEmployee, leaveBalance, mealCard } from './performance/personalDetail';
+import { WORK_RATES, formatRate, workRates } from './performance/workRates';
 import { fmtSaDk } from '../../../../utils/dateUtils';
 
 // HH:MM formatter — "s:dd"
@@ -136,18 +137,13 @@ function intensityColor(pct) {
     return '#10b981';                     // düşük
 }
 
-// Sayı formatı: null→"—", round
-const fmtHrs = (v) => `${Math.round(v || 0)}sa`;
 
 // ────────────────────────────────────────────────────────────
 // Row Detail Panel — tablo satırı expand'ında açılan detay
 // ────────────────────────────────────────────────────────────
-function MetricBar({ label, value, max = 100, color, suffix = '%', tip }) {
-    const pct = Math.min(100, Math.max(0, (value / max) * 100));
-    // Turkce yuzde formati: % onde
-    const display = value == null
-        ? '—'
-        : (suffix === '%' ? `%${value}` : `${value}${suffix}`);
+function MetricBar({ label, value, color, tip }) {
+    const pct = Math.min(100, Math.max(0, value ?? 0));
+    const display = value == null ? '—' : `%${formatRate(value)}`;
     return (
         <div className="space-y-1" title={tip}>
             <div className="flex items-baseline justify-between text-[10px]">
@@ -167,12 +163,7 @@ function MetricBar({ label, value, max = 100, color, suffix = '%', tip }) {
 }
 
 function RowDetailPanel({ employee: e, totalParts, onOpenFullDetail }) {
-    const nDol = e.normal_completion_pct ?? e.efficiency_pct ?? 0;
-    const tDol = e.total_completion_pct ?? 0;
-    const otY = e.ot_to_target_pct ?? 0;
-    const eksY = e.missing_to_target_pct ?? 0;
-    const otN = e.ot_to_normal_pct;
-    const noTarget = !(e.has_target ?? (e.target_hours > 0));
+    const rates = workRates(e);
 
     // Saat dağılımı stacked bar için yüzde
     const normalPct = totalParts > 0 ? ((e.normal_hours || 0) / totalParts) * 100 : 0;
@@ -189,15 +180,19 @@ function RowDetailPanel({ employee: e, totalParts, onOpenFullDetail }) {
                     <Activity size={12} className="text-indigo-500" />
                     <h4 className="text-[10px] font-black text-slate-700 uppercase tracking-[0.15em]">Mesai Karnesi</h4>
                 </div>
-                {noTarget ? (
+                {!rates ? (
                     <div className="text-[11px] text-slate-400 text-center py-6">Bu çalışan için bu dönemde ölçülebilir hedef yok.</div>
                 ) : (
                     <div className="space-y-3">
-                        <MetricBar label="Yapılan Normal Mesai" value={nDol} color={levelColor(nDol)} tip="min(100, (Normal + Dış Görev + İzin/Rapor) / Yükümlülük × 100) — eksik düşülmez" />
-                        <MetricBar label="Toplam Yapılan Mesai" value={tDol} max={Math.max(100, tDol)} color={tDol >= 100 ? '#7c3aed' : levelColor(tDol)} tip="(Normal + Dış Görev + İzin/Rapor + Fazla Mesai) / Yükümlülük × 100" />
-                        <MetricBar label="Fazla Mesai / Yükümlülük" value={otY} max={Math.max(50, otY)} color={intensityColor(otY)} tip="Fazla Mesai / Y" />
-                        <MetricBar label="Eksik / Yükümlülük" value={eksY} color={intensityColor(eksY)} tip="M / Y" />
-                        <MetricBar label="Fazla Mesai / Normal" value={otN} max={otN == null ? 100 : Math.max(50, otN)} color="#8b5cf6" tip="Fazla Mesai / (Normal + Dış Görev + İzin/Rapor)" />
+                        {WORK_RATES.map(({ key, name, formula }) => {
+                            const value = rates[key];
+                            const color = {
+                                normal: levelColor(value), overtime: intensityColor(value),
+                                missing: intensityColor(value), leave: '#0891b2',
+                                total: value >= 100 ? '#7c3aed' : levelColor(value),
+                            }[key];
+                            return <MetricBar key={key} label={name} value={value} color={color} tip={formula} />;
+                        })}
                     </div>
                 )}
             </div>
@@ -213,11 +208,11 @@ function RowDetailPanel({ employee: e, totalParts, onOpenFullDetail }) {
                 ) : (
                     <>
                         <div className="h-3 rounded-full overflow-hidden flex bg-slate-100 mb-3">
-                            <div className="h-full bg-indigo-500" style={{ width: `${normalPct}%` }} title={`Normal: ${fmtHrs(e.normal_hours)}`} />
-                            <div className="h-full bg-indigo-300" style={{ width: `${dutyPct}%` }} title={`Dış Görev: ${fmtHrs(e.duty_hours)}`} />
-                            <div className="h-full bg-cyan-500" style={{ width: `${leaveCreditPct}%` }} title={`İzin/Rapor: ${fmtHrs(e.leave_credit_hours)}`} />
-                            <div className="h-full bg-amber-500" style={{ width: `${otPct}%` }} title={`Fazla Mesai: ${fmtHrs(e.ot_hours)}`} />
-                            <div className="h-full bg-red-400" style={{ width: `${missingPct}%` }} title={`Eksik: ${fmtHrs(e.missing_hours)}`} />
+                            <div className="h-full bg-indigo-500" style={{ width: `${normalPct}%` }} title={`Normal: ${fmtSaDk(e.normal_hours)}`} />
+                            <div className="h-full bg-indigo-300" style={{ width: `${dutyPct}%` }} title={`Dış Görev: ${fmtSaDk(e.duty_hours)}`} />
+                            <div className="h-full bg-cyan-500" style={{ width: `${leaveCreditPct}%` }} title={`İzin/Rapor: ${fmtSaDk(e.leave_credit_hours)}`} />
+                            <div className="h-full bg-amber-500" style={{ width: `${otPct}%` }} title={`Fazla Mesai: ${fmtSaDk(e.ot_hours)}`} />
+                            <div className="h-full bg-red-400" style={{ width: `${missingPct}%` }} title={`Eksik: ${fmtSaDk(e.missing_hours)}`} />
                         </div>
                         <div className="space-y-2">
                             <div className="flex items-center justify-between text-[11px]">
@@ -226,7 +221,7 @@ function RowDetailPanel({ employee: e, totalParts, onOpenFullDetail }) {
                                     <span className="text-slate-600 font-medium">Normal</span>
                                 </div>
                                 <div className="text-right">
-                                    <span className="font-black text-slate-800 tabular-nums">{fmtHrs(e.normal_hours)}</span>
+                                    <span className="font-black text-slate-800 tabular-nums">{fmtSaDk(e.normal_hours)}</span>
                                     <span className="text-slate-400 ml-1.5">%{Math.round(normalPct)}</span>
                                 </div>
                             </div>
@@ -237,7 +232,7 @@ function RowDetailPanel({ employee: e, totalParts, onOpenFullDetail }) {
                                         <span className="text-slate-600 font-medium">Dış Görev</span>
                                     </div>
                                     <div className="text-right">
-                                        <span className="font-black text-indigo-600 tabular-nums">{fmtHrs(e.duty_hours)}</span>
+                                        <span className="font-black text-indigo-600 tabular-nums">{fmtSaDk(e.duty_hours)}</span>
                                         <span className="text-slate-400 ml-1.5">%{Math.round(dutyPct)}</span>
                                     </div>
                                 </div>
@@ -249,7 +244,7 @@ function RowDetailPanel({ employee: e, totalParts, onOpenFullDetail }) {
                                         <span className="text-slate-600 font-medium">İzin/Rapor</span>
                                     </div>
                                     <div className="text-right">
-                                        <span className="font-black text-cyan-700 tabular-nums">{fmtHrs(e.leave_credit_hours)}</span>
+                                        <span className="font-black text-cyan-700 tabular-nums">{fmtSaDk(e.leave_credit_hours)}</span>
                                         <span className="text-slate-400 ml-1.5">%{Math.round(leaveCreditPct)}</span>
                                     </div>
                                 </div>
@@ -260,7 +255,7 @@ function RowDetailPanel({ employee: e, totalParts, onOpenFullDetail }) {
                                     <span className="text-slate-600 font-medium">Fazla Mesai</span>
                                 </div>
                                 <div className="text-right">
-                                    <span className="font-black text-amber-700 tabular-nums">{fmtHrs(e.ot_hours)}</span>
+                                    <span className="font-black text-amber-700 tabular-nums">{fmtSaDk(e.ot_hours)}</span>
                                     <span className="text-slate-400 ml-1.5">%{Math.round(otPct)}</span>
                                 </div>
                             </div>
@@ -270,7 +265,7 @@ function RowDetailPanel({ employee: e, totalParts, onOpenFullDetail }) {
                                     <span className="text-slate-600 font-medium">Eksik</span>
                                 </div>
                                 <div className="text-right">
-                                    <span className="font-black text-red-600 tabular-nums">{fmtHrs(e.missing_hours)}</span>
+                                    <span className="font-black text-red-600 tabular-nums">{fmtSaDk(e.missing_hours)}</span>
                                     <span className="text-slate-400 ml-1.5">%{Math.round(missingPct)}</span>
                                 </div>
                             </div>
@@ -288,16 +283,16 @@ function RowDetailPanel({ employee: e, totalParts, onOpenFullDetail }) {
                     </div>
                     <div className="space-y-2 text-[11px]">
                         <div className="flex justify-between">
-                            <span className="text-slate-500">Pro-rata (geçen)</span>
-                            <span className="font-black tabular-nums text-slate-800">{fmtHrs(e.prorated_target_hours)}</span>
+                            <span className="text-slate-500">Bugüne kadar</span>
+                            <span className="font-black tabular-nums text-slate-800">{fmtSaDk(e.prorated_target_hours)}</span>
                         </div>
                         <div className="flex justify-between">
-                            <span className="text-slate-500">Tam aylık</span>
-                            <span className="font-bold tabular-nums text-slate-600">{fmtHrs(e.target_hours)}</span>
+                            <span className="text-slate-500">Dönem hedefi</span>
+                            <span className="font-bold tabular-nums text-slate-600">{fmtSaDk(e.target_hours)}</span>
                         </div>
                         <div className="flex justify-between pt-1 border-t border-slate-100">
                             <span className="text-slate-500">Toplam çalışma</span>
-                            <span className="font-black tabular-nums text-emerald-700">{fmtHrs(e.worked_hours)}</span>
+                            <span className="font-black tabular-nums text-emerald-700">{fmtSaDk(e.worked_hours)}</span>
                         </div>
                     </div>
                 </div>
@@ -401,7 +396,7 @@ function TeamOverviewMode({ onSelectPerson }) {
         return employeeHoursRaw.filter((e) => {
             const fullTarget = e.target_hours ?? 0;
             if (fullTarget <= 0) return true; // MWS yok -> goster
-            const ndol = e.normal_completion_pct ?? e.efficiency_pct ?? 0;
+            const ndol = workRates(e)?.normal ?? 0;
             return ndol >= minAttendancePct;
         });
     }, [employeeHoursRaw, minAttendancePct, minAttendanceEnabled]);
@@ -429,16 +424,15 @@ function TeamOverviewMode({ onSelectPerson }) {
             list = list.filter((e) => TR_NORM(e.name).includes(q) || TR_NORM(e.department).includes(q));
         }
         list = applyPresets(list, activePresets);
-        // Y8 fix (2026-05-17): Tek tutarlı alan adı — backend her zaman normal_completion_pct döner
-        const normalPct = (x) => (x.normal_completion_pct ?? x.efficiency_pct ?? 0);
+        const normalPct = (x) => workRates(x)?.normal ?? 0;
         list.sort((a, b) => {
             switch (sortBy) {
                 case 'normal_completion_desc': return normalPct(b) - normalPct(a);
-                case 'total_completion_desc': return (b.total_completion_pct || 0) - (a.total_completion_pct || 0);
+                case 'total_completion_desc': return (workRates(b)?.total ?? 0) - (workRates(a)?.total ?? 0);
                 case 'normal_hours_desc': return (b.normal_hours || 0) - (a.normal_hours || 0);
                 case 'ot_desc': return (b.ot_hours || 0) - (a.ot_hours || 0);
                 case 'missing_desc': return (b.missing_hours || 0) - (a.missing_hours || 0);
-                case 'ot_ratio_desc': return (b.ot_to_normal_pct || 0) - (a.ot_to_normal_pct || 0);
+                case 'ot_ratio_desc': return (workRates(b)?.overtime ?? 0) - (workRates(a)?.overtime ?? 0);
                 case 'name': return String(a.name).localeCompare(String(b.name), 'tr');
                 default: return 0;
             }
@@ -704,12 +698,12 @@ function TeamOverviewMode({ onSelectPerson }) {
                             value={sortBy}
                             onChange={setSortBy}
                             options={[
-                                { value: 'normal_completion_desc', label: <span className="text-[10px]">Yap. Mesai ↓</span> },
-                                { value: 'total_completion_desc', label: <span className="text-[10px]">T.Yap. Mesai ↓</span> },
+                                { value: 'normal_completion_desc', label: <span className="text-[10px]">Karşılama ↓</span> },
+                                { value: 'total_completion_desc', label: <span className="text-[10px]">FM dahil ↓</span> },
                                 { value: 'normal_hours_desc', label: <span className="text-[10px]">Normal ↓</span> },
                                 { value: 'ot_desc', label: <span className="text-[10px]">FM ↓</span> },
                                 { value: 'missing_desc', label: <span className="text-[10px]">Eksik ↓</span> },
-                                { value: 'ot_ratio_desc', label: <span className="text-[10px]">FM/N ↓</span> },
+                                { value: 'ot_ratio_desc', label: <span className="text-[10px]">FM oranı ↓</span> },
                                 { value: 'name', label: <span className="text-[10px]">A-Z</span> },
                             ]}
                         />
@@ -737,11 +731,11 @@ function TeamOverviewMode({ onSelectPerson }) {
                                         { key: 'missing', label: 'Eksik', align: 'right', tip: 'Eksik mesai' },
                                         { key: 'real_break', label: 'Gerçek Mola', align: 'right', tip: 'Günlük ort. gerçek mola (öğle hariç), dakika' },
                                         { key: 'counted_break', label: 'Düşülen Mola', align: 'right', tip: 'Günlük ort. iş süresinden düşülen mola, dakika' },
-                                        { key: 'normal_completion', label: 'N. Doluluk', align: 'left', tip: 'min(100, (Normal + Dış Görev + İzin/Rapor) / Yükümlülük × 100) — eksik düşülmez' },
-                                        { key: 'total_completion', label: 'T. Doluluk', align: 'left', tip: '(Normal + Dış Görev + İzin/Rapor + Fazla Mesai) / Yükümlülük × 100' },
-                                        { key: 'ot_to_target', label: 'FM/Y', align: 'right', tip: 'Fazla Mesai / Yükümlülük' },
-                                        { key: 'missing_to_target', label: 'Eksik/Y', align: 'right', tip: 'Eksik / Yükümlülük' },
-                                        { key: 'target', label: 'Hedef', align: 'right', tip: 'Aylık tam hedef' },
+                                        { key: 'normal_completion', label: 'Normal Karşılama', align: 'left', tip: 'min(100, (Normal + Dış Görev + İzin/Rapor) / Yükümlülük × 100) — eksik düşülmez' },
+                                        { key: 'total_completion', label: 'FM Dahil Karşılama', align: 'left', tip: '(Normal + Dış Görev + İzin/Rapor + Fazla Mesai) / Yükümlülük × 100' },
+                                        { key: 'ot_to_target', label: 'Fazla Mesai %', align: 'right', tip: 'Fazla Mesai / Yükümlülük' },
+                                        { key: 'missing_to_target', label: 'Eksik Mesai %', align: 'right', tip: 'Eksik / Yükümlülük' },
+                                        { key: 'target', label: 'Hedef', align: 'right', tip: 'Seçili dönemin tam hedefi' },
                                     ].map((col) => (
                                         <th
                                             key={col.key}
@@ -755,11 +749,9 @@ function TeamOverviewMode({ onSelectPerson }) {
                             </thead>
                             <tbody>
                                 {pageItems.map((e) => {
-                                    const nDol = e.normal_completion_pct ?? e.efficiency_pct ?? 0;
-                                    const tDol = e.total_completion_pct ?? 0;
-                                    const otY = e.ot_to_target_pct ?? 0;
-                                    const eksY = e.missing_to_target_pct ?? 0;
-                                    const noTarget = !(e.has_target ?? (e.target_hours > 0));
+                                    const rates = workRates(e);
+                                    const { normal: nDol, total: tDol, overtime: otY, missing: eksY } = rates ?? {};
+                                    const noTarget = !rates;
                                     const isExpanded = expandedRowId === e.employee_id;
                                     const totalParts = (e.normal_hours || 0) + (e.duty_hours || 0) + (e.leave_credit_hours || 0)
                                         + (e.ot_hours || 0) + (e.missing_hours || 0);
@@ -788,11 +780,11 @@ function TeamOverviewMode({ onSelectPerson }) {
                                                     </div>
                                                 </td>
                                                 <td className="py-2.5 px-3 text-slate-500 text-[11px]">{e.department || '—'}</td>
-                                                <td className="py-2.5 px-3 text-right tabular-nums font-bold text-slate-700 text-[12px]">{fmtHrs(e.normal_hours)}</td>
-                                                <td className="py-2.5 px-3 text-right tabular-nums text-indigo-500 font-semibold text-[12px]">{fmtHrs(e.duty_hours)}</td>
-                                                <td className="py-2.5 px-3 text-right tabular-nums text-cyan-600 font-semibold text-[12px]">{fmtHrs(e.leave_credit_hours)}</td>
-                                                <td className="py-2.5 px-3 text-right tabular-nums text-amber-600 font-bold text-[12px]">{fmtHrs(e.ot_hours)}</td>
-                                                <td className="py-2.5 px-3 text-right tabular-nums text-red-500 font-bold text-[12px]">{fmtHrs(e.missing_hours)}</td>
+                                                <td className="py-2.5 px-3 text-right tabular-nums font-bold text-slate-700 text-[12px]">{fmtSaDk(e.normal_hours)}</td>
+                                                <td className="py-2.5 px-3 text-right tabular-nums text-indigo-500 font-semibold text-[12px]">{fmtSaDk(e.duty_hours)}</td>
+                                                <td className="py-2.5 px-3 text-right tabular-nums text-cyan-600 font-semibold text-[12px]">{fmtSaDk(e.leave_credit_hours)}</td>
+                                                <td className="py-2.5 px-3 text-right tabular-nums text-amber-600 font-bold text-[12px]">{fmtSaDk(e.ot_hours)}</td>
+                                                <td className="py-2.5 px-3 text-right tabular-nums text-red-500 font-bold text-[12px]">{fmtSaDk(e.missing_hours)}</td>
                                                 <td className="py-2.5 px-3 text-right tabular-nums font-bold text-[12px]"
                                                     style={{ color: realBreak == null ? '#cbd5e1' : realBreak > 45 ? '#ef4444' : realBreak > 30 ? '#f59e0b' : '#06b6d4' }}>
                                                     {realBreak == null ? '—' : `${realBreak}dk`}
@@ -810,7 +802,7 @@ function TeamOverviewMode({ onSelectPerson }) {
                                                                 />
                                                             </div>
                                                             <span className="text-[11px] font-black tabular-nums" style={{ color: levelColor(nDol), minWidth: '32px' }}>
-                                                                %{nDol}
+                                                                %{formatRate(nDol)}
                                                             </span>
                                                         </div>
                                                     )}
@@ -828,18 +820,18 @@ function TeamOverviewMode({ onSelectPerson }) {
                                                                 />
                                                             </div>
                                                             <span className="text-[11px] font-black tabular-nums" style={{ color: tDol >= 100 ? '#7c3aed' : levelColor(tDol), minWidth: '32px' }}>
-                                                                %{tDol}
+                                                                %{formatRate(tDol)}
                                                             </span>
                                                         </div>
                                                     )}
                                                 </td>
                                                 <td className="py-2.5 px-3 text-right tabular-nums font-bold text-[12px]" style={{ color: intensityColor(otY) }}>
-                                                    {noTarget ? '—' : `%${otY}`}
+                                                    {noTarget ? '—' : `%${formatRate(otY)}`}
                                                 </td>
                                                 <td className="py-2.5 px-3 text-right tabular-nums font-bold text-[12px]" style={{ color: intensityColor(eksY) }}>
-                                                    {noTarget ? '—' : `%${eksY}`}
+                                                    {noTarget ? '—' : `%${formatRate(eksY)}`}
                                                 </td>
-                                                <td className="py-2.5 px-3 text-right tabular-nums text-slate-500 text-[12px]">{fmtHrs(e.target_hours)}</td>
+                                                <td className="py-2.5 px-3 text-right tabular-nums text-slate-500 text-[12px]">{fmtSaDk(e.target_hours)}</td>
                                             </tr>
                                             {isExpanded && (
                                                 <tr className="bg-gradient-to-br from-indigo-50/40 to-slate-50/40 border-b border-indigo-100">
@@ -1065,12 +1057,6 @@ function PersonalReport({ selectedId, queryParams, employee }) {
     };
 
     if (error) return <div role="alert" className="p-4 text-sm text-red-700">{error}</div>;
-    const ratio = (value) => {
-        const display = targetRatio(kpi, value);
-        return { value: display, suffix: display === '—' ? '' : '%' };
-    };
-    const normalRatio = kpi && ratio(kpi.normal_completion_pct ?? kpi.efficiency_pct);
-
     return (
         <div className="space-y-5">
             {!personalData ? <LoadingSkeleton rows={4} /> : (
@@ -1105,46 +1091,7 @@ function PersonalReport({ selectedId, queryParams, employee }) {
                     {/* 5 KPI cards */}
                     {kpi && (
                         <>
-                            {/* 5 missing-aware Doluluk metriği (yüzde) */}
-                            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-                                <KPICard
-                                    title="Yapılan Normal Mesai"
-                                    {...normalRatio}
-                                    icon={Target}
-                                    gradient="indigo" delta={normalRatio.value === '—' ? null : kpi.vs_prev?.efficiency}
-                                    subtitle="Hedefe katkı / Yükümlülük (en çok %100)"
-                                    info={METRIC_EXPLANATIONS.efficiency}
-                                />
-                                <KPICard
-                                    title="Toplam Yapılan Mesai"
-                                    {...ratio(kpi.total_completion_pct)}
-                                    icon={TrendingUp}
-                                    gradient="emerald"
-                                    subtitle="(Hedefe katkı + Fazla Mesai) / Yükümlülük"
-                                />
-                                <KPICard
-                                    title="Fazla Mesai / Yükümlülük"
-                                    {...ratio(kpi.ot_to_target_pct)}
-                                    icon={Activity}
-                                    gradient="amber"
-                                    subtitle="Fazla mesai oranı"
-                                />
-                                <KPICard
-                                    title="Eksik / Yükümlülük"
-                                    {...ratio(kpi.missing_to_target_pct)}
-                                    icon={BarChart3}
-                                    gradient="red"
-                                    subtitle="Eksik mesai oranı"
-                                />
-                                <KPICard
-                                    title="Fazla Mesai / Normal"
-                                    value={kpi.ot_to_normal_pct == null ? '—' : kpi.ot_to_normal_pct}
-                                    suffix={kpi.ot_to_normal_pct == null ? '' : '%'}
-                                    icon={TrendingUp}
-                                    gradient="violet"
-                                    subtitle="Onaylı fazla mesai / Hedefe katkı"
-                                />
-                            </div>
+                            <KPIStrip kpi={kpi} />
 
                             {/* 6 saat-bazlı mini KPI */}
                             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">

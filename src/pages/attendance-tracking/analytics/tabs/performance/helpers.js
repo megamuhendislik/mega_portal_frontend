@@ -1,3 +1,5 @@
+import { workRates } from './workRates.js';
+
 // Performance v3 — ortak yardimci fonksiyonlar.
 
 // Turkce standardi: yuzde isareti onde (%85, "85%" degil)
@@ -54,7 +56,7 @@ export function quadrantOf(normalPct, otPct) {
 
 export const QUADRANT_META = {
     leader: { label: 'Lider', color: '#10b981', bg: 'bg-emerald-50' },
-    healthy: { label: 'Saglikli', color: '#3b82f6', bg: 'bg-blue-50' },
+    healthy: { label: 'Sağlıklı', color: '#3b82f6', bg: 'bg-blue-50' },
     inconsistent: { label: 'Tutarsiz', color: '#f59e0b', bg: 'bg-amber-50' },
     underperform: { label: 'Yetersiz', color: '#ef4444', bg: 'bg-red-50' },
 };
@@ -63,33 +65,33 @@ export const QUADRANT_META = {
 // Faz 3 fix (2026-05-17): Her preset için inline açıklama (tooltip).
 export const PRESETS = {
     high_ot: {
-        label: 'Yuksek FM',
+        label: 'Yüksek FM',
         description: 'Fazla Mesai / Yükümlülük ≥ %25',
-        predicate: (e) => (e.ot_to_target_pct || 0) >= 25,
+        predicate: (rates) => rates.overtime >= 25,
     },
     high_missing: {
-        label: 'Eksigi Yuksek',
+        label: 'Eksiği Yüksek',
         description: 'Eksik / Yükümlülük ≥ %15',
-        predicate: (e) => (e.missing_to_target_pct || 0) >= 15,
+        predicate: (rates) => rates.missing >= 15,
     },
     healthy: {
-        label: 'Saglikli',
-        description: 'Yap. Mesai ≥ %90 ve Eksik / Yükümlülük < %5',
-        predicate: (e) => (e.normal_completion_pct ?? e.efficiency_pct ?? 0) >= 90
-            && (e.missing_to_target_pct || 0) < 5,
+        label: 'Sağlıklı',
+        description: 'Normal karşılama ≥ %90 ve eksik mesai oranı < %5',
+        predicate: (rates) => rates.normal >= 90 && rates.missing < 5,
     },
     underfilling: {
         label: 'Tam Doldurmayan',
-        description: 'Yap. Mesai < %80',
-        predicate: (e) => (e.normal_completion_pct ?? e.efficiency_pct ?? 0) < 80,
+        description: 'Normal karşılama < %80',
+        predicate: (rates) => rates.normal < 80,
     },
 };
 
 export function applyPresets(employees, activePresets) {
     if (!activePresets || activePresets.length === 0) return employees;
-    return employees.filter((e) =>
-        activePresets.some((k) => PRESETS[k]?.predicate(e))
-    );
+    return employees.filter((employee) => {
+        const rates = workRates(employee);
+        return rates && activePresets.some((key) => PRESETS[key]?.predicate(rates));
+    });
 }
 
 export function applyMetricRanges(employees, ranges) {
