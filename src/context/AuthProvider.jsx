@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import api from '../services/api';
+import api, { clearAuthTokens } from '../services/api';
 import { AuthContext } from './AuthContext';
 
 export const AuthProvider = ({ children }) => {
@@ -16,10 +16,7 @@ export const AuthProvider = ({ children }) => {
                 } catch (error) {
                     console.error("Auth check failed", error);
                     if (error.response && error.response.status === 401) {
-                        localStorage.removeItem('access_token');
-                        localStorage.removeItem('refresh_token');
-                        sessionStorage.removeItem('access_token');
-                        sessionStorage.removeItem('refresh_token');
+                        clearAuthTokens();
                     }
                 }
             }
@@ -66,10 +63,7 @@ export const AuthProvider = ({ children }) => {
 
     const login = useCallback(async (username, password, remember = false) => {
         // Önceki kullanıcının tüm verilerini temizle (LAN proxy cache bypass)
-        localStorage.removeItem('access_token');
-        localStorage.removeItem('refresh_token');
-        sessionStorage.removeItem('access_token');
-        sessionStorage.removeItem('refresh_token');
+        clearAuthTokens();
 
         const response = await api.post('/token/', { username, password });
         const { access, refresh } = response.data;
@@ -99,10 +93,7 @@ export const AuthProvider = ({ children }) => {
                 // temizle ve hatayı fırlat — Login.jsx 'Giriş başarısız' gösterip
                 // kullanıcı tekrar denesin.
                 console.error("Failed to fetch user details after login", retryError);
-                localStorage.removeItem('access_token');
-                localStorage.removeItem('refresh_token');
-                sessionStorage.removeItem('access_token');
-                sessionStorage.removeItem('refresh_token');
+                clearAuthTokens();
                 throw retryError;
             }
         }
@@ -111,10 +102,7 @@ export const AuthProvider = ({ children }) => {
     }, []);
 
     const logout = useCallback(() => {
-        localStorage.removeItem('access_token');
-        localStorage.removeItem('refresh_token');
-        sessionStorage.removeItem('access_token');
-        sessionStorage.removeItem('refresh_token');
+        clearAuthTokens();
         setUser(null);
         window.location.href = '/login';
     }, []);

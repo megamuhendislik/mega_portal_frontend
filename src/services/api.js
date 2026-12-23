@@ -1,6 +1,13 @@
 import axios from 'axios';
 import { loginPathFor } from '../utils/safeNext';
 
+export function clearAuthTokens() {
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('refresh_token');
+    sessionStorage.removeItem('access_token');
+    sessionStorage.removeItem('refresh_token');
+}
+
 const api = axios.create({
     baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000/api',
     timeout: 30000,
@@ -179,10 +186,7 @@ api.interceptors.response.use(
                 isRefreshing = false;
 
                 console.error('Token refresh failed:', refreshError);
-                localStorage.removeItem('access_token');
-                localStorage.removeItem('refresh_token');
-                sessionStorage.removeItem('access_token');
-                sessionStorage.removeItem('refresh_token');
+                clearAuthTokens();
                 // Yalnızca gerçek oturum sona erdiyse (sunucu mevcut refresh token'ı
                 // reddetti) ve zaten /login'de değilsek hard-redirect yap. Aksi halde
                 // (login denemesi başarısız) reject et — Login.jsx hatayı göstersin.
