@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { X, Clock, Calendar, AlertCircle, AlertTriangle, Shield, Lock, CheckCircle, XCircle, Briefcase, User, ChevronDown, ChevronRight, Utensils, BarChart3, LogIn, LogOut, ClipboardList, Edit3, Trash2, Download, Check, Gift } from 'lucide-react';
 import { Modal, message } from 'antd';
 // CardlessEntry fixes v2: dynamic ContentType ID, override_decision support
@@ -83,7 +83,36 @@ const RequestDetailModal = ({ isOpen, onClose, request, requestType: rawRequestT
   const [overrideReason, setOverrideReason] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [timeLockInfo, setTimeLockInfo] = useState(null);
+  const timeLockInfo = useMemo(() => {
+    if (!isOpen || !request) return null;
+
+    const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
+    const today = new Date(todayStr + 'T23:59:59');
+    // Use lock_date from backend (fiscal period based) if available
+    const lockDateStr = request.lock_date || request.immutable_date;
+    let lockDate;
+    let isLocked = request.is_immutable || false;
+
+    if (lockDateStr) {
+      lockDate = new Date(lockDateStr + 'T23:59:59');
+      if (todayStr >= lockDateStr) isLocked = true;
+    } else {
+      // Fallback: event_date + 60 days (eski mantik, backend lock_date yoksa)
+      const eventDate = new Date(request.start_date || request.date);
+      lockDate = new Date(eventDate);
+      lockDate.setDate(lockDate.getDate() + 60);
+      if (today >= lockDate) isLocked = true;
+    }
+
+    const daysUntilLock = Math.ceil((lockDate - today) / (1000 * 60 * 60 * 24));
+
+    return {
+      is_locked: isLocked,
+      event_date: new Date(request.start_date || request.date).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' }),
+      lock_date: lockDate.toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' }),
+      days_until_lock: daysUntilLock > 0 ? daysUntilLock : 0
+    };
+  }, [isOpen, request]);
   // downloadLoading removed — export-docx endpoint deleted, only petition remains
   const [petitionLoading, setPetitionLoading] = useState(false);
   const [employeeHistory, setEmployeeHistory] = useState([]);
@@ -145,7 +174,6 @@ const RequestDetailModal = ({ isOpen, onClose, request, requestType: rawRequestT
 
   useEffect(() => {
     if (isOpen && request) {
-      fetchTimeLockInfo();
       setShowFullReason(false);
       setExpandedSections({});
       setWeeklyOtStatus(null);
@@ -162,10 +190,10 @@ const RequestDetailModal = ({ isOpen, onClose, request, requestType: rawRequestT
       .then(res => setWeeklyOtStatus(res.data))
       .catch(() => setWeeklyOtStatus(null))
       .finally(() => setWeeklyOtLoading(false));
-  }, [isOpen, request?.id, requestType]);
+  }, [isOpen, request, requestType]);
 
   useEffect(() => {
-    if (request?.request_type_detail?.category === 'EXTERNAL_DUTY' &&
+    if (isOpen && request?.request_type_detail?.category === 'EXTERNAL_DUTY' &&
         request?.start_date && request?.end_date) {
       const fetchPreview = async () => {
         setDutyPreviewLoading(true);
@@ -193,7 +221,7 @@ const RequestDetailModal = ({ isOpen, onClose, request, requestType: rawRequestT
       setDutyPreview(null);
       setDutyPreviewLoading(false);
     }
-  }, [request?.id]);
+  }, [isOpen, request]);
 
   // Dış görev onayı öncesi uyarılar (haftalık sınır, izin)
   useEffect(() => {
@@ -232,37 +260,6 @@ const RequestDetailModal = ({ isOpen, onClose, request, requestType: rawRequestT
       setEditForm({});
     }
   }, [isOpen]);
-
-  const fetchTimeLockInfo = async () => {
-    if (!request) return;
-
-    const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
-    const today = new Date(todayStr + 'T23:59:59');
-    // Use lock_date from backend (fiscal period based) if available
-    const lockDateStr = request.lock_date || request.immutable_date;
-    let lockDate;
-    let isLocked = request.is_immutable || false;
-
-    if (lockDateStr) {
-      lockDate = new Date(lockDateStr + 'T23:59:59');
-      if (todayStr >= lockDateStr) isLocked = true;
-    } else {
-      // Fallback: event_date + 60 days (eski mantik, backend lock_date yoksa)
-      const eventDate = new Date(request.start_date || request.date);
-      lockDate = new Date(eventDate);
-      lockDate.setDate(lockDate.getDate() + 60);
-      if (today >= lockDate) isLocked = true;
-    }
-
-    const daysUntilLock = Math.ceil((lockDate - today) / (1000 * 60 * 60 * 24));
-
-    setTimeLockInfo({
-      is_locked: isLocked,
-      event_date: new Date(request.start_date || request.date).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' }),
-      lock_date: lockDate.toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' }),
-      days_until_lock: daysUntilLock > 0 ? daysUntilLock : 0
-    });
-  };
 
   // --- Edit/Cancel logic ---
   const REQUEST_API_MAP = {

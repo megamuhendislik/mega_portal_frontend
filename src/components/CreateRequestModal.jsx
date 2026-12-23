@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useEffectEvent, useMemo } from 'react';
 import { ArrowLeft, X, AlertCircle, FileText, Clock, Briefcase, Utensils, CreditCard, ChevronRight, Check, Users, HeartPulse, Stethoscope, Download, Info } from 'lucide-react';
 import { message } from 'antd';
 import api from '../services/api';
@@ -23,6 +23,7 @@ import LeaveInfoPanel from './request-forms/LeaveInfoPanel';
 
 
 const CreateRequestModal = ({ isOpen, onClose, onSuccess, requestTypes, initialData, onOvertimeTabSwitch, onOvertimeOpen }) => {
+    const { user } = useAuth();
     const [step, setStep] = useState(1);
     const [selectedType, setSelectedType] = useState(null); // 'LEAVE', 'OVERTIME', 'MEAL'
     const [leaveSubStep, setLeaveSubStep] = useState(null); // null | 'type'
@@ -33,98 +34,6 @@ const CreateRequestModal = ({ isOpen, onClose, onSuccess, requestTypes, initialD
     const [birthdayBalance, setBirthdayBalance] = useState(null);
 
     const { holidays, leaveHistory: calendarLeaveHistory } = useCalendarData();
-
-    useEffect(() => {
-        if (isOpen && initialData) {
-            if (initialData.type === 'OVERTIME') {
-                if (onOvertimeOpen) {
-                    onClose();
-                    onOvertimeOpen();
-                    return;
-                }
-                handleTypeSelect('OVERTIME');
-                setOvertimeForm(prev => ({
-                    ...prev,
-                    date: initialData.data.date,
-                    start_time: initialData.data.start_time ? initialData.data.start_time.substring(0, 5) : '',
-                    end_time: initialData.data.end_time ? initialData.data.end_time.substring(0, 5) : '',
-                    reason: initialData.data.reason || '',
-                    attendance: initialData.data.attendance || null
-                }));
-                setOvertimeManualOpen(true);
-            } else if (initialData.preselect_type === 'BIRTHDAY_LEAVE') {
-                // Skip type selector and go directly to BIRTHDAY_LEAVE form
-                setSelectedType('LEAVE');
-                setSelectedLeaveType('BIRTHDAY_LEAVE');
-                setLeaveSubStep(null);
-                setStep(2);
-                // Pre-select BIRTHDAY_LEAVE type after a tick (types need to load)
-                setTimeout(() => {
-                    const bdType = requestTypes?.find(t => t.code === 'BIRTHDAY_LEAVE');
-                    if (bdType) {
-                        setLeaveForm(prev => ({ ...prev, request_type: bdType.id }));
-                    }
-                }, 100);
-            } else if (initialData.type === 'LEAVE' || initialData.type === 'EXTERNAL_DUTY' || initialData.type === 'SPECIAL_LEAVE') {
-                // Re-request: leave talebi yeniden oluştur — sub-step picker'ı atla
-                const d = initialData.data || {};
-                setSelectedType('LEAVE');
-                setLeaveSubStep(null);
-                setStep(2);
-                const rtId = d.request_type_id || d.request_type || '';
-                setLeaveForm(prev => ({
-                    ...prev,
-                    request_type: rtId,
-                    start_date: d.start_date || '',
-                    end_date: d.end_date || '',
-                    reason: d.reason || '',
-                    destination: d.destination || '',
-                    contact_phone: d.contact_phone || '',
-                    send_to_substitute: !!d.send_to_substitute,
-                    start_time: d.start_time ? String(d.start_time).substring(0, 5) : '',
-                    end_time: d.end_time ? String(d.end_time).substring(0, 5) : '',
-                }));
-                // Try to derive selectedLeaveType from request_type code if available
-                const rtCode = d.request_type_code || d.leave_type;
-                if (rtCode) setSelectedLeaveType(rtCode);
-            } else if (initialData.type === 'MEAL') {
-                handleTypeSelect('MEAL');
-                const d = initialData.data || {};
-                setMealForm({
-                    date: d.date || getIstanbulToday(),
-                    description: d.description || d.order_note || '',
-                });
-            } else if (initialData.type === 'CARDLESS_ENTRY') {
-                handleTypeSelect('CARDLESS_ENTRY');
-                const d = initialData.data || {};
-                setCardlessEntryForm({
-                    date: d.date || getIstanbulToday(),
-                    check_in_time: d.check_in_time ? String(d.check_in_time).substring(0, 5) : '',
-                    check_out_time: d.check_out_time ? String(d.check_out_time).substring(0, 5) : '',
-                    reason: d.reason || '',
-                    send_to_substitute: !!d.send_to_substitute,
-                });
-            } else if (initialData.type === 'HEALTH_REPORT') {
-                handleTypeSelect('HEALTH_REPORT');
-                const d = initialData.data || {};
-                setHealthReportForm({
-                    start_date: d.start_date || getIstanbulToday(),
-                    end_date: d.end_date || getIstanbulToday(),
-                    description: d.description || '',
-                });
-            } else if (initialData.type === 'HOSPITAL_VISIT') {
-                handleTypeSelect('HOSPITAL_VISIT');
-                const d = initialData.data || {};
-                setHospitalVisitForm({
-                    date: d.date || d.start_date || '',
-                    is_full_day: d.is_full_day !== false,
-                    start_time: d.start_time ? String(d.start_time).substring(0, 5) : '',
-                    end_time: d.end_time ? String(d.end_time).substring(0, 5) : '',
-                    description: d.description || '',
-                });
-            }
-        }
-    }, [isOpen, initialData]);
 
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
@@ -298,27 +207,28 @@ const CreateRequestModal = ({ isOpen, onClose, onSuccess, requestTypes, initialD
             const end = new Date(externalDutyForm.end_date);
             if (isNaN(start) || isNaN(end) || end < start) return;
 
-            const newSegments = [];
-            const current = new Date(start);
-            while (current <= end) {
-                const dateStr = current.toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
-                const existing = externalDutyForm.date_segments.find(s => s.date === dateStr);
-                newSegments.push(existing || {
-                    date: dateStr,
-                    start_time: '08:00',
-                    end_time: '18:00',
-                    included: true,
-                });
-                current.setDate(current.getDate() + 1);
-            }
-            // Tek gün → otomatik dahil et (kullanıcı kolayligi)
-            if (newSegments.length === 1 && newSegments[0].included !== true) {
-                newSegments[0] = { ...newSegments[0], included: true };
-            }
-            // Only update if segments actually changed
-            if (JSON.stringify(newSegments.map(s => s.date)) !== JSON.stringify(externalDutyForm.date_segments.map(s => s.date))) {
-                setExternalDutyForm(prev => ({ ...prev, date_segments: newSegments }));
-            }
+            setExternalDutyForm(prev => {
+                const newSegments = [];
+                const current = new Date(start);
+                while (current <= end) {
+                    const dateStr = current.toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
+                    const existing = prev.date_segments.find(s => s.date === dateStr);
+                    newSegments.push(existing || {
+                        date: dateStr,
+                        start_time: '08:00',
+                        end_time: '18:00',
+                        included: true,
+                    });
+                    current.setDate(current.getDate() + 1);
+                }
+                // Tek gün → otomatik dahil et (kullanıcı kolayligi)
+                if (newSegments.length === 1 && newSegments[0].included !== true) {
+                    newSegments[0] = { ...newSegments[0], included: true };
+                }
+                const unchanged = newSegments.length === prev.date_segments.length
+                    && newSegments.every((segment, i) => segment === prev.date_segments[i]);
+                return unchanged ? prev : { ...prev, date_segments: newSegments };
+            });
         }
     }, [externalDutyForm.start_date, externalDutyForm.end_date, selectedType]);
 
@@ -504,11 +414,6 @@ const CreateRequestModal = ({ isOpen, onClose, onSuccess, requestTypes, initialD
             api.get('/leave/requests/excuse-balance/')
                 .then(res => setExcuseBalance(res.data))
                 .catch(() => setExcuseBalance(null));
-        } else if (selectedType === 'LEAVE' && !excuseBalance) {
-            // Kartlar gösterilirken bakiyeyi önceden yükle
-            api.get('/leave/requests/excuse-balance/')
-                .then(res => setExcuseBalance(res.data))
-                .catch(() => setExcuseBalance(null));
         }
     }, [leaveForm.request_type, leaveForm.start_date, requestTypes, selectedType, selectedLeaveType]);
 
@@ -638,8 +543,6 @@ const CreateRequestModal = ({ isOpen, onClose, onSuccess, requestTypes, initialD
         }
     };
 
-    if (!isOpen) return null;
-
     const handleTypeSelect = (type) => {
         setError(null);
         if (type === 'LEAVE') {
@@ -660,6 +563,105 @@ const CreateRequestModal = ({ isOpen, onClose, onSuccess, requestTypes, initialD
         setSelectedType(type);
         setStep(2);
     };
+
+    // Restore the request after the open/reset effect. A parent re-render
+    // with new callback identities must not overwrite edits in progress.
+    const restoreRequest = useEffectEvent((initialData) => {
+        if (initialData.type === 'OVERTIME') {
+            if (onOvertimeOpen) {
+                onClose();
+                onOvertimeOpen();
+                return;
+            }
+            handleTypeSelect('OVERTIME');
+            setOvertimeForm(prev => ({
+                ...prev,
+                date: initialData.data.date,
+                start_time: initialData.data.start_time ? initialData.data.start_time.substring(0, 5) : '',
+                end_time: initialData.data.end_time ? initialData.data.end_time.substring(0, 5) : '',
+                reason: initialData.data.reason || '',
+                attendance: initialData.data.attendance || null
+            }));
+            setOvertimeManualOpen(true);
+        } else if (initialData.preselect_type === 'BIRTHDAY_LEAVE') {
+            // Skip type selector and go directly to BIRTHDAY_LEAVE form
+            setSelectedType('LEAVE');
+            setSelectedLeaveType('BIRTHDAY_LEAVE');
+            setLeaveSubStep(null);
+            setStep(2);
+        } else if (initialData.type === 'LEAVE' || initialData.type === 'EXTERNAL_DUTY' || initialData.type === 'SPECIAL_LEAVE') {
+            // Re-request: leave talebi yeniden oluştur — sub-step picker'ı atla
+            const d = initialData.data || {};
+            setSelectedType('LEAVE');
+            setLeaveSubStep(null);
+            setStep(2);
+            const rtId = d.request_type_id || d.request_type || '';
+            setLeaveForm(prev => ({
+                ...prev,
+                request_type: rtId,
+                start_date: d.start_date || '',
+                end_date: d.end_date || '',
+                reason: d.reason || '',
+                destination: d.destination || '',
+                contact_phone: d.contact_phone || '',
+                send_to_substitute: !!d.send_to_substitute,
+                start_time: d.start_time ? String(d.start_time).substring(0, 5) : '',
+                end_time: d.end_time ? String(d.end_time).substring(0, 5) : '',
+            }));
+            // Try to derive selectedLeaveType from request_type code if available
+            const rtCode = d.request_type_code || d.leave_type;
+            if (rtCode) setSelectedLeaveType(rtCode);
+        } else if (initialData.type === 'MEAL') {
+            handleTypeSelect('MEAL');
+            const d = initialData.data || {};
+            setMealForm({
+                date: d.date || getIstanbulToday(),
+                description: d.description || d.order_note || '',
+            });
+        } else if (initialData.type === 'CARDLESS_ENTRY') {
+            handleTypeSelect('CARDLESS_ENTRY');
+            const d = initialData.data || {};
+            setCardlessEntryForm({
+                date: d.date || getIstanbulToday(),
+                check_in_time: d.check_in_time ? String(d.check_in_time).substring(0, 5) : '',
+                check_out_time: d.check_out_time ? String(d.check_out_time).substring(0, 5) : '',
+                reason: d.reason || '',
+                send_to_substitute: !!d.send_to_substitute,
+            });
+        } else if (initialData.type === 'HEALTH_REPORT') {
+            handleTypeSelect('HEALTH_REPORT');
+            const d = initialData.data || {};
+            setHealthReportForm({
+                start_date: d.start_date || getIstanbulToday(),
+                end_date: d.end_date || getIstanbulToday(),
+                description: d.description || '',
+            });
+        } else if (initialData.type === 'HOSPITAL_VISIT') {
+            handleTypeSelect('HOSPITAL_VISIT');
+            const d = initialData.data || {};
+            setHospitalVisitForm({
+                date: d.date || d.start_date || '',
+                is_full_day: d.is_full_day !== false,
+                start_time: d.start_time ? String(d.start_time).substring(0, 5) : '',
+                end_time: d.end_time ? String(d.end_time).substring(0, 5) : '',
+                description: d.description || '',
+            });
+        }
+    });
+
+    useEffect(() => {
+        if (isOpen && initialData) restoreRequest(initialData);
+    }, [isOpen, initialData]);
+
+    const birthdayTypeId = requestTypes?.find(t => t.code === 'BIRTHDAY_LEAVE')?.id;
+    useEffect(() => {
+        if (isOpen && selectedLeaveType === 'BIRTHDAY_LEAVE' && birthdayTypeId) {
+            setLeaveForm(prev => prev.request_type === birthdayTypeId
+                ? prev : { ...prev, request_type: birthdayTypeId });
+        }
+    }, [isOpen, selectedLeaveType, birthdayTypeId]);
+
+    if (!isOpen) return null;
 
     const handleLeaveTypeSelect = (typeCode) => {
         setSelectedLeaveType(typeCode);
@@ -824,7 +826,10 @@ const CreateRequestModal = ({ isOpen, onClose, onSuccess, requestTypes, initialD
                 // Sadece included=true ve saatleri dolu segment'ler gönderilir; included alanı backend'e gitmez
                 const filledSegs = allSegs
                     .filter(s => s.included && s.start_time && s.end_time)
-                    .map(({ included, ...rest }) => rest);
+                    .map(({ ...rest }) => {
+                        delete rest.included;
+                        return rest;
+                    });
                 if (filledSegs.length === 0) {
                     throw new Error('En az bir gün dahil edilmeli ve saatleri girilmelidir.');
                 }
@@ -997,8 +1002,6 @@ const CreateRequestModal = ({ isOpen, onClose, onSuccess, requestTypes, initialD
             setLoading(false);
         }
     };
-
-    const { user } = useAuth();
 
     // Helper to calculate balance
     const getLeaveBalance = () => {
@@ -1351,7 +1354,10 @@ const CreateRequestModal = ({ isOpen, onClose, onSuccess, requestTypes, initialD
         // Sadece included segment'leri ile preview hesapla; included alanı backend'e gitmez
         const filledSegments = (externalDutyForm.date_segments || [])
             .filter(s => s.included && s.start_time && s.end_time)
-            .map(({ included, ...rest }) => rest);
+            .map(({ ...rest }) => {
+                delete rest.included;
+                return rest;
+            });
         if (filledSegments.length === 0) {
             setDutyHoursPreview(null);
             return;

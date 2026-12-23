@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useEffectEvent, useMemo } from 'react';
 import { AlertCircle, Clock, Briefcase, Check, ChevronDown, CalendarDays, User, Zap, PenLine, MapPin, Car, Building2, Wallet, ChevronLeft, ChevronRight as ChevronRightIcon, Home, Users, FileText, Copy, Landmark, Info } from 'lucide-react';
 import { getIstanbulToday, getIstanbulDateOffset, toIstanbulParts } from '../../utils/dateUtils';
 import SmartDatePicker from '../common/SmartDatePicker';
@@ -361,7 +361,7 @@ export const OvertimeRequestForm = ({
     const [manualWarning, setManualWarning] = useState({ key: '', data: null });
 
     const intended = claimableData?.intended || [];
-    const potential = claimableData?.potential || [];
+    const potential = useMemo(() => claimableData?.potential || [], [claimableData?.potential]);
     const hasClaimable = intended.length > 0 || potential.length > 0;
 
     const formatDate = (dateStr) => {
@@ -379,7 +379,7 @@ export const OvertimeRequestForm = ({
     // POTENTIAL'leri gün bazlı grupla
     const potentialByDay = useMemo(() => {
         const map = {};
-        for (const item of (potential || [])) {
+        for (const item of potential) {
             if (!(item.can_claim || item.is_rejected) || item.below_minimum_bundle) continue;
             if (!map[item.date]) map[item.date] = { date: item.date, items: [], is_today: item.is_today };
             map[item.date].items.push(item);
@@ -991,33 +991,20 @@ export const ExternalDutyForm = ({
 }) => {
     const [currentStep, setCurrentStep] = useState(0);
 
-    // Fetch duty hours preview when reaching the summary step (step 7)
+    // The parent recreates the loader on render. Only user input or a step
+    // change should trigger a request, never the result of the last request.
+    const preview = useEffectEvent(() => fetchDutyHoursPreview?.());
+    const segments = externalDutyForm.date_segments;
+    const includeOvertime = externalDutyForm.include_overtime;
     useEffect(() => {
-        if (currentStep === 7 && fetchDutyHoursPreview) {
-            fetchDutyHoursPreview();
-        }
-    }, [currentStep]);
-
-    // Debounced preview fetch when date segments change on Step 1
-    const segmentsJson = JSON.stringify(externalDutyForm.date_segments || []);
-    useEffect(() => {
-        if (currentStep !== 1) return;
-        const segments = externalDutyForm.date_segments || [];
-        const allFilled = segments.every(s => s.start_time && s.end_time);
-        if (allFilled && segments.length > 0 && fetchDutyHoursPreview) {
-            const timer = setTimeout(() => fetchDutyHoursPreview(), 600);
+        if (currentStep === 7) {
+            preview();
+        } else if (currentStep === 1 && segments?.length
+            && segments.every(s => s.start_time && s.end_time)) {
+            const timer = setTimeout(() => preview(), 600);
             return () => clearTimeout(timer);
         }
-    }, [segmentsJson, currentStep]);
-
-    // "Fazla mesai saatlerini talep et" değişince önizleme (sistem yöneticisi notu) yenilensin
-    const includeOvertime = externalDutyForm.include_overtime;
-    const prevIncludeOvertime = useRef(includeOvertime);
-    useEffect(() => {
-        if (prevIncludeOvertime.current === includeOvertime) return;
-        prevIncludeOvertime.current = includeOvertime;
-        if ((currentStep === 1 || currentStep === 7) && fetchDutyHoursPreview) fetchDutyHoursPreview();
-    }, [includeOvertime]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [currentStep, segments, includeOvertime]);
 
     // Step definitions (all possible steps)
     const ALL_STEPS = {

@@ -376,7 +376,6 @@ const LeavePanel = ({ req }) => {
 
 // ─── Cardless Entry Panel ─────────────────────────────────────────────────
 const CardlessEntryPanel = ({ req }) => {
-    const workDuration = calcDurationFromTimes(req.check_in_time, req.check_out_time);
 
     return (
         <>

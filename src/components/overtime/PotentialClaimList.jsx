@@ -55,7 +55,7 @@ function getDisplaySegments(item) {
   }];
 }
 
-export default function PotentialClaimList({ items, bridges, weeklyStatus, onBack, onClaim, claimingId }) {
+export default function PotentialClaimList({ items, bridges, onBack, onClaim, claimingId }) {
   const dayGroups = useMemo(() => {
     const groups = {};
     const claimable = items.filter(i => i.can_claim || i.is_rejected);

@@ -29,25 +29,23 @@ const DecisionHistoryTimeline = ({ contentType, objectId }) => {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    fetchHistory();
-  }, [contentType, objectId]);
-
-  const fetchHistory = async () => {
-    try {
-      const response = await api.get('/decision-history/for_request/', {
-        params: {
-          content_type: contentType,
-          object_id: objectId
-        }
-      });
+    const controller = new AbortController();
+    api.get('/decision-history/for_request/', {
+      params: { content_type: contentType, object_id: objectId },
+      signal: controller.signal,
+    }).then(response => {
+      if (controller.signal.aborted) return;
       setHistory(response.data);
-    } catch (err) {
+      setError('');
+    }).catch(err => {
+      if (controller.signal.aborted) return;
       setError('Karar geçmişi yüklenemedi');
       console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
+    });
+    return () => controller.abort();
+  }, [contentType, objectId]);
 
   const getActionIcon = (action) => {
     if (action.includes('APPROVED') || action === 'APPROVED') {
@@ -133,7 +131,7 @@ const DecisionHistoryTimeline = ({ contentType, objectId }) => {
 
         {/* Timeline items */}
         <div className="space-y-6">
-          {history.map((item, index) => (
+          {history.map((item) => (
             <div key={item.id} className="relative pl-12">
               {/* Timeline dot */}
               <div className="absolute left-2.5 top-2 w-5 h-5 rounded-full bg-white border-2 border-slate-300 flex items-center justify-center">

@@ -888,14 +888,14 @@ const IncomingRequestsTab = ({ onPendingCountChange, onDataChange, refreshTrigge
     const paginatedPending = useMemo(() => {
         const start = (pendingPage - 1) * PAGE_SIZE;
         return filteredPendingActionable.slice(start, start + PAGE_SIZE);
-    }, [filteredPendingActionable, pendingPage]);
+    }, [filteredPendingActionable, pendingPage, PAGE_SIZE]);
 
     // Paginated team
     const teamTotalPages = Math.max(1, Math.ceil(allTeamFiltered.length / PAGE_SIZE));
     const paginatedTeam = useMemo(() => {
         const start = (teamPage - 1) * PAGE_SIZE;
         return allTeamFiltered.slice(start, start + PAGE_SIZE);
-    }, [allTeamFiltered, teamPage]);
+    }, [allTeamFiltered, teamPage, PAGE_SIZE]);
 
     // Type filter options
     const typeFilterOptions = filterType

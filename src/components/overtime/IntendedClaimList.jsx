@@ -18,7 +18,7 @@ function formatDate(dateStr) {
   return `${d.getDate()} ${months[d.getMonth()]} ${days[d.getDay()]}`;
 }
 
-export default function IntendedClaimList({ items, weeklyStatus, onBack, onClaim, claimingId }) {
+export default function IntendedClaimList({ items, onBack, onClaim, claimingId }) {
   const claimable = items.filter(i => i.can_claim || i.is_rejected);
 
   return (

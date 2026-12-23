@@ -21,6 +21,16 @@ import { ADMIN_SUBMIT_NOTE, findAdminApprovalPreview } from '../../utils/overtim
 import { selectOvertimeWarningSources } from '../../components/requests/nonWorkingDayOvertimeUtils';
 import { isMidnightBoundary } from '../../utils/midnightWarning';
 
+const REQUEST_CANCEL_MAP = {
+    LEAVE: '/leave/requests',
+    OVERTIME: '/overtime-requests',
+    CARDLESS_ENTRY: '/cardless-entry-requests',
+    MEAL: '/meal-requests',
+    HEALTH_REPORT: '/health-reports',
+    HOSPITAL_VISIT: '/health-reports',
+    SPECIAL_LEAVE: '/special-leaves',
+};
+
 const filterChipColors = {
     blue:    { bg50: 'bg-blue-50',    text700: 'text-blue-700',    ring200: 'ring-blue-200',    text600: 'text-blue-600' },
     amber:   { bg50: 'bg-amber-50',   text700: 'text-amber-700',   ring200: 'ring-amber-200',   text600: 'text-amber-600' },
@@ -213,16 +223,6 @@ const MyRequestsTab = ({ onDataChange, refreshTrigger, searchText = '', deepLink
     }, [onDataChange]);
 
     // --- Handlers ---
-
-    const REQUEST_CANCEL_MAP = {
-        LEAVE: '/leave/requests',
-        OVERTIME: '/overtime-requests',
-        CARDLESS_ENTRY: '/cardless-entry-requests',
-        MEAL: '/meal-requests',
-        HEALTH_REPORT: '/health-reports',
-        HOSPITAL_VISIT: '/health-reports',
-        SPECIAL_LEAVE: '/special-leaves',
-    };
 
     const handleDeleteRequest = useCallback((req) => {
         const reqType = req._type || req.type;
