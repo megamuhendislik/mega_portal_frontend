@@ -68,7 +68,7 @@ const SubstituteManagement = () => {
       const myData = Array.isArray(myRes.data) ? myRes.data : (myRes.data.results || []);
       setDelegations(allData);
       setMyDelegations(myData);
-    } catch (err) {
+    } catch {
       setError('Vekalet kayıtları yüklenemedi');
     } finally {
       setLoading(false);
@@ -228,7 +228,7 @@ const SubstituteManagement = () => {
       setConfirmDelete(null);
       fetchDelegations();
       setTimeout(() => setSuccess(''), 4000);
-    } catch (err) {
+    } catch {
       setError('Silme işlemi başarısız oldu');
     }
   };
@@ -242,7 +242,7 @@ const SubstituteManagement = () => {
       setConfirmToggle(null);
       fetchDelegations();
       setTimeout(() => setSuccess(''), 4000);
-    } catch (err) {
+    } catch {
       setError('Durum değiştirilemedi');
       setConfirmToggle(null);
     }
@@ -725,7 +725,7 @@ const SubstituteManagement = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredDelegations.map((d, idx) => {
+                  {filteredDelegations.map((d) => {
                     const status = getStatus(d);
                     const borderColor = statusConfig[status].border;
                     return (

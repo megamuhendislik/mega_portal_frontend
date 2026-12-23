@@ -41,6 +41,58 @@ const getRoleCategory = (title) => {
     return title; // Fallback to exact title if no category matches
 };
 
+const flattenSystemAdmins = (nodes) => {
+    if (!nodes) return [];
+    return nodes.map(node => {
+        const nodeCategory = getRoleCategory(node.title);
+        if (nodeCategory === 'Sistem Yönetimi' && node.children?.length > 0) {
+            const adminChildren = node.children.filter(c => getRoleCategory(c.title) === 'Sistem Yönetimi' && !c.code && !c.employees);
+            const otherChildren = node.children.filter(c => getRoleCategory(c.title) !== 'Sistem Yönetimi' || c.code || c.employees);
+            if (adminChildren.length > 0) {
+                const groupedEmployees = [
+                    { ...node, children: [] },
+                    ...adminChildren.map(c => ({ ...c, children: [] }))
+                ];
+                let adoptedChildren = [...otherChildren];
+                adminChildren.forEach(adminChild => {
+                    if (adminChild.children) adoptedChildren.push(...adminChild.children);
+                });
+                adoptedChildren = flattenSystemAdmins(adoptedChildren);
+                return {
+                    id: `merged-admins-${node.id}`,
+                    type: 'group',
+                    title: 'Sistem Yönetimi',
+                    color: 'violet',
+                    employees: groupedEmployees,
+                    children: adoptedChildren,
+                    _isMerged: true
+                };
+            }
+        }
+        return node.children ? { ...node, children: flattenSystemAdmins(node.children) } : node;
+    });
+};
+
+const filterAdminUser = (nodes) => {
+    if (!nodes) return [];
+    return nodes.reduce((acc, node) => {
+        const isAdminEmployee = !node.code && !node.employees && node.type !== 'group' && node.type !== 'department'
+            && node.name && node.name.toLowerCase() === 'admin';
+        if (isAdminEmployee) return acc;
+        const filtered = { ...node };
+        if (filtered.employees) filtered.employees = filterAdminUser(filtered.employees);
+        if (filtered.children) filtered.children = filterAdminUser(filtered.children);
+        acc.push(filtered);
+        return acc;
+    }, []);
+};
+
+const applyFlatteningToTree = (deptNodes) => deptNodes.map(d => ({
+    ...d,
+    ...(d.employees ? { employees: flattenSystemAdmins(d.employees) } : {}),
+    ...(d.children ? { children: applyFlatteningToTree(d.children) } : {}),
+}));
+
 const getColorForCategory = (category) => {
     if (category === 'Sistem Yönetimi') return 'violet';
     if (category === 'Yazılım Ekibi') return 'blue';
@@ -337,7 +389,7 @@ const countEmployeesRecursive = (node) => {
 };
 
 // Employee Card
-const EmployeeNode = ({ emp, onClick, showTags, dnd, isEditMode, onContextMenu, showManagerInfo, showSecondaryManagers }) => {
+const EmployeeNode = ({ emp, onClick, dnd, isEditMode, onContextMenu, showManagerInfo, showSecondaryManagers }) => {
     const category = getRoleCategory(emp.title);
     const colorKey = getColorForCategory(category);
     const theme = getThemeClasses(colorKey);
@@ -758,15 +810,15 @@ const OrganizationChart = () => {
     const [treeData, setTreeData] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [showEmployees, setShowEmployees] = useState(true); // Default ON to show hierarchy heads
-    const [showTags, setShowTags] = useState(false); // Default OFF
+    const [showEmployees] = useState(true); // Default ON to show hierarchy heads
+    const [showTags] = useState(false); // Default OFF
     const [showDebug, setShowDebug] = useState(false);
     const [showManagerInfo, setShowManagerInfo] = useState(false);
     const [showSecondaryManagers, setShowSecondaryManagers] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [selectedEmployee, setSelectedEmployee] = useState(null);
     const [batchStatusMap, setBatchStatusMap] = useState({});
-    const [isEditMode, setIsEditMode] = useState(false);
+    const isEditMode = false; // Editing remains intentionally unavailable in this view.
     const [modalConfig, setModalConfig] = useState(null); // { mode: 'create'|'edit', node: ... }
     const [managerEditTarget, setManagerEditTarget] = useState(null); // { id, name } for ManagerEditModal
     const { hasPermission, user } = useAuth();
@@ -869,86 +921,7 @@ const OrganizationChart = () => {
         return () => ro.disconnect();
     }, [measureCrossEdges, loading]);
 
-    // 5. Hierarchy Flattening for System Admins
-    // This function merges a Manager and their Subordinate Managers into a single "Group" node
-    const flattenSystemAdmins = (nodes) => {
-        if (!nodes) return [];
-
-        return nodes.map(node => {
-            // Check if this node is System Admin
-            const nodeCategory = getRoleCategory(node.title);
-
-            // Should we flatten? Only for 'Sistem Yönetimi' and if it has children of same category
-            if (nodeCategory === 'Sistem Yönetimi' && node.children && node.children.length > 0) {
-                // Find children that are ALSO System Admins
-                const adminChildren = node.children.filter(c => getRoleCategory(c.title) === 'Sistem Yönetimi' && !c.code && !c.employees); // Ensure checks for 'employee' type nodes
-                const otherChildren = node.children.filter(c => getRoleCategory(c.title) !== 'Sistem Yönetimi' || c.code || c.employees);
-
-                if (adminChildren.length > 0) {
-                    // Collect all Flattened Admins
-                    // Parent + Children
-                    const groupedEmployees = [
-                        { ...node, children: [] }, // Scalped Parent
-                        ...adminChildren.map(c => ({ ...c, children: [] })) // Scalped Children
-                    ];
-
-                    // Collect all 'Grandchildren' and 'Other Children' to be the new children of this group
-                    // 1. Children of the Parent (that weren't admins) -> 'otherChildren'
-                    // 2. Children of the Admin-Children (orphaned by grouping) -> we need to rescue them
-                    let adoptedChildren = [...otherChildren];
-                    adminChildren.forEach(adminChild => {
-                        if (adminChild.children) {
-                            adoptedChildren.push(...adminChild.children);
-                        }
-                    });
-
-                    // Recursive call for adopted children (in case they need flattening too)
-                    adoptedChildren = flattenSystemAdmins(adoptedChildren);
-
-                    // Create the Synthetic Group Node
-                    return {
-                        id: `merged-admins-${node.id}`,
-                        type: 'group',
-                        title: 'Sistem Yönetimi',
-                        color: 'violet',
-                        employees: groupedEmployees,
-                        children: adoptedChildren, // All branches now hang off this group
-                        // Mark as 'merged' to distinguishing specific behavior if needed
-                        _isMerged: true
-                    };
-                }
-            }
-
-            // Standard recursion if no merging happened
-            if (node.children) {
-                return { ...node, children: flattenSystemAdmins(node.children) };
-            }
-            return node;
-        });
-    };
-
-    // Filter out the specific "Admin" user from the tree
-    const filterAdminUser = (nodes) => {
-        if (!nodes) return [];
-        return nodes.reduce((acc, node) => {
-            // Check if this is the specific "Admin" employee (not a department/group)
-            const isAdminEmployee = !node.code && !node.employees && node.type !== 'group' && node.type !== 'department'
-                && node.name && node.name.toLowerCase() === 'admin';
-            if (isAdminEmployee) return acc;
-
-            const filtered = { ...node };
-            if (filtered.employees) {
-                filtered.employees = filterAdminUser(filtered.employees);
-            }
-            if (filtered.children) {
-                filtered.children = filterAdminUser(filtered.children);
-            }
-            acc.push(filtered);
-            return acc;
-        }, []);
-    };
-
-    const fetchHierarchy = async () => {
+    const fetchHierarchy = useCallback(async () => {
         setLoading(true);
         try {
             const response = await api.get('/departments/hierarchy/');
@@ -1010,30 +983,6 @@ const OrganizationChart = () => {
                 data = [{ id: 'root-company', name: 'Mega Portal', code: 'COMPANY', employees: [], children: data }];
             }
 
-            // APPLY FLATTENING
-            // We need to apply it to the `employees` of the root department essentially, or traverse the whole tree.
-            // Since data is usually [RootDept], we traverse it.
-
-            // Helper to traverse Departments and apply flattening to their 'employees' lists
-            // Because our logic above works on 'nodes' (employees), but the tree structure is Dept -> Employees
-            const applyFlatteningToTree = (deptNodes) => {
-                return deptNodes.map(d => {
-                    let newApp = { ...d };
-
-                    // 1. Flatten direct employees hierarchy
-                    if (newApp.employees) {
-                        newApp.employees = flattenSystemAdmins(newApp.employees);
-                    }
-
-                    // 2. Recurse for sub-departments
-                    if (newApp.children) {
-                        newApp.children = applyFlatteningToTree(newApp.children);
-                    }
-
-                    return newApp;
-                });
-            };
-
             const processedData = applyFlatteningToTree(data);
             const finalData = filterAdminUser(processedData);
             setTreeData(finalData);
@@ -1044,7 +993,7 @@ const OrganizationChart = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     // Collect all employee IDs from tree structure for batch status fetch
     const collectEmployeeIds = useCallback((nodes) => {
@@ -1092,7 +1041,7 @@ const OrganizationChart = () => {
             const data = Array.isArray(res.data) ? res.data : res.data.results || [];
             setSubordinateIds(new Set(data.map(e => e.id)));
         }).catch(() => {});
-    }, []);
+    }, [fetchHierarchy]);
 
     // Fetch batch statuses after tree data loads
     useEffect(() => {
@@ -1364,17 +1313,6 @@ const OrganizationChart = () => {
                         <MousePointer size={16} />
                         <span className="hidden sm:inline">{showDebug ? 'Debug Kapat' : 'Debug Aç'}</span>
                     </button>
-
-                    {/* Düzenle butonu — gizli tutuldu, kodu korunuyor */}
-                    {false && hasPermission('ACTION_ORG_CHART_EDIT') && (
-                        <button
-                            onClick={() => setIsEditMode(!isEditMode)}
-                            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs md:text-sm font-medium transition-colors border shadow-sm whitespace-nowrap ${isEditMode ? 'bg-amber-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}
-                        >
-                            <Edit size={16} />
-                            <span className="hidden sm:inline">{isEditMode ? 'Düzenlemeyi Bitir' : 'Düzenle'}</span>
-                        </button>
-                    )}
 
                     <div className="flex items-center gap-1 md:gap-2 bg-white p-1 rounded-lg border shadow-sm z-50">
                         <button onClick={handleZoomOut} className="p-1.5 md:p-2 hover:bg-slate-100 rounded text-slate-600"><ZoomOut size={18} /></button>

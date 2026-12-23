@@ -133,7 +133,7 @@ const ManagerAssignmentSection = ({
     // Section-level hata (hiç yönetici yok)
     const showSectionError = showValidation && isPrimary && !isBoardMember && managers.length === 0;
 
-    const canDelete = (idx) => {
+    const canDelete = () => {
         if (disabled) return false;
         // Primary non-board: son satır silinemez
         if (isPrimary && !isBoardMember && managers.length <= 1) return false;

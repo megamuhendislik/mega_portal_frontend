@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Plus, Search, ChevronDown, ChevronRight, Check, X, XCircle, UserPlus, Building, Briefcase, Phone, FileText, ArrowRight, ArrowLeft, Loader2, Save, Key, Network } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -1136,7 +1136,7 @@ const StepPreview = ({ formData, departments, jobPositions, employees }) => {
 };
 
 const Employees = () => {
-    const { user, hasPermission } = useAuth();
+    const { hasPermission } = useAuth();
     const [viewMode, setViewMode] = useState('list'); // 'list', 'create', 'edit'
     const [employees, setEmployees] = useState([]);
     const [departments, setDepartments] = useState([]);
@@ -1153,28 +1153,16 @@ const Employees = () => {
     // Wizard State
     const [currentStep, setCurrentStep] = useState(1);
     const [formData, setFormData] = useState(INITIAL_FORM_STATE);
-    const [completedSteps, setCompletedSteps] = useState([]);
     const [showManagerValidation, setShowManagerValidation] = useState(false);
     const [formErrors, setFormErrors] = useState({});
 
     // Filters & Search
     const [searchTerm, setSearchTerm] = useState('');
-    const [departmentFilter, setDepartmentFilter] = useState('');
-    const [positionFilter, setPositionFilter] = useState('');
-    const [roleFilter, setRoleFilter] = useState('');
+    const [departmentFilter] = useState('');
     const [showSettings, setShowSettings] = useState(false); // Toggle management mode
     const [showInactive, setShowInactive] = useState(false);
 
-    useEffect(() => {
-        fetchInitialData();
-    }, []);
-
-    // Re-fetch when showInactive changes
-    useEffect(() => {
-        fetchInitialData();
-    }, [showInactive]);
-
-    const fetchInitialData = async () => {
+    const fetchInitialData = useCallback(async () => {
         setLoading(true);
         try {
             // Consolidated init endpoint — single request for all 8 data sources
@@ -1217,7 +1205,11 @@ const Employees = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [showInactive]);
+
+    useEffect(() => {
+        fetchInitialData();
+    }, [fetchInitialData]);
 
     // --- Helpers ---
     const generateUsername = (first, last) => {
@@ -1311,7 +1303,6 @@ const Employees = () => {
         }
         if (validateStep(currentStep)) {
             if (currentStep === 2) setShowManagerValidation(false);
-            setCompletedSteps(prev => [...new Set([...prev, currentStep])]);
             setCurrentStep(prev => Math.min(prev + 1, 7));
             window.scrollTo(0, 0);
         } else {
@@ -1324,7 +1315,6 @@ const Employees = () => {
         setFormData({ ...INITIAL_FORM_STATE, roles: [], secondary_job_positions: [], excluded_permissions: [] });
         setViewMode('create');
         setCurrentStep(1);
-        setCompletedSteps([]);
     };
 
     const handleBack = () => {
@@ -1489,9 +1479,6 @@ const Employees = () => {
     const handleEdit = (emp) => {
         // Populate formData from emp
         // Need to parse permissions, schedule etc.
-        const workSched = emp.work_schedule?.id || '';
-        const customSched = emp.work_schedule ? {} : (emp.weekly_schedule || {});
-
         // Find reverse lookup for roles vs direct (this is tricky in frontend, 
         // but for now we just load what we have. 
         // Ideally we fetch DETAIL for this employee to get full perms. 
@@ -1654,17 +1641,7 @@ const Employees = () => {
             };
 
             if (viewMode === 'create') {
-                const res = await api.post('/employees/', payload);
-                const newId = res.data.id;
-
-                // [NEW] Update Entitlements for new employee
-                // (Now handled by POST /employees/)
-                // if (payload.leave_entitlements && payload.leave_entitlements.length > 0) {
-                //     await api.post(`/employees/${newId}/update_entitlements/`, {
-                //         entitlements: payload.leave_entitlements
-                //     });
-                // }
-
+                await api.post('/employees/', payload);
                 toast.success("Personel ve Kullanıcı Hesabı başarıyla oluşturuldu.");
             } else if (viewMode === 'edit') {
                 if (!payload.password) delete payload.password;
@@ -2114,8 +2091,6 @@ const Employees = () => {
     }
 
     // Step Progress Calculation
-    const progress = ((currentStep - 1) / (STEPS.length - 1)) * 100;
-
     return (
         <div className="min-h-screen bg-slate-100 flex flex-col items-center py-6 px-2 md:py-10 md:px-4 font-sans text-slate-900">
             {/* Nav Back */}
@@ -2247,7 +2222,7 @@ const Employees = () => {
 
                                 {/* Section 2: Corporate */}
                                 <section id="sec-corporate" className="scroll-mt-24 pt-8 border-t border-slate-100">
-                                    <StepCorporate formData={formData} handleChange={handleInputChange} departments={departments} jobPositions={jobPositions} employees={employees} showManagerValidation={showManagerValidation} />
+                                    <StepCorporate formData={formData} handleChange={handleInputChange} departments={departments} jobPositions={jobPositions} employees={employees} availableTags={availableTags} showManagerValidation={showManagerValidation} />
                                 </section>
 
                                 {/* Section 3: Contact */}
@@ -2304,7 +2279,7 @@ const Employees = () => {
                                     </div>
                                 )}
                                 {currentStep === 1 && <StepPersonal formData={formData} handleChange={handleInputChange} canEditSensitive={hasPermission('PAGE_EMPLOYEES')} canChangePassword={hasPermission('PAGE_EMPLOYEES')} />}
-                                {currentStep === 2 && <StepCorporate formData={formData} handleChange={handleInputChange} departments={departments} jobPositions={jobPositions} employees={employees} showManagerValidation={showManagerValidation} />}
+                                {currentStep === 2 && <StepCorporate formData={formData} handleChange={handleInputChange} departments={departments} jobPositions={jobPositions} employees={employees} availableTags={availableTags} showManagerValidation={showManagerValidation} />}
                                 {currentStep === 3 && <StepContact formData={formData} handleChange={handleInputChange} />}
                                 {currentStep === 4 && <StepDetails formData={formData} handleChange={handleInputChange} setFormData={setFormData} workSchedules={workSchedules} />}
                                 {currentStep === 5 && <StepLeave formData={formData} handleChange={handleInputChange} />}

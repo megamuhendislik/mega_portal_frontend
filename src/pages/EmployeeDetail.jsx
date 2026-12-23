@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
     ChevronLeft, Users, Settings, Shield, Save, Plus, X, CalendarRange, User, Clock,
@@ -80,11 +80,7 @@ const EmployeeDetail = () => {
 
     const [customScheduleMode, setCustomScheduleMode] = useState(false);
 
-    useEffect(() => {
-        fetchInitialData();
-    }, [id]);
-
-    const populateState = (emp, managers, departments, jobPositions, allEmployees, workSchedules, permissions, roles) => {
+    const populateState = useCallback((emp, managers, departments, jobPositions, allEmployees, workSchedules, permissions, roles) => {
         // Admin koruma: hedef çalışan admin mi?
         setTargetIsAdmin(!!emp.is_admin);
 
@@ -159,9 +155,9 @@ const EmployeeDetail = () => {
 
         // If no work schedule is assigned, assume custom mode
         setCustomScheduleMode(!emp.work_schedule);
-    };
+    }, []);
 
-    const fetchInitialData = async () => {
+    const fetchInitialData = useCallback(async () => {
         try {
             setLoading(true);
 
@@ -228,7 +224,11 @@ const EmployeeDetail = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [id, populateState]);
+
+    useEffect(() => {
+        fetchInitialData();
+    }, [fetchInitialData]);
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
@@ -336,7 +336,7 @@ const EmployeeDetail = () => {
             setTerminationDate(getIstanbulToday());
             setTerminationReason('');
             setShowDeactivateModal(true);
-        } catch (err) {
+        } catch {
             toast.error('Önizleme yüklenemedi.');
         } finally {
             setLifecycleLoading(false);

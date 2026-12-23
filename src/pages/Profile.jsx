@@ -92,7 +92,7 @@ const Profile = () => {
         if (mustChangePassword && activeTab === 'general') {
             setActiveTab('security');
         }
-    }, [mustChangePassword]);
+    }, [mustChangePassword, activeTab]);
 
     useEffect(() => {
         if (user) {

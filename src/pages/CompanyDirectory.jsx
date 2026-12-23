@@ -28,16 +28,13 @@ const getAvatarColor = (id) => AVATAR_COLORS[id % AVATAR_COLORS.length];
 
 const CompanyDirectory = () => {
     const [employees, setEmployees] = useState([]);
-    const [departments, setDepartments] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchText, setSearchText] = useState('');
-    const [selectedDepartment, setSelectedDepartment] = useState('');
     const [selectedStatus, setSelectedStatus] = useState('');
     const [viewMode, setViewMode] = useState('list');
     const [summary, setSummary] = useState({ total: 0, inside: 0, remote: 0, on_leave: 0, outside: 0, left: 0 });
     const [lastRefresh, setLastRefresh] = useState(null);
     const [refreshing, setRefreshing] = useState(false);
-    const searchTimerRef = useRef(null);
     const isInitialMount = useRef(true);
 
     const fetchDirectory = useCallback(async (isBackground = false) => {
@@ -47,7 +44,6 @@ const CompanyDirectory = () => {
 
             const params = {};
             if (searchText.trim()) params.search = searchText.trim();
-            if (selectedDepartment) params.department = selectedDepartment;
             if (selectedStatus) params.status = selectedStatus;
 
             const res = await api.get('/employees/company-directory/', { params });
@@ -60,28 +56,18 @@ const CompanyDirectory = () => {
             setLoading(false);
             setRefreshing(false);
         }
-    }, [searchText, selectedDepartment, selectedStatus]);
+    }, [searchText, selectedStatus]);
 
-    // Initial load + department list
+    // Load immediately once, then debounce filter changes.
     useEffect(() => {
-        fetchDirectory();
-        const fetchDepts = async () => {
-            try {
-                const res = await api.get('/departments/');
-                const data = Array.isArray(res.data) ? res.data : (res.data.results || []);
-                setDepartments(data.filter(d => d.is_active !== false));
-            } catch { /* ignore */ }
-        };
-        fetchDepts();
-    }, []);
-
-    // Debounced search (skip initial mount to avoid double fetch)
-    useEffect(() => {
-        if (isInitialMount.current) { isInitialMount.current = false; return; }
-        if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
-        searchTimerRef.current = setTimeout(() => fetchDirectory(), 300);
-        return () => { if (searchTimerRef.current) clearTimeout(searchTimerRef.current); };
-    }, [searchText, selectedDepartment, selectedStatus]);
+        if (isInitialMount.current) {
+            isInitialMount.current = false;
+            fetchDirectory();
+            return;
+        }
+        const timer = setTimeout(() => fetchDirectory(), 300);
+        return () => clearTimeout(timer);
+    }, [fetchDirectory]);
 
     // Auto-refresh every 60s
     useEffect(() => {
