@@ -1,6 +1,6 @@
 import { useState, Suspense, useCallback } from 'react';
 import { message } from 'antd';
-import { BarChart3, User, GitCompare, Clock, FileText, HelpCircle, Sparkles, AlertTriangle, FileSignature } from 'lucide-react';
+import { BarChart3, User, GitCompare, Clock, FileText, HelpCircle, Sparkles, AlertTriangle, FileSignature, CalendarDays } from 'lucide-react';
 import api from '../../../services/api';
 import { lazyRetry } from '../../../utils/lazyRetry';
 import { AnalyticsProvider } from './AnalyticsProvider';
@@ -25,6 +25,7 @@ const OvertimeSourcesTab = lazyRetry(() => import('./tabs/OvertimeSourcesTab'));
 const RequestAnalyticsTab = lazyRetry(() => import('./tabs/RequestAnalyticsTab'));
 const InsightsTab = lazyRetry(() => import('./tabs/InsightsTab'));
 const AnomaliesTab = lazyRetry(() => import('./tabs/AnomaliesTab'));
+const LeaveAnalysisTab = lazyRetry(() => import('./tabs/LeaveAnalysisTab'));
 
 const TABS = [
     { key: 'insights', label: 'Öngörüler', icon: Sparkles, desc: 'Aksiyon-odaklı otomatik bulgular' },
@@ -35,6 +36,7 @@ const TABS = [
     { key: 'overtime_sources', label: 'Ek Mesai Analizi', icon: FileSignature, desc: 'Kaynak ve onaylayanlar' },
     { key: 'requests', label: 'Talep Analizi', icon: FileText, desc: 'Çalışan talepleri + Yönetici onayları (SLA)' },
     { key: 'anomalies', label: 'Anomaliler', icon: AlertTriangle, desc: 'Z-score sapma tespiti' },
+    { key: 'leave_analysis', label: 'İzin Analizi', icon: CalendarDays, desc: 'Ekip izin bakiyesi ve kullanım' },
 ];
 
 const TAB_LABEL = Object.fromEntries(TABS.map((t) => [t.key, t.label]));
@@ -116,7 +118,7 @@ function TeamAnalyticsInner() {
     return (
         <div className="space-y-4">
             {/* ═══ Filter Bar (Mali Yıl + filtre + tab detayları birleşik) ═══ */}
-            <AnalyticsFilterBar />
+            <AnalyticsFilterBar leaveMode={activeTab === 'leave_analysis'} />
 
             {/* ═══ Yıllık Trend Strip — sadece Genel Bakış + Mesai Analizi (2026-05-18) ═══
                  Kullanıcı geri bildirimi: bu bar/line chart sadece "Genel Bakış" ve
@@ -129,9 +131,9 @@ function TeamAnalyticsInner() {
             )}
 
             {/* Tab navigation + actions */}
-            <div className="flex flex-wrap items-center gap-3">
-                <div className="bg-white rounded-2xl border border-slate-200/80 p-1.5 shadow-sm overflow-x-auto no-scrollbar flex-1 min-w-0">
-                    <div className="flex items-center gap-1 min-w-max">
+            <div className="flex flex-wrap items-center justify-end gap-3">
+                <div className="bg-white rounded-2xl border border-slate-200/80 p-1.5 shadow-sm w-full">
+                    <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
                         {TABS.map(tab => {
                             const Icon = tab.icon;
                             const isActive = activeTab === tab.key;
@@ -139,7 +141,7 @@ function TeamAnalyticsInner() {
                                 <button
                                     key={tab.key}
                                     onClick={() => setActiveTab(tab.key)}
-                                    className={`relative flex items-center gap-2.5 px-5 py-3 rounded-xl text-xs font-bold transition-all whitespace-nowrap group ${
+                                    className={`relative flex items-center gap-1.5 sm:gap-2.5 px-2 sm:px-3 py-2 rounded-xl text-xs font-bold transition-all group ${
                                         isActive
                                             ? 'bg-gradient-to-r from-indigo-50 to-blue-50 text-indigo-700 shadow-sm border border-indigo-200/80'
                                             : 'text-slate-500 hover:text-slate-700 hover:bg-slate-50/80'
@@ -150,7 +152,7 @@ function TeamAnalyticsInner() {
                                     </div>
                                     <div className="text-left">
                                         <div>{tab.label}</div>
-                                        <div className={`text-[9px] font-medium mt-0.5 ${isActive ? 'text-indigo-400' : 'text-slate-300 group-hover:text-slate-400'}`}>{tab.desc}</div>
+                                        <div className={`hidden md:block text-[10px] font-medium mt-0.5 ${isActive ? 'text-indigo-400' : 'text-slate-300 group-hover:text-slate-400'}`}>{tab.desc}</div>
                                     </div>
                                     {isActive && <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-8 h-0.5 bg-indigo-500 rounded-full" />}
                                 </button>
@@ -160,7 +162,7 @@ function TeamAnalyticsInner() {
                 </div>
 
                 {/* Action buttons */}
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <DensityToggle />
                     <FavoriteViews
                         getCurrentState={getCurrentQueryString}
@@ -175,7 +177,7 @@ function TeamAnalyticsInner() {
                         <HelpCircle size={11} />
                         Yardım
                     </button>
-                    <ExportMenu size="middle" onExport={handleExport} />
+                    {activeTab !== 'leave_analysis' && <ExportMenu size="middle" onExport={handleExport} />}
                 </div>
             </div>
 
@@ -193,6 +195,7 @@ function TeamAnalyticsInner() {
                     {activeTab === 'insights' && <InsightsTab />}
                     {activeTab === 'requests' && <RequestAnalyticsTab />}
                     {activeTab === 'anomalies' && <AnomaliesTab />}
+                    {activeTab === 'leave_analysis' && <LeaveAnalysisTab />}
                 </Suspense>
             </ErrorBoundary>
 

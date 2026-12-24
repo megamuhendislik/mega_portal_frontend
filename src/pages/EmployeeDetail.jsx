@@ -10,6 +10,8 @@ import { useAuth } from '../context/AuthContext';
 import toast, { Toaster } from 'react-hot-toast';
 import ManagerAssignmentSection from '../components/ManagerAssignmentSection';
 import ServiceUsagePeriodsEditor from '../components/ServiceUsagePeriodsEditor';
+import EmployeeLeaveButton from '../components/leave/EmployeeLeaveButton';
+import { useTeamLeave } from '../components/leave/useTeamLeave';
 import {
     normalizeServiceUsagePeriods,
     serializeServiceUsagePeriods,
@@ -21,6 +23,7 @@ import { getIstanbulToday, formatIstanbulDate } from '../utils/dateUtils';
 const EmployeeDetail = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { byId: leaveById, retry: reloadLeave, error: leaveError } = useTeamLeave({ scope: 'directory', employee_ids: id });
     const { hasPermission } = useAuth(); // Destructure
     const [activeTab, setActiveTab] = useState('overview');
     const [loading, setLoading] = useState(true);
@@ -307,6 +310,7 @@ const EmployeeDetail = () => {
             await api.patch(`/employees/${id}/`, payload);
             toast.success('Değişiklikler başarıyla kaydedildi.');
             setShowManagerValidation(false);
+            reloadLeave();
             fetchInitialData(); // Refresh to ensure sync
         } catch (error) {
             console.error('Error updating employee:', error);
@@ -531,6 +535,11 @@ const EmployeeDetail = () => {
                     </button>
                 )}
             </div>
+
+            {leaveError && <button type="button" onClick={reloadLeave} className="text-sm text-amber-800">
+                İzin bilgileri alınamadı. Tekrar dene
+            </button>}
+            <EmployeeLeaveButton entry={leaveById[id]} params={{ scope: 'directory' }} variant="panel" />
 
             {/* Tabs */}
             <div className="border-b border-slate-200 mb-6 overflow-x-auto">

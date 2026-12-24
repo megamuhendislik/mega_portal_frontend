@@ -17,7 +17,7 @@ const QUICK_RANGES = [
     { label: 'Son 6 Ay', getOffset: () => ({ start: -5, end: 0, label: 'Son 6 Ay' }) },
 ];
 
-export default function AnalyticsFilterBar() {
+export default function AnalyticsFilterBar({ leaveMode = false }) {
     const ctx = useAnalytics();
     const [showFilters, setShowFilters] = useState(false);
     const [showCompare, setShowCompare] = useState(ctx.compareMode !== 'none');
@@ -65,6 +65,7 @@ export default function AnalyticsFilterBar() {
     });
 
     const isYearly = ctx.viewMode === 'yearly';
+    const useAttendanceFilter = !leaveMode && ctx.minAttendanceEnabled;
 
     return (
         <div className="bg-white rounded-2xl border-2 border-indigo-200/60 shadow-md overflow-hidden">
@@ -101,7 +102,7 @@ export default function AnalyticsFilterBar() {
                     <div className="flex items-center gap-3">
                         <div className="hidden md:flex flex-col gap-0.5 pr-2 border-r border-slate-200">
                             <span className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em]">Dönem</span>
-                            <span className="text-[10px] text-slate-400">Mali ay (26→25)</span>
+                            <span className="text-[10px] text-slate-400">{leaveMode ? 'Mali ay' : 'Mali ay (26→25)'}</span>
                         </div>
 
                         <button onClick={handlePrev}
@@ -172,41 +173,45 @@ export default function AnalyticsFilterBar() {
 
                         {/* Yıl bilgisi rozetı */}
                         <span className="text-[10px] font-semibold text-indigo-700 bg-indigo-100/80 px-2 py-1 rounded-full">
-                            {ctx.selectedYear} · 12 mali ay (26 Ara {ctx.selectedYear - 1} → 25 Ara {ctx.selectedYear})
+                            {ctx.selectedYear} · 12 mali ay
+                            {!leaveMode && ` (26 Ara ${ctx.selectedYear - 1} → 25 Ara ${ctx.selectedYear})`}
                         </span>
 
-                        {/* Tab detayları (current month) */}
-                        <div className="flex items-center gap-1.5 text-[10px] text-slate-500">
-                            <Calendar size={11} className="text-slate-400" />
-                            <span>Detay penceresi:</span>
-                            <span className="font-bold text-slate-700 px-1.5 py-0.5 bg-slate-100 rounded tabular-nums">
-                                {ctx.startDate} → {ctx.endDate}
-                            </span>
-                        </div>
+                        {!leaveMode && (<>
+                            {/* Tab detayları (current month) */}
+                            <div className="flex items-center gap-1.5 text-[10px] text-slate-500">
+                                <Calendar size={11} className="text-slate-400" />
+                                <span>Detay penceresi:</span>
+                                <span className="font-bold text-slate-700 px-1.5 py-0.5 bg-slate-100 rounded tabular-nums">
+                                    {ctx.startDate} → {ctx.endDate}
+                                </span>
+                            </div>
+                        </>)}
                     </div>
                 )}
 
                 {/* Right controls */}
                 <div className="flex items-center gap-2">
-                    {/* Compare toggle */}
-                    <button onClick={toggleCompare}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all border ${showCompare ? 'bg-violet-50 text-violet-700 border-violet-200 shadow-sm' : 'bg-slate-50 text-slate-500 border-slate-200/80 hover:text-slate-700'}`}>
-                        <GitCompare size={12} />
-                        Karşılaştır
-                    </button>
+                    {!leaveMode && (<>
+                        {/* Compare toggle */}
+                        <button onClick={toggleCompare}
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all border ${showCompare ? 'bg-violet-50 text-violet-700 border-violet-200 shadow-sm' : 'bg-slate-50 text-slate-500 border-slate-200/80 hover:text-slate-700'}`}>
+                            <GitCompare size={12} />
+                            Karşılaştır
+                        </button>
 
-                    {/* Min attendance filter — O10 fix (2026-05-17): label netleştirildi */}
-                    <label
-                        className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 bg-amber-50/80 rounded-lg border border-amber-200/60 cursor-pointer select-none"
-                        title={`Tamamlama oranı (Yapılan Normal Mesai / Yükümlülük) %${ctx.minAttendancePct}'in altındaki çalışanları analizden gizle`}
-                    >
-                        <input type="checkbox" checked={ctx.minAttendanceEnabled}
-                            onChange={e => ctx.setMinAttendanceEnabled(e.target.checked)}
-                            className="w-3 h-3 rounded border-amber-300 text-amber-500 focus:ring-amber-200" />
-                        <UserX size={11} className="text-amber-600" />
-                        <span className="text-[10px] font-bold text-amber-700">Min. tamamlama %{ctx.minAttendancePct}</span>
-                    </label>
-
+                        {/* Min attendance filter — O10 fix (2026-05-17): label netleştirildi */}
+                        <label
+                            className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 bg-amber-50/80 rounded-lg border border-amber-200/60 cursor-pointer select-none"
+                            title={`Tamamlama oranı (Yapılan Normal Mesai / Yükümlülük) %${ctx.minAttendancePct}'in altındaki çalışanları analizden gizle`}
+                        >
+                            <input type="checkbox" checked={ctx.minAttendanceEnabled}
+                                onChange={e => ctx.setMinAttendanceEnabled(e.target.checked)}
+                                className="w-3 h-3 rounded border-amber-300 text-amber-500 focus:ring-amber-200" />
+                            <UserX size={11} className="text-amber-600" />
+                            <span className="text-[10px] font-bold text-amber-700">Min. tamamlama %{ctx.minAttendancePct}</span>
+                        </label>
+                    </>)}
                     {/* Filters — aktif sayim badge */}
                     {(() => {
                         const activeCount =
@@ -214,7 +219,7 @@ export default function AnalyticsFilterBar() {
                             (ctx.positionIds?.length || 0) +
                             (ctx.excludeDepartmentIds?.length || 0) +
                             (ctx.excludeEmployeeIds?.length || 0) +
-                            (ctx.minAttendanceEnabled && ctx.minAttendancePct > 0 ? 1 : 0);
+                            (useAttendanceFilter && ctx.minAttendancePct > 0 ? 1 : 0);
                         return (
                             <button onClick={() => setShowFilters(!showFilters)}
                                 className={`flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-bold rounded-lg border transition-colors ${
@@ -238,14 +243,14 @@ export default function AnalyticsFilterBar() {
                       (ctx.positionIds?.length || 0) +
                       (ctx.excludeDepartmentIds?.length || 0) +
                       (ctx.excludeEmployeeIds?.length || 0) +
-                      (ctx.minAttendanceEnabled ? 1 : 0)) > 0 && (
+                      (useAttendanceFilter ? 1 : 0)) > 0 && (
                         <button
                             onClick={() => {
                                 ctx.setDepartmentIds([]);
                                 ctx.setPositionIds([]);
                                 ctx.setExcludeDepartmentIds([]);
                                 ctx.setExcludeEmployeeIds([]);
-                                ctx.setMinAttendanceEnabled(false);
+                                if (!leaveMode) ctx.setMinAttendanceEnabled(false);
                             }}
                             title="Tüm filtreleri sıfırla"
                             className="flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200/80 transition-colors"
@@ -254,35 +259,36 @@ export default function AnalyticsFilterBar() {
                         </button>
                     )}
 
-                    {/* Global Debug TXT — tum hesaplari indir */}
-                    <button
-                        onClick={async () => {
-                            try {
-                                const params = new URLSearchParams(ctx.queryParams || {});
-                                const res = await api.get(
-                                    `/attendance-analytics/debug-calculations/?${params.toString()}`,
-                                    { responseType: 'blob', timeout: 120000 },
-                                );
-                                const blob = new Blob([res.data], { type: 'text/plain;charset=utf-8' });
-                                const url = window.URL.createObjectURL(blob);
-                                const a = document.createElement('a');
-                                a.href = url;
-                                const ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
-                                a.download = `debug-mesai-${ts}.txt`;
-                                document.body.appendChild(a);
-                                a.click();
-                                a.remove();
-                                window.URL.revokeObjectURL(url);
-                            } catch (err) {
-                                alert('Debug raporu indirilemedi: ' + (err?.message || 'Bilinmeyen'));
-                            }
-                        }}
-                        title="Tüm hesapların TXT raporunu indir (her kişi için ham veri + formül + dakiklik gün-gün)"
-                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-[12px] font-black shadow-md hover:shadow-lg transition-all"
-                    >
-                        <Bug size={14} /> Debug TXT <Download size={12} />
-                    </button>
-
+                    {!leaveMode && (<>
+                        {/* Global Debug TXT — tum hesaplari indir */}
+                        <button
+                            onClick={async () => {
+                                try {
+                                    const params = new URLSearchParams(ctx.queryParams || {});
+                                    const res = await api.get(
+                                        `/attendance-analytics/debug-calculations/?${params.toString()}`,
+                                        { responseType: 'blob', timeout: 120000 },
+                                    );
+                                    const blob = new Blob([res.data], { type: 'text/plain;charset=utf-8' });
+                                    const url = window.URL.createObjectURL(blob);
+                                    const a = document.createElement('a');
+                                    a.href = url;
+                                    const ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+                                    a.download = `debug-mesai-${ts}.txt`;
+                                    document.body.appendChild(a);
+                                    a.click();
+                                    a.remove();
+                                    window.URL.revokeObjectURL(url);
+                                } catch (err) {
+                                    alert('Debug raporu indirilemedi: ' + (err?.message || 'Bilinmeyen'));
+                                }
+                            }}
+                            title="Tüm hesapların TXT raporunu indir (her kişi için ham veri + formül + dakiklik gün-gün)"
+                            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-[12px] font-black shadow-md hover:shadow-lg transition-all"
+                        >
+                            <Bug size={14} /> Debug TXT <Download size={12} />
+                        </button>
+                    </>)}
                     {/* Refresh */}
                     <button onClick={ctx.refetch} disabled={ctx.loading}
                         className="p-1.5 bg-slate-50 hover:bg-indigo-50 rounded-lg text-slate-400 hover:text-indigo-600 transition-colors disabled:opacity-50 border border-slate-200/80"
@@ -325,7 +331,7 @@ export default function AnalyticsFilterBar() {
                         onRemove: () => ctx.setExcludeEmployeeIds(ctx.excludeEmployeeIds.filter((x) => x !== id)),
                     });
                 });
-                if (ctx.minAttendanceEnabled && ctx.minAttendancePct > 0) {
+                if (useAttendanceFilter && ctx.minAttendancePct > 0) {
                     chips.push({
                         key: 'minatt', label: `Yap.M. < %${ctx.minAttendancePct} hariç`, color: 'amber',
                         onRemove: () => ctx.setMinAttendanceEnabled(false),
@@ -356,7 +362,7 @@ export default function AnalyticsFilterBar() {
             })()}
 
             {/* ═══ Compare Bar ═══ */}
-            {showCompare && (
+            {!leaveMode && showCompare && (
                 <div className="px-4 py-3 border-t border-violet-100 bg-gradient-to-r from-violet-50/50 to-indigo-50/50">
                     <div className="flex items-center gap-3 flex-wrap">
                         <div className="flex items-center gap-2">
@@ -404,20 +410,22 @@ export default function AnalyticsFilterBar() {
             {/* ═══ Expanded Filters ═══ */}
             {showFilters && (
                 <div className="px-4 pb-4 pt-2 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
-                    <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-400 uppercase flex items-center gap-1">
-                            <Calendar size={10} /> Başlangıç
-                        </label>
-                        <input type="date" value={ctx.startDate} onChange={e => ctx.setStartDate(e.target.value)}
-                            className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200" />
-                    </div>
-                    <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-400 uppercase flex items-center gap-1">
-                            <Calendar size={10} /> Bitiş
-                        </label>
-                        <input type="date" value={ctx.endDate} onChange={e => ctx.setEndDate(e.target.value)}
-                            className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200" />
-                    </div>
+                    {(!leaveMode || !isYearly) && (<>
+                        <div className="space-y-1">
+                            <label className="text-[10px] font-bold text-slate-400 uppercase flex items-center gap-1">
+                                <Calendar size={10} /> Başlangıç
+                            </label>
+                            <input type="date" value={ctx.startDate} onChange={e => ctx.setStartDate(e.target.value)}
+                                className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200" />
+                        </div>
+                        <div className="space-y-1">
+                            <label className="text-[10px] font-bold text-slate-400 uppercase flex items-center gap-1">
+                                <Calendar size={10} /> Bitiş
+                            </label>
+                            <input type="date" value={ctx.endDate} onChange={e => ctx.setEndDate(e.target.value)}
+                                className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200" />
+                        </div>
+                    </>)}
                     <div className="space-y-1">
                         <label className="text-[10px] font-bold text-slate-400 uppercase flex items-center gap-1">
                             <Building2 size={10} /> Departman(lar)
@@ -444,17 +452,19 @@ export default function AnalyticsFilterBar() {
                             size="small"
                         />
                     </div>
-                    <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-400 uppercase flex items-center gap-1">
-                            <UserX size={10} /> Min. Yap. Mesai % (W/Y)
-                        </label>
-                        <div className="flex items-center gap-2">
-                            <input type="range" min={0} max={100} step={5} value={ctx.minAttendancePct}
-                                onChange={e => ctx.setMinAttendancePct(parseInt(e.target.value))}
-                                className="flex-1 h-1.5 bg-slate-200 rounded-full appearance-none cursor-pointer accent-amber-500" />
-                            <span className="text-sm font-bold text-slate-600 tabular-nums w-10 text-right">%{ctx.minAttendancePct}</span>
+                    {!leaveMode && (<>
+                        <div className="space-y-1">
+                            <label className="text-[10px] font-bold text-slate-400 uppercase flex items-center gap-1">
+                                <UserX size={10} /> Min. Yap. Mesai % (W/Y)
+                            </label>
+                            <div className="flex items-center gap-2">
+                                <input type="range" min={0} max={100} step={5} value={ctx.minAttendancePct}
+                                    onChange={e => ctx.setMinAttendancePct(parseInt(e.target.value))}
+                                    className="flex-1 h-1.5 bg-slate-200 rounded-full appearance-none cursor-pointer accent-amber-500" />
+                                <span className="text-sm font-bold text-slate-600 tabular-nums w-10 text-right">%{ctx.minAttendancePct}</span>
+                            </div>
                         </div>
-                    </div>
+                    </>)}
                 </div>
             )}
 

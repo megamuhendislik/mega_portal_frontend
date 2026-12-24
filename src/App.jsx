@@ -9,6 +9,7 @@ import MainLayout from './layouts/MainLayout';
 
 const Dashboard = lazyRetry(() => import('./pages/Dashboard'));
 const Profile = lazyRetry(() => import('./pages/Profile'));
+const TeamLeaveDirectory = lazyRetry(() => import('./pages/TeamLeaveDirectory'));
 const Employees = lazyRetry(() => import('./pages/Employees'));
 const EmployeeDetail = lazyRetry(() => import('./pages/EmployeeDetail'));
 const OrganizationChart = lazyRetry(() => import('./pages/OrganizationChart'));
@@ -43,7 +44,7 @@ const PageLoader = () => (
   </div>
 );
 
-const ProtectedRoute = ({ children, requiredPermission, requireManager }) => {
+const ProtectedRoute = ({ children, requiredPermission }) => {
   const { user, loading, hasPermission } = useAuth();
   const location = useLocation();
 
@@ -53,17 +54,6 @@ const ProtectedRoute = ({ children, requiredPermission, requireManager }) => {
 
   if (!user) {
     return <Navigate to={loginPathFor(location.pathname + location.search)} replace />;
-  }
-
-  // requireManager: PRIMARY ekibi olan kullanıcılar veya superuser/admin görebilir.
-  if (requireManager) {
-    const isSuperuser = !!user?.user?.is_superuser;
-    const isAdmin = !!user?.is_admin
-        || (Array.isArray(user?.roles) && user.roles.some((r) => r?.key === 'SYSTEM_ADMIN'));
-    const isManager = !!user?.is_manager;
-    if (!isSuperuser && !isAdmin && !isManager) {
-      return <Navigate to="/" replace />;
-    }
   }
 
   if (requiredPermission) {
@@ -84,6 +74,29 @@ const ProtectedRoute = ({ children, requiredPermission, requireManager }) => {
   return children;
 };
 
+// Ana ekip yöneticileri mevcut analize, ikincil ekip ve bölüm yöneticileri
+// yalnızca izin görünümüne erişir. Her iki sayfa da oturum koruması altındadır.
+function AnalyticsRoute() {
+  const { user, hasPermission } = useAuth();
+  const full = user?.is_manager || hasPermission('SYSTEM_FULL_ACCESS');
+  if (!full && !user?.has_team) return <Navigate to="/" replace />;
+  return (
+    <Suspense fallback={<PageLoader />}>
+      {full ? <TeamAnalytics /> : <TeamLeaveDirectory analysis />}
+    </Suspense>
+  );
+}
+
+function EmployeeRoute({ children }) {
+  const { user, hasPermission } = useAuth();
+  const leaveOnly = !hasPermission('PAGE_EMPLOYEES') && (user?.is_manager || user?.has_team);
+  return (
+    <Suspense fallback={<PageLoader />}>
+      {leaveOnly ? <TeamLeaveDirectory /> : <ProtectedRoute requiredPermission="PAGE_EMPLOYEES">{children}</ProtectedRoute>}
+    </Suspense>
+  );
+}
+
 function App() {
   return (
     <Router>
@@ -99,9 +112,9 @@ function App() {
             <Route index element={<ProtectedRoute><Suspense fallback={<PageLoader />}><Dashboard /></Suspense></ProtectedRoute>} />
             <Route path="profile" element={<Suspense fallback={<PageLoader />}><Profile /></Suspense>} />
 
-            {/* Employees - Requires PAGE_EMPLOYEES */}
-            <Route path="employees" element={<ProtectedRoute requiredPermission="PAGE_EMPLOYEES"><Suspense fallback={<PageLoader />}><Employees /></Suspense></ProtectedRoute>} />
-            <Route path="employees/:id" element={<ProtectedRoute requiredPermission="PAGE_EMPLOYEES"><Suspense fallback={<PageLoader />}><EmployeeDetail /></Suspense></ProtectedRoute>} />
+            {/* Personel yönetimi veya salt okunur ekip izinleri */}
+            <Route path="employees" element={<EmployeeRoute><Employees /></EmployeeRoute>} />
+            <Route path="employees/:id" element={<EmployeeRoute><EmployeeDetail /></EmployeeRoute>} />
 
             {/* Organization Chart - Requires PAGE_ORG_CHART */}
             <Route path="organization-chart" element={<ProtectedRoute requiredPermission="PAGE_ORG_CHART"><Suspense fallback={<PageLoader />}><OrganizationChart /></Suspense></ProtectedRoute>} />
@@ -110,8 +123,8 @@ function App() {
             <Route path="attendance" element={<ProtectedRoute><Suspense fallback={<PageLoader />}><Attendance /></Suspense></ProtectedRoute>} />
             <Route path="attendance-tracking" element={<ProtectedRoute><Suspense fallback={<PageLoader />}><AttendanceTracking /></Suspense></ProtectedRoute>} />
 
-            {/* Analytics — Sadece PRIMARY ekibi olan kullanicilar veya superuser */}
-            <Route path="analytics" element={<ProtectedRoute requireManager><Suspense fallback={<PageLoader />}><TeamAnalytics /></Suspense></ProtectedRoute>} />
+            {/* Ekip analizi */}
+            <Route path="analytics" element={<AnalyticsRoute />} />
 
             {/* Calendar - No permission required (everyone can access) */}
             <Route path="calendar" element={<ProtectedRoute><Suspense fallback={<PageLoader />}><CalendarPage /></Suspense></ProtectedRoute>} />

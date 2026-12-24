@@ -7,6 +7,7 @@ import {
 import { format, startOfDay, addHours } from 'date-fns';
 import api from '../../services/api';
 import ModalOverlay from '../../components/ui/ModalOverlay';
+import EmployeeLeaveButton from '../../components/leave/EmployeeLeaveButton';
 import WeeklyOtDetailDrawer from '../../components/WeeklyOtDetailDrawer';
 import { getIstanbulNow, formatIstanbulTime } from '../../utils/dateUtils';
 import { formatMinutes, formatDecimalHours } from './timeFormat';
@@ -101,6 +102,7 @@ export const EmployeeAttendanceRow = ({
     onToggle = null,
     hierarchySort = false,
     onEmployeeClick,
+    leaveEntry, leaveParams,
 }) => {
 
     return (
@@ -133,6 +135,7 @@ export const EmployeeAttendanceRow = ({
                             >
                                 {name}
                             </span>
+                            <EmployeeLeaveButton entry={leaveEntry} params={leaveParams} />
                             {s.relationship_type === 'SECONDARY' && (
                                 <span className="ml-1 px-1.5 py-0.5 text-[9px] font-semibold rounded-full bg-amber-100 text-amber-700">İkincil</span>
                             )}

@@ -19,6 +19,8 @@ import {
 import OTAssignmentCreator from '../components/overtime/OTAssignmentCreator';
 import { Drawer } from 'antd';
 import WeeklyOtDetailDrawer from '../components/WeeklyOtDetailDrawer';
+import EmployeeLeaveButton from '../components/leave/EmployeeLeaveButton';
+import { useTeamLeave } from '../components/leave/useTeamLeave';
 
 
 // Flatten hierarchy tree into ordered employee IDs
@@ -116,10 +118,13 @@ const AttendanceTracking = ({ embedded = false, year: propYear, month: propMonth
     const [initialLoad, setInitialLoad] = useState(true);
     const [fetchError, setFetchError] = useState(null);
     const [fiscalPeriod, setFiscalPeriod] = useState({ start: null, end: null });
+    const leaveParams = year && month ? { fiscal_year: year, fiscal_month: month } : null;
+    const { byId: leaveById, retry: reloadLeave, error: leaveError } = useTeamLeave(leaveParams);
     const needsDepartments = React.useRef(true);
 
     // Manual refresh handler (called by refresh button)
     const handleRefresh = () => {
+        reloadLeave();
         fetchAllData(false);
     };
 
@@ -175,7 +180,6 @@ const AttendanceTracking = ({ embedded = false, year: propYear, month: propMonth
         const hasPrimarySubordinates = hData.length > 0;
         if (!hasPrimarySubordinates && secData.length > 0) {
             setTeamTab('secondary');
-            setViewMode('overtime');
         } else if (hasPrimarySubordinates && teamTab === 'secondary' && secData.length === 0) {
             setTeamTab('primary');
         }
@@ -554,6 +558,8 @@ const AttendanceTracking = ({ embedded = false, year: propYear, month: propMonth
                         onToggle={hasChildren ? () => toggleDept(node.id) : null}
                         hierarchySort={hierarchySort}
                         onEmployeeClick={handleEmployeeClick}
+                        leaveEntry={leaveById[node.id]}
+                        leaveParams={leaveParams}
                     />
                     {hasChildren && showChildren && renderHierarchyRows(node.children, depth + 1)}
                 </React.Fragment>
@@ -965,7 +971,7 @@ const AttendanceTracking = ({ embedded = false, year: propYear, month: propMonth
                         </button>
                     )}
                     <button
-                        onClick={() => { setTeamTab('secondary'); setViewMode('overtime'); }}
+                        onClick={() => { setTeamTab('secondary'); setViewMode('list'); }}
                         className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all ${
                             teamTab === 'secondary'
                                 ? 'bg-amber-50 text-amber-700 shadow-sm border border-amber-200/80'
@@ -981,26 +987,26 @@ const AttendanceTracking = ({ embedded = false, year: propYear, month: propMonth
                 </div>
             )}
 
-            {/* View Toggle: Liste / Fazla Mesai
-                NOT: Analiz görünümü ayrı sayfaya tasindi -> /analytics
-                (Sidebar'da "Ekip Analizi" menusu, sadece PRIMARY ekibi olan kullanicilar gorur). */}
-            {activeStats.length > 0 && (
+            {leaveError && (
+                <button type="button" onClick={reloadLeave} className="text-sm text-amber-800">
+                    İzin bilgileri alınamadı. Tekrar dene
+                </button>
+            )}
+            {(activeStats.length > 0 || teamTab === 'secondary') && (
                 <div className={`flex items-center gap-1 bg-white p-1 rounded-xl border w-fit ${
                     teamTab === 'secondary' ? 'border-amber-200/80' : 'border-slate-200/80'
                 }`}>
-                    {teamTab !== 'secondary' && (
-                        <button
-                            onClick={() => setViewMode('list')}
-                            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
-                                viewMode === 'list'
-                                    ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-200/80'
-                                    : 'text-slate-500 hover:text-slate-700 hover:bg-slate-50'
-                            }`}
-                        >
-                            <List size={14} />
-                            Liste
-                        </button>
-                    )}
+                    <button
+                        onClick={() => setViewMode('list')}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+                            viewMode === 'list'
+                                ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-200/80'
+                                : 'text-slate-500 hover:text-slate-700 hover:bg-slate-50'
+                        }`}
+                    >
+                        <List size={14} />
+                        Liste
+                    </button>
                     <button
                         onClick={() => setViewMode('overtime')}
                         className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
@@ -1105,6 +1111,8 @@ const AttendanceTracking = ({ embedded = false, year: propYear, month: propMonth
                                             depth={0}
                                             hierarchySort={hierarchySort}
                                             onEmployeeClick={handleEmployeeClick}
+                                            leaveEntry={leaveById[item.employee_id]}
+                                            leaveParams={leaveParams}
                                         />
                                     ))
                                 )
@@ -1120,7 +1128,7 @@ const AttendanceTracking = ({ embedded = false, year: propYear, month: propMonth
                     <div className="px-5 py-3 border-b border-amber-100 bg-amber-50/40 flex items-center gap-2">
                         <AlertTriangle size={14} className="text-amber-500" />
                         <span className="text-xs font-bold text-amber-600">
-                            İkincil ekip üyeleri için sadece fazla mesai bilgileri görüntülenir.
+                            İkincil ekip üyelerinin fazla mesai ve izin bilgileri görüntülenir.
                         </span>
                     </div>
                     <div className="divide-y divide-amber-50">
@@ -1148,6 +1156,7 @@ const AttendanceTracking = ({ embedded = false, year: propYear, month: propMonth
                                                 <span className="text-sm font-medium text-slate-700">{emp.first_name} {emp.last_name}</span>
                                                 {emp.department && <span className="text-[11px] text-slate-400 ml-2">{typeof emp.department === 'object' ? emp.department.name : emp.department}</span>}
                                             </div>
+                                            <EmployeeLeaveButton entry={leaveById[emp.id]} params={leaveParams} />
                                             {otTotal > 0 && (
                                                 <span className="text-[10px] font-bold text-amber-600 tabular-nums bg-amber-50 px-1.5 py-0.5 rounded-full border border-amber-200">
                                                     FM: {formatMinutes(otTotal)}

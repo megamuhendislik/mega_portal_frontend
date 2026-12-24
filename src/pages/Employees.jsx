@@ -8,6 +8,8 @@ import { Modal } from 'antd';
 import toast, { Toaster } from 'react-hot-toast';
 import ManagerAssignmentSection from '../components/ManagerAssignmentSection';
 import ServiceUsagePeriodsEditor from '../components/ServiceUsagePeriodsEditor';
+import EmployeeLeaveButton from '../components/leave/EmployeeLeaveButton';
+import { useTeamLeave } from '../components/leave/useTeamLeave';
 import {
     normalizeServiceUsagePeriods,
     serializeServiceUsagePeriods,
@@ -1137,6 +1139,7 @@ const StepPreview = ({ formData, departments, jobPositions, employees }) => {
 
 const Employees = () => {
     const { hasPermission } = useAuth();
+    const { byId: leaveById, error: leaveError, retry: reloadLeave } = useTeamLeave({ scope: 'directory' });
     const [viewMode, setViewMode] = useState('list'); // 'list', 'create', 'edit'
     const [employees, setEmployees] = useState([]);
     const [departments, setDepartments] = useState([]);
@@ -1650,6 +1653,7 @@ const Employees = () => {
             }
 
             fetchInitialData();
+            reloadLeave();
             setViewMode('list');
             setFormData(INITIAL_FORM_STATE);
             setCurrentStep(1);
@@ -1869,6 +1873,8 @@ const Employees = () => {
                         <span className="text-[9px] font-bold bg-red-100 text-red-600 px-1.5 py-0.5 rounded shrink-0">Admin</span>
                     )}
 
+                    <EmployeeLeaveButton entry={leaveById[empData?.id ?? emp.id]} params={{ scope: 'directory' }} />
+
                     {/* Actions */}
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
                         <button onClick={() => empData && handleEdit(empData)} className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors" title="Düzenle"><Edit2 size={15} /></button>
@@ -1972,6 +1978,9 @@ const Employees = () => {
             <div className="min-h-screen bg-slate-50/50 p-6 md:p-8 animate-fade-in">
                 <Toaster position="top-right" />
                 <div className="max-w-[1600px] mx-auto">
+                    {leaveError && <button type="button" onClick={reloadLeave} className="mb-3 text-sm text-amber-800">
+                        İzin bilgileri alınamadı. Tekrar dene
+                    </button>}
                     {/* Header */}
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
                         <div>
@@ -2208,6 +2217,7 @@ const Employees = () => {
                         {viewMode === 'edit' ? (
                             /* EDIT MODE: SINGLE PAGE SCROLL */
                             <div className="max-w-full md:max-w-4xl mx-auto space-y-6 md:space-y-12 pb-20">
+                                <EmployeeLeaveButton entry={leaveById[formData.id]} params={{ scope: 'directory' }} variant="panel" />
                                 {/* Section 1: Personal */}
                                 <section id="sec-personal" className="scroll-mt-24">
                                     {/* Re-using Step Components directly */}

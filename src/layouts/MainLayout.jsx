@@ -157,7 +157,7 @@ const MainLayout = () => {
         { path: '/', label: 'Ana Sayfa', icon: LayoutDashboard, permission: null },
         { path: '/profile', label: 'Profilim', icon: UserCog, permission: null },
         { path: '/company-directory', label: 'Şirket Rehberi', icon: Contact, permission: null },
-        { path: '/employees', label: 'Çalışanlar', icon: Users, permission: 'PAGE_EMPLOYEES' },
+        { path: '/employees', label: 'Çalışanlar', icon: Users, visibleWhen: u => hasPermission('PAGE_EMPLOYEES') || u?.is_manager || u?.has_team },
         { path: '/organization-chart', label: 'Organizasyon Şeması', icon: Network, permission: 'PAGE_ORG_CHART' },
 
         { path: '/attendance', label: 'Mesai Takibi', icon: Clock, permission: null },
@@ -166,8 +166,7 @@ const MainLayout = () => {
             label: 'Ekip Analizi',
             icon: BarChart3,
             permission: null,
-            // PRIMARY ekibi olan kullanicilar veya superuser görür
-            visibleWhen: (u) => u?.is_manager || u?.user?.is_superuser,
+            visibleWhen: (u) => u?.is_manager || u?.has_team || hasPermission('SYSTEM_FULL_ACCESS'),
         },
         { path: '/calendar', label: 'Takvim', icon: Calendar, permission: null },
         { path: '/work-schedules', label: 'Çalışma Takvimleri', icon: CalendarRange, permission: 'PAGE_WORK_SCHEDULES' },
