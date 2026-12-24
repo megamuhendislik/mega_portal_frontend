@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { message } from 'antd';
 import api from '../../../services/api';
+import useFiscalPeriods from '../../../hooks/useFiscalPeriods';
+import SkeletonLoader from './shared/SkeletonLoader';
 import { AnalyticsContext, COMPARE_MODES, getFiscalMonth, validateDateRange } from './AnalyticsContext';
 
 // Local parser helpers for URL params
@@ -27,18 +29,32 @@ const parseIntOrNull = (raw) => {
  *  - Per-section cache tazeliği (lastFetchedAt single + per-section)
  */
 export function AnalyticsProvider({ children }) {
+    const { current, periods, loading } = useFiscalPeriods();
+    if (loading) return <SkeletonLoader variant="section" />;
+    return (
+        <AnalyticsState currentPeriod={current} periods={periods}>
+            {children}
+        </AnalyticsState>
+    );
+}
+
+function AnalyticsState({ children, currentPeriod, periods }) {
     const [searchParams, setSearchParams] = useSearchParams();
     const hydratedRef = useRef(false);
 
     // ─── Primary period ───
-    const current = getFiscalMonth(0);
+    const fiscalMonthAt = useCallback(
+        offset => getFiscalMonth(offset, currentPeriod ?? undefined, periods),
+        [currentPeriod, periods],
+    );
+    const current = fiscalMonthAt(0);
     const [monthOffset, setMonthOffset] = useState(() => parseIntOrNull(searchParams.get('period')) ?? 0);
     const [startDate, setStartDate] = useState(current.startDate);
     const [endDate, setEndDate] = useState(current.endDate);
     const [periodLabel, setPeriodLabel] = useState(current.label);
     const [isMultiMonth, setIsMultiMonth] = useState(false);
 
-    // ─── View mode — Aylık kaldırıldı, her zaman yearly ───
+    // ─── Varsayılan görünüm mali yıl ───
     const [viewMode, setViewMode] = useState('yearly');
     const [selectedYear, setSelectedYear] = useState(() => {
         const raw = parseIntOrNull(searchParams.get('year'));
@@ -96,61 +112,51 @@ export function AnalyticsProvider({ children }) {
 
     // Navigate to a fiscal month by offset from current
     const navigateMonth = useCallback((offset) => {
-        const fm = getFiscalMonth(offset);
+        const fm = fiscalMonthAt(offset);
         setMonthOffset(offset);
         setStartDate(fm.startDate);
         setEndDate(fm.endDate);
         setPeriodLabel(fm.label);
         setIsMultiMonth(false);
-    }, []);
+    }, [fiscalMonthAt]);
 
     // Yıllık görünüme geç —
     //   YearlyTrendStrip 12-ay yıllık trendi gösterir (kendi endpoint'i).
     //   Bulk endpoint'i (tab detayları) hala TEK MALİ AY çalışır — performans için.
     //   Past yıl seçilirse o yılın son mali ayını (Aralık) tab detayı olarak verir.
     const switchToYearly = useCallback((year) => {
-        const todayCurrent = getFiscalMonth(0);
-        let detailMonth;
-        if (year >= todayCurrent.year) {
-            detailMonth = todayCurrent; // current mali ay
-        } else {
-            // past year — Aralık mali ayı (year, ay=12)
-            const fmt = (yr, mo, dy) => `${yr}-${String(mo).padStart(2, '0')}-${String(dy).padStart(2, '0')}`;
-            detailMonth = {
-                startDate: fmt(year, 11, 26),
-                endDate: fmt(year, 12, 25),
-                year,
-                label: `Aralık ${year}`,
-            };
-        }
+        const todayCurrent = fiscalMonthAt(0);
+        const detailMonth = year >= todayCurrent.year
+            ? todayCurrent
+            : fiscalMonthAt((year - todayCurrent.year) * 12 + 12 - todayCurrent.month);
         setViewMode('yearly');
         setSelectedYear(year);
         setStartDate(detailMonth.startDate);
         setEndDate(detailMonth.endDate);
         setPeriodLabel(`Mali Yıl ${year}`);
         setIsMultiMonth(false);
-    }, []);
+    }, [fiscalMonthAt]);
 
     // Aylık görünüme geri dön
     const switchToMonthly = useCallback(() => {
-        const fm = getFiscalMonth(monthOffset);
+        const fm = fiscalMonthAt(monthOffset);
         setViewMode('monthly');
         setStartDate(fm.startDate);
         setEndDate(fm.endDate);
         setPeriodLabel(fm.label);
         setIsMultiMonth(false);
-    }, [monthOffset]);
+    }, [monthOffset, fiscalMonthAt]);
 
     // Navigate to a multi-month range
     const navigateRange = useCallback((startOff, endOff, label) => {
-        const start = getFiscalMonth(startOff);
-        const end = getFiscalMonth(endOff);
+        const start = fiscalMonthAt(startOff);
+        const end = fiscalMonthAt(endOff);
         setMonthOffset(endOff);
         setStartDate(start.startDate);
         setEndDate(end.endDate);
         setPeriodLabel(label || `${start.label} — ${end.label}`);
         setIsMultiMonth(true);
-    }, []);
+    }, [fiscalMonthAt]);
 
     // On mount: if URL had period offset, sync dates
     useEffect(() => {
@@ -171,24 +177,24 @@ export function AnalyticsProvider({ children }) {
             return;
         }
         if (compareMode === 'prev_month') {
-            const prev = getFiscalMonth(monthOffset - 1);
+            const prev = fiscalMonthAt(monthOffset - 1);
             setCompareStartDate(prev.startDate);
             setCompareEndDate(prev.endDate);
             setCompareLabel(prev.label);
         } else if (compareMode === 'prev_quarter') {
-            const s = getFiscalMonth(monthOffset - 3);
-            const e = getFiscalMonth(monthOffset - 1);
+            const s = fiscalMonthAt(monthOffset - 3);
+            const e = fiscalMonthAt(monthOffset - 1);
             setCompareStartDate(s.startDate);
             setCompareEndDate(e.endDate);
             setCompareLabel(`${s.label} — ${e.label} (Ort.)`);
         } else if (compareMode === 'same_last_year') {
-            const prev = getFiscalMonth(monthOffset - 12);
+            const prev = fiscalMonthAt(monthOffset - 12);
             setCompareStartDate(prev.startDate);
             setCompareEndDate(prev.endDate);
             setCompareLabel(prev.label);
         }
         // 'custom' is set manually by user via setCompareCustomRange
-    }, [compareMode, monthOffset]);
+    }, [compareMode, monthOffset, fiscalMonthAt]);
 
     // Custom compare range setter with validation
     const setCompareCustomRange = useCallback((start, end) => {
@@ -265,23 +271,7 @@ export function AnalyticsProvider({ children }) {
 
     // Yıllık modu hidrate et: default Yıllık → tab detay = current mali ay
     useEffect(() => {
-        if (viewMode === 'yearly') {
-            const todayCurrent = getFiscalMonth(0);
-            let detailMonth;
-            if (selectedYear >= todayCurrent.year) {
-                detailMonth = todayCurrent;
-            } else {
-                const fmt = (yr, mo, dy) => `${yr}-${String(mo).padStart(2, '0')}-${String(dy).padStart(2, '0')}`;
-                detailMonth = {
-                    startDate: fmt(selectedYear, 11, 26),
-                    endDate: fmt(selectedYear, 12, 25),
-                };
-            }
-            setStartDate(detailMonth.startDate);
-            setEndDate(detailMonth.endDate);
-            setPeriodLabel(`Mali Yıl ${selectedYear}`);
-            setIsMultiMonth(false);
-        }
+        if (viewMode === 'yearly') switchToYearly(selectedYear);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
@@ -292,34 +282,16 @@ export function AnalyticsProvider({ children }) {
             try {
                 const res = await api.get('/attendance-analytics/available-years/');
                 if (cancelled) return;
-                const yrs = Array.isArray(res.data?.years) && res.data.years.length > 0
-                    ? res.data.years : [current.year];
+                // Aylık özetler henüz üretilmemiş olsa da yeni mali yıl seçilebilmeli.
+                const years = Array.isArray(res.data?.years) ? res.data.years : [];
+                const yrs = [...new Set([...years, current.year])].sort((a, b) => a - b);
                 setAvailableYears(yrs);
                 setYearsMeta({
-                    min_year: res.data?.min_year ?? yrs[0],
-                    max_year: res.data?.max_year ?? yrs[yrs.length - 1],
-                    recommended_year: res.data?.recommended_year ?? yrs[yrs.length - 1],
+                    min_year: yrs[0], max_year: yrs[yrs.length - 1], recommended_year: current.year,
                 });
-                // Eğer mevcut seçili yıl available değilse recommended'a switch
                 if (!yrs.includes(selectedYear)) {
-                    const fallback = res.data?.recommended_year ?? yrs[yrs.length - 1];
-                    setSelectedYear(fallback);
-                    if (viewMode === 'yearly') {
-                        const todayCurrent = getFiscalMonth(0);
-                        let detailMonth;
-                        if (fallback >= todayCurrent.year) {
-                            detailMonth = todayCurrent;
-                        } else {
-                            const fmt = (yr, mo, dy) => `${yr}-${String(mo).padStart(2, '0')}-${String(dy).padStart(2, '0')}`;
-                            detailMonth = {
-                                startDate: fmt(fallback, 11, 26),
-                                endDate: fmt(fallback, 12, 25),
-                            };
-                        }
-                        setStartDate(detailMonth.startDate);
-                        setEndDate(detailMonth.endDate);
-                        setPeriodLabel(`Mali Yıl ${fallback}`);
-                    }
+                    if (viewMode === 'yearly') switchToYearly(current.year);
+                    else setSelectedYear(current.year);
                 }
             } catch {
                 /* sessiz — fallback default tek yıl */
@@ -461,7 +433,7 @@ export function AnalyticsProvider({ children }) {
         // Period
         startDate, endDate, periodLabel, isMultiMonth, monthOffset,
         setStartDate, setEndDate,
-        navigateMonth, navigateRange,
+        navigateMonth, navigateRange, fiscalMonthAt,
         // View mode (Aylık | Yıllık)
         viewMode, selectedYear,
         switchToYearly, switchToMonthly, setSelectedYear,
@@ -493,7 +465,7 @@ export function AnalyticsProvider({ children }) {
         refreshKey,
         refetch: () => { setRefreshKey((key) => key + 1); fetchData(); fetchCompareData(); },
     }), [startDate, endDate, periodLabel, isMultiMonth, monthOffset,
-        navigateMonth, navigateRange,
+        navigateMonth, navigateRange, fiscalMonthAt,
         viewMode, selectedYear, switchToYearly, switchToMonthly,
         availableYears, yearsMeta, yearsLoading,
         compareMode, compareStartDate, compareEndDate, setCompareCustomRange, compareLabel,

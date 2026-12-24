@@ -2,13 +2,24 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { LeaveOverview } from './attendance-tracking/analytics/tabs/LeaveAnalysisTab';
-import { getIstanbulYear } from '../utils/dateUtils';
+import { getIstanbulFiscalMonth, getIstanbulYear } from '../utils/dateUtils';
+import useFiscalPeriods from '../hooks/useFiscalPeriods';
+import SkeletonLoader from './attendance-tracking/analytics/shared/SkeletonLoader';
 import { yearRange } from '../components/leave/leaveDisplay';
 
 // Personel yönetimi yetkisi olmayan yöneticiler için yalnızca ekip izinleri.
 export default function TeamLeaveDirectory({ analysis = false }) {
+    return analysis ? <FiscalDirectory /> : <Directory current={getIstanbulYear()} />;
+}
+
+function FiscalDirectory() {
+    const { current, loading } = useFiscalPeriods();
+    if (loading) return <SkeletonLoader variant="section" />;
+    return <Directory analysis current={current?.year ?? getIstanbulFiscalMonth().year} />;
+}
+
+function Directory({ analysis = false, current }) {
     const { id } = useParams();
-    const current = getIstanbulYear();
     const [year, setYear] = useState(current);
     const queryParams = analysis ? { fiscal_year: year } : yearRange(year);
     if (id) queryParams.employee_ids = id;

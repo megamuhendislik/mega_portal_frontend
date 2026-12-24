@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Input, Table } from 'antd';
 import { CalendarClock, CalendarDays, Clock3, Search, Users, RefreshCw } from 'lucide-react';
 import { formatDate, formatAmount, dateRange, analysisPeriod } from '../../../../components/leave/leaveDisplay';
-import { getFiscalMonth, useAnalytics } from '../AnalyticsContext';
+import { useAnalytics } from '../AnalyticsContext';
 import { useTeamLeave } from '../../../../components/leave/useTeamLeave';
 import EmployeeLeaveButton from '../../../../components/leave/EmployeeLeaveButton';
 import { EmptyState, LoadingSkeleton } from '../shared/EmptyState';
@@ -88,7 +88,7 @@ function EmployeeCard({ entry, params }) {
 
 export default function LeaveAnalysisTab() {
     const ctx = useAnalytics();
-    const params = analysisPeriod(ctx, getFiscalMonth(ctx.monthOffset));
+    const params = analysisPeriod(ctx, ctx.fiscalMonthAt(ctx.monthOffset));
     return <LeaveOverview queryParams={params} refreshKey={ctx.refreshKey} />;
 }
 

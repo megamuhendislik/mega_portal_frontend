@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import { getIstanbulFiscalMonth } from '../../../utils/dateUtils.js';
 
 export const AnalyticsContext = createContext(null);
 export const useAnalytics = () => useContext(AnalyticsContext);
@@ -6,29 +7,14 @@ export const useAnalytics = () => useContext(AnalyticsContext);
 // ─── Fiscal month utilities ───
 const TR_MONTHS = ['', 'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 
-export function getFiscalMonth(offset = 0) {
-    // Türkiye payroll: mali ay = ödeme yapılacak ay (dönemin BİTİŞ ayı).
-    // 26 Nisan-25 Mayıs aralığı = Mayıs mali ayı (Mayıs maaşına ait).
-    //
-    // Bugün < 26 ise: mevcut takvim ayı = mali ay (örn 2 Mayıs → Mayıs mali ayı)
-    // Bugün >= 26 ise: bir sonraki takvim ayı = mali ay (örn 28 Mayıs → Haziran mali ayı)
-    const now = new Date();
-    const d = now.getDate(), m = now.getMonth() + 1, y = now.getFullYear();
-    let baseMonth, baseYear;
-    if (d >= 26) {
-        baseMonth = m === 12 ? 1 : m + 1;
-        baseYear = m === 12 ? y + 1 : y;
-    } else {
-        baseMonth = m;
-        baseYear = y;
-    }
+export function getFiscalMonth(offset = 0, current = getIstanbulFiscalMonth(), periods = []) {
+    const index = current.year * 12 + current.month - 1 + offset;
+    const targetYear = Math.floor(index / 12);
+    const targetMonth = index - targetYear * 12 + 1;
+    const period = periods.find(p => p.year === targetYear && p.month === targetMonth);
 
-    // Apply offset (mali ay bazında ileri/geri)
-    let targetMonth = baseMonth + offset;
-    let targetYear = baseYear;
-    while (targetMonth <= 0) { targetMonth += 12; targetYear--; }
-    while (targetMonth > 12) { targetMonth -= 12; targetYear++; }
-
+    // API yalnızca son 24 ayı döndürür. Liste dışındaki aylar için standart
+    // mali ay etiketini koru, izin servisinin kişi bazlı takvimi çözmesini sağla.
     // Mali ay X için periyot: 26 of (X-1) → 25 of X
     const periodStartMonth = targetMonth === 1 ? 12 : targetMonth - 1;
     const periodStartYear = targetMonth === 1 ? targetYear - 1 : targetYear;
@@ -36,8 +22,8 @@ export function getFiscalMonth(offset = 0) {
     const fmt = (yr, mo, dy) => `${yr}-${String(mo).padStart(2, '0')}-${String(dy).padStart(2, '0')}`;
 
     return {
-        startDate: fmt(periodStartYear, periodStartMonth, 26),
-        endDate: fmt(targetYear, targetMonth, 25),
+        startDate: period?.start_date ?? fmt(periodStartYear, periodStartMonth, 26),
+        endDate: period?.end_date ?? fmt(targetYear, targetMonth, 25),
         month: targetMonth,
         year: targetYear,
         label: `${TR_MONTHS[targetMonth]} ${targetYear}`,

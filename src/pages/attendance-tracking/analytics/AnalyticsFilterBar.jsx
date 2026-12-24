@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { Select } from 'antd';
 import api from '../../../services/api';
-import { useAnalytics, COMPARE_MODES, getFiscalMonth } from './AnalyticsContext';
+import { useAnalytics, COMPARE_MODES } from './AnalyticsContext';
 import { format } from 'date-fns';
 import MultiSelect from './shared/MultiSelect';
 
@@ -58,7 +58,7 @@ export default function AnalyticsFilterBar({ leaveMode = false }) {
     const activeQuick = QUICK_RANGES.findIndex(qr => {
         const off = qr.getOffset();
         if (off.single !== undefined) {
-            const fm = getFiscalMonth(off.single);
+            const fm = ctx.fiscalMonthAt(off.single);
             return fm.startDate === ctx.startDate && fm.endDate === ctx.endDate;
         }
         return false;
@@ -102,7 +102,7 @@ export default function AnalyticsFilterBar({ leaveMode = false }) {
                     <div className="flex items-center gap-3">
                         <div className="hidden md:flex flex-col gap-0.5 pr-2 border-r border-slate-200">
                             <span className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em]">Dönem</span>
-                            <span className="text-[10px] text-slate-400">{leaveMode ? 'Mali ay' : 'Mali ay (26→25)'}</span>
+                            <span className="text-[10px] text-slate-400">Mali ay</span>
                         </div>
 
                         <button onClick={handlePrev}
@@ -174,7 +174,6 @@ export default function AnalyticsFilterBar({ leaveMode = false }) {
                         {/* Yıl bilgisi rozetı */}
                         <span className="text-[10px] font-semibold text-indigo-700 bg-indigo-100/80 px-2 py-1 rounded-full">
                             {ctx.selectedYear} · 12 mali ay
-                            {!leaveMode && ` (26 Ara ${ctx.selectedYear - 1} → 25 Ara ${ctx.selectedYear})`}
                         </span>
 
                         {!leaveMode && (<>
