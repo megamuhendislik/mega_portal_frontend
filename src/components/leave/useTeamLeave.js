@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import api from '../../services/api';
+import { leaveFailure } from './leaveDisplay';
 
 export function useTeamLeave(params = {}, refreshKey = 0) {
     const [attempt, setAttempt] = useState(0);
@@ -19,7 +20,7 @@ export function useTeamLeave(params = {}, refreshKey = 0) {
         }).then(({ data }) => {
             if (!signal.aborted) setResult({ key, data });
         }).catch((error) => {
-            if (!signal.aborted) setResult({ key, error });
+            if (!signal.aborted) setResult({ key, ...leaveFailure(error, new URLSearchParams(search).has('detail_id')) });
         });
         return () => controller.abort();
     }, [key, search, enabled]);
@@ -30,5 +31,8 @@ export function useTeamLeave(params = {}, refreshKey = 0) {
     const byId = useMemo(() => Object.fromEntries(
         (data?.employees || []).map(row => [row.employee_id, row])
     ), [data]);
-    return { data, byId, loading: !current, error: current?.error, retry: () => setAttempt(n => n + 1) };
+    return {
+        data, byId, loading: !current, error: current?.error, unavailable: current?.unavailable,
+        retry: () => setAttempt(n => n + 1),
+    };
 }

@@ -25,3 +25,12 @@ export function detailParams(params, id, year) {
     const period = year ? yearRange(year) : { fiscal_year, fiscal_month };
     return { ...filters, ...period, detail_id: id };
 }
+
+// Ayrı dağıtılan servislerde eski Django sürümü, kayıtlı olmayan adres için HTML döner.
+export function leaveFailure(error, isDetail) {
+    const response = error?.response;
+    if (!isDetail && response?.status === 404 && response.headers?.['content-type']?.startsWith('text/html')) {
+        return { unavailable: true };
+    }
+    return { error };
+}

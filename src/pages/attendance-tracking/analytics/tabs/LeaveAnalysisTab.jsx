@@ -93,7 +93,7 @@ export default function LeaveAnalysisTab() {
 }
 
 export function LeaveOverview({ queryParams, refreshKey, directory = false }) {
-    const { data, loading, error, retry } = useTeamLeave(queryParams, refreshKey);
+    const { data, loading, error, unavailable, retry } = useTeamLeave(queryParams, refreshKey);
     const [search, setSearch] = useState('');
 
     const employees = useMemo(() => {
@@ -164,11 +164,12 @@ export function LeaveOverview({ queryParams, refreshKey, directory = false }) {
 
     if (loading && !data) return <LoadingSkeleton rows={2} />;
 
-    if (error) {
+    if (error || unavailable) {
         return (
-            <div className="rounded-2xl border border-red-200 bg-white p-6 text-center">
-                <p className="text-sm font-semibold text-slate-700">İzin bilgileri yüklenemedi.</p>
-                <p className="mt-1 text-xs text-slate-500">Bağlantıyı kontrol edip yeniden deneyin.</p>
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center">
+                <p role="status" className="text-sm font-semibold text-slate-700">
+                    {unavailable ? 'İzin hizmeti henüz hazır değil. Birazdan yeniden deneyin.' : 'İzin bilgileri yüklenemedi.'}
+                </p>
                 <button onClick={retry} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700">
                     <RefreshCw size={13} /> Yeniden yükle
                 </button>

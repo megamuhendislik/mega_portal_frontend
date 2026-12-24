@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createSsrTestServer } from '../../test-utils/createSsrTestServer.js';
-import { analysisPeriod, dateRange, detailParams, formatAmount } from './leaveDisplay.js';
+import { analysisPeriod, dateRange, detailParams, formatAmount, leaveFailure } from './leaveDisplay.js';
 
 const month = { year: 2026, month: 12, startDate: '2026-11-26', endDate: '2026-12-25' };
 const filters = { department_ids: '2', exclude_employee_ids: '5,9' };
@@ -52,5 +52,15 @@ test('izin düğmesi kapsam dışındaki çalışan için görünmez, panel net 
         assert.match(html, /Bu yıl kullanılan 5 gün/);
     } finally {
         await vite.close();
+    }
+});
+
+test('eski API yanıtı ile yetkisiz veya bulunamayan kişi yanıtları ayrılır', () => {
+    const missingRoute = { response: { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } } };
+    assert.deepEqual(leaveFailure(missingRoute, false), { unavailable: true });
+    assert.deepEqual(leaveFailure(missingRoute, true), { error: missingRoute });
+    for (const status of [401, 403, 404, 500]) {
+        const error = { response: { status, headers: { 'content-type': 'application/json' } } };
+        assert.deepEqual(leaveFailure(error, false), { error });
     }
 });
