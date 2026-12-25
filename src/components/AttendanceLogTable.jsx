@@ -45,6 +45,21 @@ const leaveCreditSeconds = (log) => log.leave_credit_seconds ?? log.normal_secon
 const hospitalCreditSeconds = (log) => log.hospital_visit_credit_seconds ?? (log.hospital_visit_seconds || log.total_seconds);
 const leaveCreditMinutes = (log) => Math.round(leaveCreditSeconds(log) / 60);
 
+const formatExpected = (log) => {
+    if (log.isCoverageRow) return '-';
+    if (isLeaveRow(log)) {
+        const minutes = leaveCreditMinutes(log);
+        return minutes ? formatMinutes(minutes) : '-';
+    }
+    // Her satır yalnız kendi hedef payını taşır. Ayrı ayrı dakikaya kesmek, aynı
+    // satırdaki normal + eksikte de farklı kart parçalarında da süre kaybettirir.
+    const normal = log.normal_seconds ?? (log.normal_minutes || 0) * 60;
+    const missing = log.missing_seconds ?? (log.missing_minutes || 0) * 60;
+    const seconds = normal + missing;
+    if (!seconds) return '-';
+    return seconds % 60 ? formatDurationSeconds(seconds) : formatMinutes(seconds / 60);
+};
+
 // --- RecordTypeBadge ---
 const RECORD_TYPE_CONFIG = {
     card:           { icon: CreditCard, label: 'Kart',      bg: 'bg-slate-50',   border: 'border-slate-200', text: 'text-slate-600',   dot: 'bg-slate-400'   },
@@ -463,14 +478,7 @@ const AttendanceLogTable = ({ logs, leaveCoverageMap = {}, visibleDates = null }
                                     </span>
                                 </td>
                                 <td className="p-2 md:p-3 lg:p-5 text-slate-400 font-medium text-xs">
-                                    {/* İzin satırı: hedefin izinle karşılanan kısmı = kredi. Aynı günün kart satırı
-                                        Beklenen'i (normal+eksik) izin düşülmüş hedeftir; ikisinin toplamı günlük hedef. */}
-                                    {isLeaveRow(log)
-                                        ? (leaveCreditMinutes(log) ? formatMinutes(leaveCreditMinutes(log)) : '-')
-                                        : (log.normal_minutes || log.missing_minutes
-                                            ? formatMinutes((log.normal_minutes || 0) + (log.missing_minutes || 0))
-                                            : '-')
-                                    }
+                                    {formatExpected(log)}
                                 </td>
                                 <td className="p-2 md:p-3 lg:p-5">
                                     {log.break_minutes > 0 ? (
