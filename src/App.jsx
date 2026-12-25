@@ -45,7 +45,7 @@ const PageLoader = () => (
   </div>
 );
 
-const ProtectedRoute = ({ children, requiredPermission }) => {
+const ProtectedRoute = ({ children, requiredPermission, projectBoard = false }) => {
   const { user, loading, hasPermission } = useAuth();
   const location = useLocation();
 
@@ -59,7 +59,8 @@ const ProtectedRoute = ({ children, requiredPermission }) => {
 
   if (requiredPermission) {
     const permissions = Array.isArray(requiredPermission) ? requiredPermission : [requiredPermission];
-    const hasAccess = permissions.some(perm => hasPermission(perm));
+    const hasAccess = projectBoard && user.program_projects_enabled != null
+      ? user.program_projects_enabled : permissions.some(perm => hasPermission(perm));
 
     if (!hasAccess) {
       return (
@@ -175,7 +176,7 @@ function App() {
             <Route path="debug/attendance" element={<ProtectedRoute requiredPermission="PAGE_DEBUG"><Suspense fallback={<PageLoader />}><AttendanceDebugger /></Suspense></ProtectedRoute>} />
 
             <Route path="admin/program-projects" element={
-              <ProtectedRoute requiredPermission="SYSTEM_FULL_ACCESS">
+              <ProtectedRoute requiredPermission="SYSTEM_FULL_ACCESS" projectBoard>
                 <Suspense fallback={<PageLoader />}><ProgramProjects /></Suspense>
               </ProtectedRoute>
             } />
