@@ -7,6 +7,7 @@ import {
     Layers, Wallet, FileDown, Loader2, UserSearch,
 } from 'lucide-react';
 import api from '../../services/api';
+import AccountingLeaveSummary from './AccountingLeaveSummary';
 import {
     RequestStatusTag, DirectionTag, MealStatusTag, CardlessStatusTag,
 } from './accountingTags';
@@ -145,25 +146,30 @@ export default function EmployeeDetailTab({ params, ready, active, onExportPerso
     }, [active, ready, fetchRoster]);
 
     // Seçili kişi + dönem değişiminde kişi detayını çek
-    const fetchPerson = useCallback(async () => {
+    const fetchPerson = useCallback(async (signal) => {
         if (!ready || !selectedEmpId) return;
         setLoading(true);
         try {
-            const res = await api.get(`/accounting/person/${selectedEmpId}/`, { params });
+            const res = await api.get(`/accounting/person/${selectedEmpId}/`, { params, signal });
+            if (signal.aborted) return;
             setDetail(res.data);
             setStatusFilters({}); // yeni kişi → filtreleri sıfırla
             setRawDir(null);
         } catch (err) {
+            if (signal.aborted) return;
             console.error('Kişi detayı alınamadı:', err);
             message.error('Kişi detayı yüklenemedi.');
             setDetail(null);
         } finally {
-            setLoading(false);
+            if (!signal.aborted) setLoading(false);
         }
     }, [selectedEmpId, params, ready]);
 
     useEffect(() => {
-        if (active && ready && selectedEmpId) fetchPerson();
+        if (!active || !ready || !selectedEmpId) return;
+        const controller = new AbortController();
+        fetchPerson(controller.signal);
+        return () => controller.abort();
     }, [active, ready, selectedEmpId, fetchPerson]);
 
     // Çalışan seçici opsiyonları (ad/kod/departman ile aranabilir)
@@ -273,15 +279,16 @@ export default function EmployeeDetailTab({ params, ready, active, onExportPerso
     ], []);
 
     // İzin bakiyesi bölümü (özet kartlar + 3 yıl-bazlı tablo)
-    const renderEntitlement = (ent) => {
+    const renderEntitlement = (ent, hasSummary) => {
         if (!ent) return <Empty description="Bakiye bilgisi yok" image={Empty.PRESENTED_IMAGE_SIMPLE} />;
         return (
             <div className="space-y-4">
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                    <Card size="small"><Statistic title="Yıllık Bakiye" value={ent.annual_balance ?? 0} suffix="gün" /></Card>
+                {/* Eski API'de takvim yılı özeti yoksa mevcut bakiye kartlarını koru. */}
+                <div className={`grid grid-cols-2 gap-3 ${hasSummary ? '' : 'lg:grid-cols-4'}`}>
+                    {!hasSummary && <Card size="small"><Statistic title="Yıllık Bakiye" value={ent.annual_balance ?? 0} suffix="gün" /></Card>}
                     <Card size="small"><Statistic title="Avans Limiti" value={ent.advance_limit ?? 0} suffix="gün" /></Card>
                     <Card size="small"><Statistic title="Avans Kullanılan" value={ent.advance_used ?? 0} suffix="gün" /></Card>
-                    <Card size="small"><Statistic title="Bu Yıl Tamamlanan" value={ent.completed_this_year ?? 0} suffix="gün" /></Card>
+                    {!hasSummary && <Card size="small"><Statistic title="Bu Yıl Tamamlanan" value={ent.completed_this_year ?? 0} suffix="gün" /></Card>}
                 </div>
                 {ent.advance_granted_at ? (
                     <div className="text-xs text-slate-500">
@@ -291,7 +298,7 @@ export default function EmployeeDetailTab({ params, ready, active, onExportPerso
                 ) : null}
 
                 <div>
-                    <div className="text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wide">Yıllık İzin (yıl bazlı)</div>
+                    <div className="text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wide">Yıllık İzin (hak ediş yılına göre)</div>
                     <Table
                         dataSource={ent.annual_years || []}
                         columns={annualYearCols}
@@ -427,6 +434,9 @@ export default function EmployeeDetailTab({ params, ready, active, onExportPerso
                         </div>
                     ) : null}
 
+                    {visibleTypes.has('entitlement') && (
+                        <AccountingLeaveSummary employeeId={selectedEmpId} summary={detail.leave_summary} />
+                    )}
                     {visibleTypes.has('leaves') && renderDataSection(SECTION_DEFS[0], detail.leaves, leaveCols, renderLeaveDetail)}
                     {visibleTypes.has('external_duty') && renderDataSection(SECTION_DEFS[1], detail.external_duty, dutyCols, renderLeaveDetail)}
                     {visibleTypes.has('overtime') && renderDataSection(SECTION_DEFS[2], detail.overtime, otCols, renderOvertimeDetail)}
@@ -459,7 +469,7 @@ export default function EmployeeDetailTab({ params, ready, active, onExportPerso
                     {visibleTypes.has('entitlement') && (
                         <div className="glass-card p-4">
                             <SectionHeader icon={Wallet} title="İzin Bakiyesi" />
-                            {renderEntitlement(detail.entitlement)}
+                            {renderEntitlement(detail.entitlement, Boolean(detail.leave_summary))}
                         </div>
                     )}
                 </div>

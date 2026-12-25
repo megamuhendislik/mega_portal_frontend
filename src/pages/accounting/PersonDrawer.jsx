@@ -5,6 +5,7 @@ import {
     ClipboardList, CreditCard,
 } from 'lucide-react';
 import api from '../../services/api';
+import AccountingLeaveSummary from './AccountingLeaveSummary';
 import { RequestStatusTag, DirectionTag } from './accountingTags';
 import {
     fmtDate, fmtDateTime, fmtTime, fmtRange, fmtDurationFromMinutes, fmtHourMin,
@@ -72,7 +73,9 @@ export default function PersonDrawer({
         api.get(`/accounting/person/${employeeId}/`, { params })
             .then((res) => { if (!cancelled) setDetail(res.data); })
             .catch((err) => {
-                if (!cancelled) console.error('Kişi detayı alınamadı:', err);
+                if (cancelled) return;
+                setDetail(null);
+                console.error('Kişi detayı alınamadı:', err);
             })
             .finally(() => { if (!cancelled) setLoading(false); });
         return () => { cancelled = true; };
@@ -175,6 +178,7 @@ export default function PersonDrawer({
                     <div className="text-center py-10 text-slate-400 text-sm">Yükleniyor…</div>
                 ) : detail ? (
                     <>
+                        <AccountingLeaveSummary employeeId={employeeId} summary={detail.leave_summary} />
                         <Section icon={CalendarCheck} title="İzinler" count={detail.leaves?.length}>
                             {detail.leaves?.length ? compactTable(detail.leaves, leaveCols) : emptyNode}
                         </Section>

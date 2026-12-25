@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Table, Empty, message, Select, Tag, Alert } from 'antd';
 import { CreditCard, ClipboardList, AlertTriangle } from 'lucide-react';
 import api from '../../services/api';
+import AccountingLeaveSummary from './AccountingLeaveSummary';
 import { DirectionTag } from './accountingTags';
 import {
     fmtDate, fmtDateTime, fmtTime, fmtHourMin, emptyStateText,
@@ -30,7 +31,7 @@ export default function CardDataTab({
     const [employees, setEmployees] = useState([]);
     const [empLoading, setEmpLoading] = useState(false);
     const [selectedEmpId, setSelectedEmpId] = useState(null);
-    const [data, setData] = useState(null); // { raw_events, attendance, warning }
+    const [data, setData] = useState(null);
     const [loading, setLoading] = useState(false);
     const [loaded, setLoaded] = useState(false);
 
@@ -65,30 +66,37 @@ export default function CardDataTab({
         }
     }, [externalEmployeeId, onConsumeExternal]);
 
-    const fetchCardData = useCallback(async () => {
+    const fetchCardData = useCallback(async (signal) => {
         if (!ready) return;
         setLoading(true);
         setLoaded(false); // başarısız refetch stale "kayıt yok" göstermesin
         try {
             const reqParams = { ...params };
             if (selectedEmpId) reqParams.employee_id = selectedEmpId;
-            const res = await api.get('/accounting/card-data/', { params: reqParams });
+            const res = await api.get('/accounting/card-data/', { params: reqParams, signal });
+            if (signal.aborted) return;
             setData({
+                leave_summary: res.data.leave_summary,
                 raw_events: res.data.raw_events || [],
                 attendance: res.data.attendance || [],
                 warning: res.data.warning || null,
             });
             setLoaded(true);
         } catch (err) {
+            if (signal.aborted) return;
+            setData(null);
             console.error('Kart verisi yüklenemedi:', err);
             message.error('Kart verisi yüklenemedi.');
         } finally {
-            setLoading(false);
+            if (!signal.aborted) setLoading(false);
         }
     }, [params, ready, selectedEmpId]);
 
     useEffect(() => {
-        if (active && ready) fetchCardData();
+        if (!active || !ready) return;
+        const controller = new AbortController();
+        fetchCardData(controller.signal);
+        return () => controller.abort();
     }, [active, ready, fetchCardData]);
 
     const empOptions = useMemo(() => employees.map((e) => ({
@@ -262,6 +270,10 @@ export default function CardDataTab({
                     />
                 )}
             </div>
+
+            {ready && loaded && (
+                <AccountingLeaveSummary employeeId={selectedEmpId} summary={data?.leave_summary} />
+            )}
 
             {/* Ham Kart Olayları */}
             <div className="glass-card p-0 overflow-hidden">
