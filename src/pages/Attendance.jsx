@@ -12,6 +12,7 @@ import MonthlyPerformanceSummary from '../components/MonthlyPerformanceSummary';
 import MonthlyBalanceCarousel from '../components/MonthlyBalanceCarousel';
 import Skeleton from '../components/Skeleton';
 import AttendanceTracking from './AttendanceTracking';
+import TeamMemberLeave from '../components/leave/TeamMemberLeave';
 import WeeklyOtDetailDrawer from '../components/WeeklyOtDetailDrawer';
 import MonthlyReportsModal from '../components/MonthlyReportsModal';
 import { format } from 'date-fns';
@@ -343,6 +344,10 @@ const Attendance = () => {
                     </button>
                 )
             }
+
+            {activeTab === 'team_detail' && selectedEmployeeId && hasPeriod && (
+                <TeamMemberLeave employeeId={selectedEmployeeId} year={viewYear} month={viewMonth + 1} />
+            )}
 
             {
                 showDetail && !fiscalLoading && !hasPeriod && !fiscalCurrent ? (

@@ -6,6 +6,11 @@ export const formatAmount = value => formatter.format(value);
 export const formatDate = date => formatIstanbulDate(date) || 'Belirtilmedi';
 export const yearRange = year => ({ start_date: `${year}-01-01`, end_date: `${year}-12-31` });
 
+// Mazeret hakkı mali dönemden bağımsız, İstanbul takvim yılı başında yenilenir.
+export function nextExcuseRenewal(asOf) {
+    return asOf ? `${Number(asOf.slice(0, 4)) + 1}-01-01` : null;
+}
+
 export function dateRange(start, end) {
     return start === end ? formatDate(start) : `${formatDate(start)} – ${formatDate(end)}`;
 }

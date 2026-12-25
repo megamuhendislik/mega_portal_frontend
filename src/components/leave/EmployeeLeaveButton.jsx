@@ -4,7 +4,7 @@ import { CalendarDays, ChevronRight } from 'lucide-react';
 import { getIstanbulYear } from '../../utils/dateUtils';
 import { useTeamLeave } from './useTeamLeave';
 import EmployeeLeaveSummary from './EmployeeLeaveSummary';
-import { dateRange, detailParams, formatAmount, formatDate, hasAmount, yearRange } from './leaveDisplay';
+import { dateRange, detailParams, formatAmount, formatDate, hasAmount, nextExcuseRenewal, yearRange } from './leaveDisplay';
 
 function History({ records }) {
     const [filter, setFilter] = useState('all');
@@ -73,7 +73,8 @@ export function LeaveDetail({ data }) {
                 <dl className="mt-4 space-y-1.5 border-t border-slate-200 pt-3 text-xs text-slate-600">
                     {[
                         ['Son hak ediş', formatDate(annual.last_accrual_date)],
-                        ['Sonraki hak ediş', formatDate(annual.next_accrual_date)],
+                        ['Yıllık izin yenileme', formatDate(annual.next_accrual_date)],
+                        ['Mazeret izni yenileme', formatDate(nextExcuseRenewal(data.as_of))],
                         ...(hasAmount(annual.advance_used) ? [['Kullanılan avans', `${formatAmount(annual.advance_used)} gün`]] : []),
                     ].map(([label, value]) => (
                         <div key={label} className="flex justify-between gap-2">
@@ -138,15 +139,18 @@ export default function EmployeeLeaveButton({ entry, params, variant }) {
     if (hasAmount(annual?.used_this_year)) titleParts.push(`Bu yıl kullanılan yıllık izin ${formatAmount(annual.used_this_year)} gün`);
     if (hasAmount(entry.excuse?.used_this_year)) titleParts.push(`Bu yıl kullanılan mazeret izni ${formatAmount(entry.excuse.used_this_year)} saat`);
     if (hasAmount(entry.excuse?.remaining)) titleParts.push(`Güncel kalan mazeret izni ${formatAmount(entry.excuse.remaining)} saat`);
-    if (entry.as_of) titleParts.push(`${formatDate(entry.as_of)} itibarıyla`);
+    if (entry.as_of) titleParts.push(
+        `Mazeret izni yenileme ${formatDate(nextExcuseRenewal(entry.as_of))}`,
+        `${formatDate(entry.as_of)} itibarıyla`,
+    );
     const title = titleParts.filter(Boolean).join(' · ');
     return (
-        <span className={panel ? 'block' : 'inline-flex shrink-0'} onClick={e => e.stopPropagation()}>
+        <span className={panel ? 'block' : 'inline-flex max-w-full shrink-0'} onClick={e => e.stopPropagation()}>
             <button type="button" onClick={() => setOpen(true)} aria-label={`${entry.name} izin detayları`}
                 aria-haspopup="dialog" aria-description={title || undefined} title={title || undefined}
                 className={`inline-flex items-center text-xs font-semibold transition-colors ${panel
                     ? 'w-full flex-wrap gap-x-6 gap-y-2 rounded-2xl border border-teal-100 bg-teal-50/60 px-5 py-4 text-slate-700 hover:bg-teal-50'
-                    : team ? 'w-[236px] max-w-full justify-start gap-x-2 gap-y-1 rounded-xl bg-teal-50 px-2 py-1.5 text-teal-800 hover:bg-teal-100'
+                    : team ? 'w-[282px] max-w-full justify-start gap-x-2 gap-y-1 rounded-xl bg-teal-50 px-2 py-1.5 text-teal-800 hover:bg-teal-100'
                     : link ? 'gap-1 whitespace-nowrap rounded-lg bg-indigo-50 px-3 py-2 text-indigo-700 hover:bg-indigo-100'
                     : 'gap-1 whitespace-nowrap rounded-lg bg-teal-50 px-2 py-1.5 text-teal-800 hover:bg-teal-100'}`}>
                 {link ? <>
