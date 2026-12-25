@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import api from '../../services/api';
+import useSmartPolling from '../../hooks/useSmartPolling';
+import { getIstanbulToday } from '../../utils/dateUtils';
 import { loadLeaveOverview, leaveFailure } from './leaveDisplay';
 
 export function useTeamLeave(params = {}, refreshKey = 0) {
@@ -9,7 +11,11 @@ export function useTeamLeave(params = {}, refreshKey = 0) {
     const query = new URLSearchParams(Object.entries(params || {}).filter(([, value]) => value != null));
     query.sort();
     const search = query.toString();
-    const key = JSON.stringify([search, refreshKey, attempt]);
+    // Açık sekmede gece yarısından sonra eski yılın kotası kalmasın.
+    // Aynı gün içindeki kontroller API isteği oluşturmaz.
+    const [today, setToday] = useState(getIstanbulToday);
+    useSmartPolling(() => setToday(getIstanbulToday()), 30000, enabled);
+    const key = JSON.stringify([search, refreshKey, attempt, today]);
 
     useEffect(() => {
         if (!enabled) return;
