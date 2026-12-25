@@ -36,16 +36,36 @@ export function leaveFailure(error, isDetail) {
     return { error };
 }
 
-// Eski API'de dönem kullanımı yalnızca cari takvim yılı seçiliyse yıllık kullanım sayılır.
-export function leaveEntry(row, data) {
-    const asOf = row.as_of ?? data.as_of;
-    const range = yearRange(asOf?.slice(0, 4));
-    const entry = { ...row, as_of: asOf };
-    if (asOf && range.start_date === data.start_date && range.end_date === data.end_date) {
-        for (const kind of ['annual', 'excuse']) {
-            const leave = row[kind];
-            if (leave && leave.used_this_year == null) entry[kind] = { ...leave, used_this_year: leave.used };
-        }
+// Ayrı dağıtımlarda eski API yalnızca seçilen dönemin kullanımını döndürür.
+// Yeni API ile tek istek yeterli. Eski sürümde de aynı filtre ve kişi kapsamını koru.
+export async function loadLeaveOverview(params, fetchOverview) {
+    const period = await fetchOverview(params);
+    if (!period.as_of || !period.employees?.length || period.summary?.annual_used_this_year != null) return period;
+
+    const range = yearRange(period.as_of.slice(0, 4));
+    let calendar = period;
+    if (period.start_date !== range.start_date || period.end_date !== range.end_date) {
+        const { fiscal_year: _year, fiscal_month: _month, ...filters } = params;
+        calendar = await fetchOverview({ ...filters, ...range }).catch(() => null);
     }
-    return entry;
+    if (calendar?.as_of !== period.as_of || calendar.start_date !== range.start_date || calendar.end_date !== range.end_date
+        || calendar.employees?.length !== period.employees.length) return period;
+    const byId = new Map(calendar.employees.map(row => [row.employee_id, row]));
+    if (period.employees.some(row => !byId.has(row.employee_id))) return period;
+    return {
+        ...period,
+        employees: period.employees.map(row => {
+            const year = byId.get(row.employee_id);
+            return {
+                ...row,
+                annual: { ...row.annual, used_this_year: year.annual.used },
+                excuse: { ...row.excuse, used_this_year: year.excuse.used },
+            };
+        }),
+        summary: {
+            ...period.summary,
+            annual_used_this_year: calendar.summary.annual_used,
+            excuse_used_this_year: calendar.summary.excuse_used,
+        },
+    };
 }

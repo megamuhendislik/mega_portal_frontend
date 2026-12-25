@@ -4,7 +4,7 @@ import { CalendarDays, ChevronRight } from 'lucide-react';
 import { getIstanbulYear } from '../../utils/dateUtils';
 import { useTeamLeave } from './useTeamLeave';
 import EmployeeLeaveSummary from './EmployeeLeaveSummary';
-import { dateRange, detailParams, formatAmount, formatDate, hasAmount, leaveEntry, yearRange } from './leaveDisplay';
+import { dateRange, detailParams, formatAmount, formatDate, hasAmount, yearRange } from './leaveDisplay';
 
 function History({ records }) {
     const [filter, setFilter] = useState('all');
@@ -46,7 +46,7 @@ function History({ records }) {
 }
 
 export function LeaveDetail({ data }) {
-    const employee = leaveEntry(data.employees[0], data);
+    const employee = { ...data.employees[0], as_of: data.as_of };
     const annual = employee.annual || {};
     const excuse = employee.excuse || {};
     const history = employee.history || [];
