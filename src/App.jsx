@@ -29,6 +29,7 @@ const MealOrders = lazyRetry(() => import('./pages/admin/MealOrders'));
 const SubstituteManagement = lazyRetry(() => import('./pages/SubstituteManagement'));
 const CompanyDirectory = lazyRetry(() => import('./pages/CompanyDirectory'));
 const DataManagement = lazyRetry(() => import('./pages/admin/DataManagement'));
+const ProgramProjects = lazyRetry(() => import('./pages/admin/program-projects/ProgramProjects'));
 const ProgramManagement = lazyRetry(() => import('./pages/admin/ProgramManagement'));
 const Feedback = lazyRetry(() => import('./pages/Feedback'));
 const HealthReports = lazyRetry(() => import('./pages/admin/HealthReports'));
@@ -172,6 +173,12 @@ function App() {
             <Route path="system-data-management" element={<ProtectedRoute requiredPermission="PAGE_DATA_MANAGEMENT"><Suspense fallback={<PageLoader />}><DataManagement /></Suspense></ProtectedRoute>} />
 
             <Route path="debug/attendance" element={<ProtectedRoute requiredPermission="PAGE_DEBUG"><Suspense fallback={<PageLoader />}><AttendanceDebugger /></Suspense></ProtectedRoute>} />
+
+            <Route path="admin/program-projects" element={
+              <ProtectedRoute requiredPermission="SYSTEM_FULL_ACCESS">
+                <Suspense fallback={<PageLoader />}><ProgramProjects /></Suspense>
+              </ProtectedRoute>
+            } />
 
             {/* External Program Management */}
             <Route path="program-management" element={<ProtectedRoute requiredPermission="PAGE_PROGRAM_MANAGEMENT"><Suspense fallback={<PageLoader />}><ProgramManagement /></Suspense></ProtectedRoute>} />
