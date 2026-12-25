@@ -5,6 +5,7 @@ import { formatDate, formatAmount, dateRange, analysisPeriod } from '../../../..
 import { useAnalytics } from '../AnalyticsContext';
 import { useTeamLeave } from '../../../../components/leave/useTeamLeave';
 import EmployeeLeaveButton from '../../../../components/leave/EmployeeLeaveButton';
+import LeaveFrequency from './LeaveFrequency';
 import { EmptyState, LoadingSkeleton } from '../shared/EmptyState';
 
 const number = (value) => {
@@ -106,7 +107,7 @@ export default function LeaveAnalysisTab() {
 }
 
 export function LeaveOverview({ queryParams, refreshKey, directory = false }) {
-    const result = useTeamLeave(queryParams, refreshKey);
+    const result = useTeamLeave(directory ? queryParams : { ...queryParams, include_frequency: 1 }, refreshKey);
     return <LeaveResults result={result} queryParams={queryParams} directory={directory} />;
 }
 
@@ -236,6 +237,10 @@ export function LeaveResults({ result, queryParams, directory = false }) {
                         className="!w-full sm:!w-64"
                     />
                 </div>
+
+                {!directory && data.frequency && employees.length > 0 && (
+                    <LeaveFrequency frequency={data.frequency} employees={employees} future={data.start_date > data.as_of} />
+                )}
 
                 {employees.length ? (
                     <>

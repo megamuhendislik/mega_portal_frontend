@@ -33,6 +33,46 @@ test('Ocak mali ayında Aralık itibarıyla takvim yılı kullanımı, dönem ku
         assert.match(legacy, /2 gün/);
         assert.match(legacy, /2,75 saat/);
         assert.doesNotMatch(legacy, /NaN/);
+        assert.doesNotMatch(legacy, /İzin kullanım sıklığı/);
+    } finally {
+        await vite.close();
+    }
+});
+
+test('İzin kullanım sıklığı seçili kullanıcıları ve gerçekleşen günleri karşılaştırır', async () => {
+    const vite = await createSsrTestServer();
+    try {
+        const { LeaveResults } = await vite.ssrLoadModule('/src/pages/attendance-tracking/analytics/tabs/LeaveAnalysisTab.jsx');
+        const employees = [1, 2, 3, 99].map(employee_id => ({
+            employee_id, name: `Çalışan ${employee_id}`, annual: {}, excuse: {},
+        }));
+        const frequency = {
+            employee_ids: [1, 2, 3], start_date: '2026-12-25', end_date: '2026-12-26',
+            previous_start_date: '2026-12-23', previous_end_date: '2026-12-24',
+            counts: [
+                { employee_id: 1, type: 'ANNUAL_LEAVE', type_name: 'Yıllık İzin', date: '2026-12-25', count: 1, previous: false },
+                { employee_id: 1, type: 'EXCUSE_LEAVE', type_name: 'Mazeret İzni', date: '2026-12-25', count: 2, previous: false },
+                { employee_id: 2, type: 'MARRIAGE', type_name: 'Evlilik İzni', date: '2026-12-26', count: 1, previous: false },
+                { employee_id: 2, type: 'EXCUSE_LEAVE', type_name: 'Mazeret İzni', date: '2026-12-23', count: 2, previous: true },
+                { employee_id: 99, type: 'OTHER', type_name: 'Kapsam dışı tür', date: '2026-12-25', count: 10, previous: false },
+            ],
+        };
+        const render = (changes, directory = false) => {
+            const data = { employees, as_of: '2026-12-26', start_date: changes?.future ? '2027-01-01' : '2026-12-25', end_date: '2027-01-25', frequency: { ...frequency, ...changes } };
+            return renderToStaticMarkup(React.createElement(LeaveResults, { result: { data }, directory }))
+                .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+        };
+        const text = render();
+        for (const value of ['İzin kullanım sıklığı', '4 talep', 'kişi başına 1,33', '2 talep', '25.12.2026 – 26.12.2026',
+            '23.12.2026 – 24.12.2026', 'Günlük dağılım', 'Evlilik İzni', 'Mazeret İzni']) {
+            assert.ok(text.includes(value), value);
+        }
+        assert.doesNotMatch(text, /Kapsam dışı tür/);
+        assert.doesNotMatch(render({}, true), /İzin kullanım sıklığı/);
+        assert.match(render({ counts: [] }), /onaylı izin talebi yok/);
+        assert.match(render({ employee_ids: [], counts: [], start_date: null, end_date: null }), /ekip üyesi yok/);
+        assert.match(render({ future: true, employee_ids: [], counts: [], start_date: null, end_date: null }), /henüz başlamadı/);
+        assert.match(render({ mixed_calendars: true }), /kendi mali takvimi/);
     } finally {
         await vite.close();
     }
