@@ -55,7 +55,7 @@ const Login = () => {
                     <div className="flex items-center space-x-2 text-sm text-slate-200 font-medium">
                         <span>© 2026 Mega Mühendislik Müşavirlik A.Ş.</span>
                         <span>•</span>
-                        <span>Portal v1.0</span>
+                        <span>Portal v2.0</span>
                     </div>
                 </div>
             </div>

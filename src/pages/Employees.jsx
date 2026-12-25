@@ -2192,7 +2192,7 @@ const Employees = () => {
                                 })}
                             </div>
                         </div>
-                        <div className="mt-auto relative z-10 pt-8 opacity-60 text-xs text-slate-400 text-center">MEGA PORTAL v1.0 &copy; 2025</div>
+                        <div className="mt-auto relative z-10 pt-8 opacity-60 text-xs text-slate-400 text-center">MEGA PORTAL v2.0 &copy; 2025</div>
                     </div>
                 )}
 
