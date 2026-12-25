@@ -10,7 +10,7 @@ import { getIstanbulToday } from '../utils/dateUtils';
 const MONTHLY_REPORT = {
     key: 'monthly',
     title: 'Aylık Mutabakat Raporu',
-    desc: 'Personel bazlı günlük mesai, izin/mazeret, fazla mesai ve dönem bakiyesi özeti.',
+    desc: 'Günlük mesai ve dönem bakiyesinin yanında her çalışanın yıl içinde kullandığı ve kalan yıllık iznini (gün) ve mazeret iznini (saat) gösterir.',
     icon: FileSpreadsheet,
     excel: 'export_excel',
     pdf: 'export_pdf',
@@ -417,6 +417,11 @@ const Reports = () => {
                         </div>
                     </div>
                 )}
+
+                <p className="mt-4 text-xs leading-5 text-slate-600">
+                    İzin kullanımı 1 Ocak’tan raporun kapsadığı son güne kadar hesaplanır.
+                    Kalan izinler, raporu indirdiğiniz günün net bakiyesidir.
+                </p>
 
                 {/* İndirme butonları */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 mt-5">

@@ -50,7 +50,20 @@ function Balance({ value, unit, emphasize = false }) {
     );
 }
 
-function EmployeeCard({ entry, params }) {
+function Usage({ leave, unit, showPeriod }) {
+    return (
+        <div className="flex flex-col gap-0.5">
+            <Balance value={leave?.used_this_year ?? leave?.used} unit={unit} emphasize />
+            {showPeriod && leave?.used_this_year != null && (
+                <span className="whitespace-nowrap text-[11px] text-slate-500">
+                    Dönem <Balance value={leave.used} unit={unit} />
+                </span>
+            )}
+        </div>
+    );
+}
+
+function EmployeeCard({ entry, params, year, showPeriod }) {
     const annual = entry.annual || {};
     const excuse = entry.excuse || {};
     return (
@@ -64,14 +77,14 @@ function EmployeeCard({ entry, params }) {
             </div>
             <div className="mt-4 grid grid-cols-2 gap-3">
                 <div className="rounded-xl bg-slate-50 p-3">
-                    <p className="text-[11px] font-bold text-slate-500">Yıllık · kullanılan</p>
-                    <div className="mt-1"><Balance value={annual.used} unit="gün" /></div>
+                    <p className="text-[11px] font-bold text-slate-500">Yıllık · {year} kullanılan</p>
+                    <div className="mt-1"><Usage leave={annual} unit="gün" showPeriod={showPeriod} /></div>
                     <p className="mt-2 text-[11px] font-bold text-slate-500">Güncel kalan</p>
                     <div className="mt-1"><Balance value={annual.remaining} unit="gün" emphasize /></div>
                 </div>
                 <div className="rounded-xl bg-slate-50 p-3">
-                    <p className="text-[11px] font-bold text-slate-500">Mazeret · kullanılan</p>
-                    <div className="mt-1"><Balance value={excuse.used} unit="saat" /></div>
+                    <p className="text-[11px] font-bold text-slate-500">Mazeret · {year} kullanılan</p>
+                    <div className="mt-1"><Usage leave={excuse} unit="saat" showPeriod={showPeriod} /></div>
                     <p className="mt-2 text-[11px] font-bold text-slate-500">Güncel kalan</p>
                     <div className="mt-1"><Balance value={excuse.remaining} unit="saat" emphasize /></div>
                 </div>
@@ -93,7 +106,12 @@ export default function LeaveAnalysisTab() {
 }
 
 export function LeaveOverview({ queryParams, refreshKey, directory = false }) {
-    const { data, loading, error, unavailable, retry } = useTeamLeave(queryParams, refreshKey);
+    const result = useTeamLeave(queryParams, refreshKey);
+    return <LeaveResults result={result} queryParams={queryParams} directory={directory} />;
+}
+
+export function LeaveResults({ result, queryParams, directory = false }) {
+    const { data, loading, error, unavailable, retry } = result;
     const [search, setSearch] = useState('');
 
     const employees = useMemo(() => {
@@ -103,6 +121,8 @@ export function LeaveOverview({ queryParams, refreshKey, directory = false }) {
         return rows.filter((row) => `${row.name || ''} ${row.department || ''}`.toLocaleLowerCase('tr-TR').includes(query));
     }, [data?.employees, search]);
 
+    const year = data?.summary?.annual_used_this_year != null ? data.as_of?.slice(0, 4) : null;
+    const showPeriod = data?.start_date !== `${year}-01-01` || data?.end_date !== `${year}-12-31`;
     const columns = useMemo(() => [
         {
             title: 'Çalışan',
@@ -117,9 +137,9 @@ export function LeaveOverview({ queryParams, refreshKey, directory = false }) {
             ),
         },
         {
-            title: 'Yıllık kullanılan', key: 'annual_used',
-            sorter: (a, b) => number(a.annual?.used) - number(b.annual?.used),
-            render: (_, row) => <Balance value={row.annual?.used} unit="gün" />,
+            title: year ? `Yıllık · ${year} kullanılan` : 'Yıllık kullanılan', key: 'annual_used',
+            sorter: (a, b) => number(a.annual?.used_this_year ?? a.annual?.used) - number(b.annual?.used_this_year ?? b.annual?.used),
+            render: (_, row) => <Usage leave={row.annual} unit="gün" showPeriod={showPeriod} />,
         },
         {
             title: 'Planlı yıllık', key: 'annual_planned',
@@ -137,9 +157,9 @@ export function LeaveOverview({ queryParams, refreshKey, directory = false }) {
             render: (_, row) => <Balance value={row.annual?.advance_used} unit="gün" />,
         },
         {
-            title: 'Mazeret kullanılan', key: 'excuse_used',
-            sorter: (a, b) => number(a.excuse?.used) - number(b.excuse?.used),
-            render: (_, row) => <Balance value={row.excuse?.used} unit="saat" />,
+            title: year ? `Mazeret · ${year} kullanılan` : 'Mazeret kullanılan', key: 'excuse_used',
+            sorter: (a, b) => number(a.excuse?.used_this_year ?? a.excuse?.used) - number(b.excuse?.used_this_year ?? b.excuse?.used),
+            render: (_, row) => <Usage leave={row.excuse} unit="saat" showPeriod={showPeriod} />,
         },
         {
             title: 'Güncel mazeret kalan', key: 'excuse_remaining',
@@ -160,7 +180,7 @@ export function LeaveOverview({ queryParams, refreshKey, directory = false }) {
             title: 'Detay', key: 'detail', fixed: 'end', width: 126,
             render: (_, row) => <EmployeeLeaveButton entry={row} params={queryParams} variant="link" />,
         },
-    ], [queryParams]);
+    ], [queryParams, year, showPeriod]);
 
     if (loading && !data) return <LoadingSkeleton rows={2} />;
 
@@ -187,10 +207,14 @@ export function LeaveOverview({ queryParams, refreshKey, directory = false }) {
             {!directory && (
                 <div className="grid grid-cols-2 gap-3 xl:grid-cols-3 sm:gap-4">
                     <SummaryCard icon={Users} label="Ekip kapsamı" value={employeeCount} unit="kişi" tone="indigo" />
-                    <SummaryCard icon={CalendarDays} label="Kullanılan yıllık izin" value={summary.annual_used} unit="gün" note="Onaylı yıllık izin günleri" tone="blue" />
+                    <SummaryCard icon={CalendarDays} label={year ? `Yıllık izin · ${year} kullanılan` : 'Kullanılan yıllık izin'}
+                        value={summary.annual_used_this_year ?? summary.annual_used} unit="gün"
+                        note={year && showPeriod && `Seçili dönemde ${formatAmount(summary.annual_used)} gün`} tone="blue" />
                     <SummaryCard icon={CalendarClock} label="Yıllık · planlı" value={summary.annual_planned} unit="gün" note="İleri tarihli onaylı izinler" tone="violet" />
                     <SummaryCard icon={CalendarDays} label="Yıllık · güncel kalan" value={summary.annual_remaining} unit="gün" note="Avans dahil net bakiye" tone="emerald" />
-                    <SummaryCard icon={Clock3} label="Kullanılan mazeret izni" value={summary.excuse_used} unit="saat" note="Onaylı mazeret izinleri" tone="amber" />
+                    <SummaryCard icon={Clock3} label={year ? `Mazeret izni · ${year} kullanılan` : 'Kullanılan mazeret izni'}
+                        value={summary.excuse_used_this_year ?? summary.excuse_used} unit="saat"
+                        note={year && showPeriod && `Seçili dönemde ${formatAmount(summary.excuse_used)} saat`} tone="amber" />
                     <SummaryCard icon={Clock3} label="Mazeret · güncel kalan" value={summary.excuse_remaining} unit="saat" note="Takvim yılı bakiyesi" tone="slate" />
                 </div>
             )}
@@ -200,7 +224,7 @@ export function LeaveOverview({ queryParams, refreshKey, directory = false }) {
                     <div>
                         <h2 className="text-sm font-black text-slate-800">Çalışan bazında izinler</h2>
                         <p className="mt-1 text-[11px] text-slate-500">{data.start_date ? dateRange(data.start_date, data.end_date) : 'Her çalışanın kendi mali takvimi kullanıldı'}
-                            {' · '}Net bakiyeler {formatDate(data.as_of)} itibarıyla geçerli.</p>
+                            {' · '}{year && 'Kullanım 1 Ocak’tan başlar. '}Net bakiyeler {formatDate(data.as_of)} itibarıyla geçerli.</p>
                     </div>
                     <Input
                         allowClear
@@ -223,11 +247,11 @@ export function LeaveOverview({ queryParams, refreshKey, directory = false }) {
                                 size="small"
                                 loading={loading}
                                 pagination={employees.length > 12 ? { pageSize: 12, showSizeChanger: false } : false}
-                                scroll={{ x: 1050 }}
+                                scroll={{ x: 1180 }}
                             />
                         </div>
                         <div className="grid gap-3 p-3 md:hidden">
-                            {employees.map((entry) => <EmployeeCard key={entry.employee_id} entry={entry} params={queryParams} />)}
+                            {employees.map((entry) => <EmployeeCard key={entry.employee_id} entry={entry} params={queryParams} year={year} showPeriod={showPeriod} />)}
                         </div>
                     </>
                 ) : <EmptyState icon={Search} message="Aramanızla eşleşen çalışan bulunamadı." />}
