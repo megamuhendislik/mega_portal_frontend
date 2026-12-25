@@ -1156,7 +1156,7 @@ const AttendanceTracking = ({ embedded = false, year: propYear, month: propMonth
                                                 <span className="text-sm font-medium text-slate-700">{emp.first_name} {emp.last_name}</span>
                                                 {emp.department && <span className="text-[11px] text-slate-400 ml-2">{typeof emp.department === 'object' ? emp.department.name : emp.department}</span>}
                                             </div>
-                                            <EmployeeLeaveButton entry={leaveById[emp.id]} params={leaveParams} />
+                                            <EmployeeLeaveButton entry={leaveById[emp.id]} params={leaveParams} variant="team" />
                                             {otTotal > 0 && (
                                                 <span className="text-[10px] font-bold text-amber-600 tabular-nums bg-amber-50 px-1.5 py-0.5 rounded-full border border-amber-200">
                                                     FM: {formatMinutes(otTotal)}

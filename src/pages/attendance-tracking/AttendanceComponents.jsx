@@ -128,14 +128,14 @@ export const EmployeeAttendanceRow = ({
                         )}
                     </div>
                     <div className="min-w-0">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                             <span
                                 className="font-semibold text-slate-800 text-sm truncate cursor-pointer hover:text-indigo-600 transition-colors"
                                 onClick={() => onEmployeeClick(id)}
                             >
                                 {name}
                             </span>
-                            <EmployeeLeaveButton entry={leaveEntry} params={leaveParams} />
+                            <EmployeeLeaveButton entry={leaveEntry} params={leaveParams} variant="team" />
                             {s.relationship_type === 'SECONDARY' && (
                                 <span className="ml-1 px-1.5 py-0.5 text-[9px] font-semibold rounded-full bg-amber-100 text-amber-700">İkincil</span>
                             )}

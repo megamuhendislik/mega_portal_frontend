@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import api from '../../services/api';
-import { leaveFailure } from './leaveDisplay';
+import { leaveEntry, leaveFailure } from './leaveDisplay';
 
 export function useTeamLeave(params = {}, refreshKey = 0) {
     const [attempt, setAttempt] = useState(0);
@@ -29,7 +29,7 @@ export function useTeamLeave(params = {}, refreshKey = 0) {
     const current = enabled && result?.key === key ? result : null;
     const data = current?.data;
     const byId = useMemo(() => Object.fromEntries(
-        (data?.employees || []).map(row => [row.employee_id, row])
+        (data?.employees || []).map(row => [row.employee_id, leaveEntry(row, data)])
     ), [data]);
     return {
         data, byId, loading: !current, error: current?.error, unavailable: current?.unavailable,

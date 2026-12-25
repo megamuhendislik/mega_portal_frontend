@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createSsrTestServer } from '../../test-utils/createSsrTestServer.js';
+
+test('ekip, çalışan ve detay görünümünde takvim yılı kullanımı ve güncel bakiyeler birbirini tutar', async () => {
+    const vite = await createSsrTestServer();
+    try {
+        const { default: Summary } = await vite.ssrLoadModule('/src/components/leave/EmployeeLeaveSummary.jsx');
+        const entry = {
+            as_of: '2026-12-25',
+            annual: { used: 1, used_this_year: 4.5, remaining: -1.5 },
+            excuse: { used: 1.75, used_this_year: 6.25, remaining: 11.75 },
+        };
+        const render = (variant, person) => renderToStaticMarkup(React.createElement(Summary, { variant, entry: person }))
+            .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+        for (const variant of ['team', 'dialog', 'panel']) {
+            const text = render(variant, entry);
+            for (const value of ['2026', 'Yıllık', 'Mazeret', '4,5 gün', '-1,5 gün', '6,25 saat', '11,75 saat']) {
+                assert.ok(text.includes(value), variant + ' ' + value);
+            }
+            assert.doesNotMatch(text, /\b1 gün|\b1,75 saat/);
+        }
+        const { LeaveDetail } = await vite.ssrLoadModule('/src/components/leave/EmployeeLeaveButton.jsx');
+        const detail = renderToStaticMarkup(React.createElement(LeaveDetail, {
+            data: { as_of: entry.as_of, start_date: '2026-12-25', end_date: '2027-01-25', employees: [entry] },
+        })).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+        assert.match(detail, /4,5 gün.*6,25 saat.*Seçili dönem.*1 gün.*1,75 saat/);
+        const legacy = render('team', { annual: { used: 2, remaining: 0 }, excuse: { used: 3, remaining: 4 } });
+        assert.match(legacy, /0 gün/);
+        assert.match(legacy, /4 saat/);
+        assert.doesNotMatch(legacy, /2 gün|3 saat|NaN/);
+    } finally {
+        await vite.close();
+    }
+});

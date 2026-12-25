@@ -1,6 +1,7 @@
 import { formatIstanbulDate } from '../../utils/dateUtils.js';
 
 const formatter = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 });
+export const hasAmount = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
 export const formatAmount = value => formatter.format(value);
 export const formatDate = date => formatIstanbulDate(date) || 'Belirtilmedi';
 export const yearRange = year => ({ start_date: `${year}-01-01`, end_date: `${year}-12-31` });
@@ -33,4 +34,18 @@ export function leaveFailure(error, isDetail) {
         return { unavailable: true };
     }
     return { error };
+}
+
+// Eski API'de dönem kullanımı yalnızca cari takvim yılı seçiliyse yıllık kullanım sayılır.
+export function leaveEntry(row, data) {
+    const asOf = row.as_of ?? data.as_of;
+    const range = yearRange(asOf?.slice(0, 4));
+    const entry = { ...row, as_of: asOf };
+    if (asOf && range.start_date === data.start_date && range.end_date === data.end_date) {
+        for (const kind of ['annual', 'excuse']) {
+            const leave = row[kind];
+            if (leave && leave.used_this_year == null) entry[kind] = { ...leave, used_this_year: leave.used };
+        }
+    }
+    return entry;
 }

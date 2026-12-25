@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Modal, Skeleton } from 'antd';
-import { CalendarDays, ChevronRight, Clock3 } from 'lucide-react';
+import { CalendarDays, ChevronRight } from 'lucide-react';
 import { getIstanbulYear } from '../../utils/dateUtils';
 import { useTeamLeave } from './useTeamLeave';
-import { dateRange, detailParams, formatAmount, formatDate, yearRange } from './leaveDisplay';
+import EmployeeLeaveSummary from './EmployeeLeaveSummary';
+import { dateRange, detailParams, formatAmount, formatDate, hasAmount, leaveEntry, yearRange } from './leaveDisplay';
 
 function History({ records }) {
     const [filter, setFilter] = useState('all');
@@ -44,21 +45,28 @@ function History({ records }) {
     );
 }
 
-function LeaveDetail({ data }) {
-    const { annual, excuse, history } = data.employees[0];
+export function LeaveDetail({ data }) {
+    const employee = leaveEntry(data.employees[0], data);
+    const annual = employee.annual || {};
+    const excuse = employee.excuse || {};
+    const history = employee.history || [];
+    const selectedPeriodMetrics = [
+        ['Yıllık izin', annual.used, 'gün', 'text-indigo-700'],
+        ['Planlı yıllık', annual.planned, 'gün', 'text-amber-700'],
+        ['Mazeret', excuse.used, 'saat', 'text-indigo-700'],
+    ].filter(([, value]) => hasAmount(value));
     return (
         <>
-            <p className="mb-2 text-xs font-medium text-slate-500">{dateRange(data.start_date, data.end_date)}</p>
+            <div className="mb-4 rounded-2xl border border-teal-100 bg-teal-50/60 px-4 py-3">
+                <EmployeeLeaveSummary entry={employee} variant="dialog" />
+            </div>
+            <p className="mb-2 text-xs font-semibold text-slate-600">Seçili dönem · {dateRange(data.start_date, data.end_date)}</p>
             <div className="rounded-2xl bg-slate-50 p-4">
                 <div className="grid grid-cols-3 gap-2 tabular-nums">
-                    {[
-                        ['Kalan yıllık', annual.remaining, annual.remaining < 0 ? 'text-red-700' : 'text-emerald-700'],
-                        ['Kullanılan', annual.used, 'text-indigo-700'],
-                        ['Planlı', annual.planned, 'text-amber-700'],
-                    ].map(([label, value, color]) => (
+                    {selectedPeriodMetrics.map(([label, value, unit, color]) => (
                         <div key={label}>
                             <p className="text-xs font-medium text-slate-600">{label}</p>
-                            <p className={`mt-1 text-xl font-bold ${color}`}>{formatAmount(value)} <span className="text-xs">gün</span></p>
+                            <p className={`mt-1 text-xl font-bold ${color}`}>{formatAmount(value)} <span className="text-xs">{unit}</span></p>
                         </div>
                     ))}
                 </div>
@@ -66,7 +74,7 @@ function LeaveDetail({ data }) {
                     {[
                         ['Son hak ediş', formatDate(annual.last_accrual_date)],
                         ['Sonraki hak ediş', formatDate(annual.next_accrual_date)],
-                        ['Kullanılan avans', `${formatAmount(annual.advance_used)} gün`],
+                        ...(hasAmount(annual.advance_used) ? [['Kullanılan avans', `${formatAmount(annual.advance_used)} gün`]] : []),
                     ].map(([label, value]) => (
                         <div key={label} className="flex justify-between gap-2">
                             <dt>{label}</dt><dd className="font-semibold text-slate-800">{value}</dd>
@@ -77,12 +85,6 @@ function LeaveDetail({ data }) {
                     {formatDate(annual.overdue_accrual_date)} tarihli hak ediş henüz kaydedilmemiş.
                 </p>}
             </div>
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-slate-200 px-4 py-3 text-xs">
-                <span className="mr-auto flex items-center gap-2 font-semibold text-slate-800"><Clock3 size={15} />Mazeret izni</span>
-                <span>{formatAmount(excuse.used)} saat kullanıldı</span>
-                <strong className="text-emerald-700">{formatAmount(excuse.remaining)} saat kaldı</strong>
-            </div>
-            <p className="mt-2 text-xs leading-5 text-slate-500">Kalan izinler {formatDate(data.as_of)} tarihindeki net bakiyedir. Kullanım ve planlı izinler seçilen döneme aittir.</p>
             <History records={history} />
         </>
     );
@@ -129,23 +131,40 @@ export default function EmployeeLeaveButton({ entry, params, variant }) {
     const { annual } = entry;
     const panel = variant === 'panel';
     const link = variant === 'link';
-    const remaining = `${formatAmount(annual.remaining)} gün`;
-    const renewal = formatDate(annual.next_accrual_date);
+    const team = variant === 'team';
+    const remaining = hasAmount(annual?.remaining) ? `${formatAmount(annual.remaining)} gün` : null;
+    const renewal = annual?.next_accrual_date ? formatDate(annual.next_accrual_date) : null;
+    const titleParts = [remaining && `Güncel kalan yıllık izin ${remaining}`, renewal && `Sonraki hak ediş ${renewal}`];
+    if (hasAmount(annual?.used_this_year)) titleParts.push(`Bu yıl kullanılan yıllık izin ${formatAmount(annual.used_this_year)} gün`);
+    if (hasAmount(entry.excuse?.used_this_year)) titleParts.push(`Bu yıl kullanılan mazeret izni ${formatAmount(entry.excuse.used_this_year)} saat`);
+    if (hasAmount(entry.excuse?.remaining)) titleParts.push(`Güncel kalan mazeret izni ${formatAmount(entry.excuse.remaining)} saat`);
+    if (entry.as_of) titleParts.push(`${formatDate(entry.as_of)} itibarıyla`);
+    const title = titleParts.filter(Boolean).join(' · ');
     return (
         <span className={panel ? 'block' : 'inline-flex shrink-0'} onClick={e => e.stopPropagation()}>
             <button type="button" onClick={() => setOpen(true)} aria-label={`${entry.name} izin detayları`}
-                aria-haspopup="dialog" title={`Kalan yıllık izin ${remaining} · Sonraki hak ediş ${renewal}`}
+                aria-haspopup="dialog" aria-description={title || undefined} title={title || undefined}
                 className={`inline-flex items-center text-xs font-semibold transition-colors ${panel
                     ? 'w-full flex-wrap gap-x-6 gap-y-2 rounded-2xl border border-teal-100 bg-teal-50/60 px-5 py-4 text-slate-700 hover:bg-teal-50'
+                    : team ? 'w-[236px] max-w-full justify-start gap-x-2 gap-y-1 rounded-xl bg-teal-50 px-2 py-1.5 text-teal-800 hover:bg-teal-100'
                     : link ? 'gap-1 whitespace-nowrap rounded-lg bg-indigo-50 px-3 py-2 text-indigo-700 hover:bg-indigo-100'
                     : 'gap-1 whitespace-nowrap rounded-lg bg-teal-50 px-2 py-1.5 text-teal-800 hover:bg-teal-100'}`}>
-                <CalendarDays size={panel ? 20 : 14} />
-                {panel ? <>
-                    <span className={annual.remaining < 0 ? 'text-red-700' : 'text-teal-800'}>Kalan yıllık izin {remaining}</span>
-                    <span>Bu yıl kullanılan {formatAmount(annual.used)} gün</span>
-                    <span>Sonraki hak ediş {renewal}</span>
-                    <span className="ml-auto flex items-center gap-1 text-teal-800">İzin detayları <ChevronRight size={14} /></span>
-                </> : link ? 'İzin detayı' : `${remaining} izin`}
+                {link ? <>
+                    <CalendarDays size={14} /> İzin detayı
+                </> : panel ? <>
+                    <CalendarDays size={20} className="shrink-0" />
+                    <EmployeeLeaveSummary entry={entry} variant="panel" />
+                    <span className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-teal-100 pt-2 text-[11px] text-slate-600">
+                        <span>Sonraki hak ediş <strong className="text-slate-800">{renewal || 'Belirtilmedi'}</strong></span>
+                        <span className="flex items-center gap-1 font-semibold text-teal-800">İzin detayları <ChevronRight size={14} /></span>
+                    </span>
+                </> : team ? <>
+                    <EmployeeLeaveSummary entry={entry} variant="team" />
+                    <ChevronRight size={12} className="shrink-0" />
+                </> : <>
+                    <CalendarDays size={14} className="shrink-0" />
+                    {remaining ? `${remaining} izin` : 'İzin detayı'}
+                </>}
             </button>
             {open && <LeaveDialog key={entry.employee_id} entry={entry} params={params} onClose={() => setOpen(false)} />}
         </span>
