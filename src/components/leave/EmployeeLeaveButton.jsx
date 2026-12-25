@@ -3,53 +3,14 @@ import { Modal, Skeleton } from 'antd';
 import { CalendarDays, ChevronRight } from 'lucide-react';
 import { getIstanbulYear } from '../../utils/dateUtils';
 import { useTeamLeave } from './useTeamLeave';
+import ApprovedLeaveHistory from './ApprovedLeaveHistory';
 import EmployeeLeaveSummary from './EmployeeLeaveSummary';
 import { dateRange, detailParams, formatAmount, formatDate, hasAmount, nextExcuseRenewal, yearRange } from './leaveDisplay';
-
-function History({ records }) {
-    const [filter, setFilter] = useState('all');
-    const filtered = records.filter(item => filter === 'all' || item[filter] > 0);
-    return (
-        <section className="mt-5">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-bold text-slate-800">Onaylı izinler</h3>
-                <div className="flex rounded-lg bg-slate-100 p-1">
-                    {Object.entries({ all: 'Tümü', used: 'Kullanılan', planned: 'Planlı' }).map(([key, label]) => (
-                        <button key={key} type="button" aria-pressed={key === filter} onClick={() => setFilter(key)}
-                            className={`rounded-md px-2.5 py-1 text-xs font-semibold ${key === filter ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'}`}>
-                            {label}
-                        </button>
-                    ))}
-                </div>
-            </div>
-            {!filtered.length && <p className="rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-500">Bu seçimde izin kaydı yok.</p>}
-            <ul className="max-h-64 divide-y divide-slate-100 overflow-y-auto">
-                {filtered.map(({ type, start_date, end_date, used, planned }, index) => {
-                    const annual = type === 'ANNUAL_LEAVE';
-                    const unit = annual ? 'gün' : 'saat';
-                    return (
-                        <li key={index} className="flex items-center justify-between gap-3 py-3 text-xs">
-                            <div>
-                                <p className="mb-1 font-semibold text-slate-800">{annual ? 'Yıllık izin' : 'Mazeret izni'}</p>
-                                <p className="text-slate-500">{dateRange(start_date, end_date)}</p>
-                            </div>
-                            <div className="text-right font-semibold tabular-nums">
-                                {used > 0 && filter !== 'planned' && <p className="text-indigo-700">{formatAmount(used)} {unit} kullanıldı</p>}
-                                {planned > 0 && filter !== 'used' && <p className="text-amber-700">{formatAmount(planned)} {unit} planlı</p>}
-                            </div>
-                        </li>
-                    );
-                })}
-            </ul>
-        </section>
-    );
-}
 
 export function LeaveDetail({ data }) {
     const employee = { ...data.employees[0], as_of: data.as_of };
     const annual = employee.annual || {};
     const excuse = employee.excuse || {};
-    const history = employee.history || [];
     const selectedPeriodMetrics = [
         ['Yıllık izin', annual.used, 'gün', 'text-indigo-700'],
         ['Planlı yıllık', annual.planned, 'gün', 'text-amber-700'],
@@ -86,7 +47,9 @@ export function LeaveDetail({ data }) {
                     {formatDate(annual.overdue_accrual_date)} tarihli hak ediş henüz kaydedilmemiş.
                 </p>}
             </div>
-            <History records={history} />
+            {employee.can_view_history === true && Array.isArray(employee.approved_history) && (
+                <ApprovedLeaveHistory records={employee.approved_history} start={data.start_date} end={data.end_date} />
+            )}
         </>
     );
 }
@@ -94,13 +57,15 @@ export function LeaveDetail({ data }) {
 function LeaveDialog({ entry, params, onClose }) {
     const [year, setYear] = useState('');
     const currentYear = getIstanbulYear();
-    const { data, loading, error, retry } = useTeamLeave(detailParams(params, entry.employee_id, year));
+    const { data, loading, error, retry } = useTeamLeave({
+        ...detailParams(params, entry.employee_id, year), history_scope: 'all',
+    });
     const selectedPeriod = params?.fiscal_year || (params?.start_date && params?.end_date);
     const initialLabel = params?.fiscal_year
         ? (params.fiscal_month ? `Mali ay · ${params.fiscal_month}/${params.fiscal_year}` : `Mali yıl · ${params.fiscal_year}`)
         : selectedPeriod ? dateRange(params.start_date, params.end_date) : currentYear;
     return (
-        <Modal open onCancel={onClose} footer={null} width={540} title={
+        <Modal open onCancel={onClose} footer={null} width={580} style={{ top: 24 }} title={
             <div className="mr-6">
                 <p className="text-base font-bold text-slate-900">{entry.name}</p>
                 <p className="text-xs font-normal text-slate-500">{entry.department}</p>

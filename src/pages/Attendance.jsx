@@ -345,7 +345,7 @@ const Attendance = () => {
                 )
             }
 
-            {activeTab === 'team_detail' && selectedEmployeeId && hasPeriod && (
+            {activeTab === 'team_detail' && selectedEmployeeId && String(selectedEmployeeId) !== String(ownEmployeeId) && hasPeriod && (
                 <TeamMemberLeave employeeId={selectedEmployeeId} year={viewYear} month={viewMonth + 1} />
             )}
 

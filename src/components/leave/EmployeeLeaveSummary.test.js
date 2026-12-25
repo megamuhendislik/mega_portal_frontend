@@ -68,3 +68,30 @@ test('ekip satırı ve mesai detayında iki yenileme tarihi, bakiyelerle birlikt
         await vite.close();
     }
 });
+
+test('onaylı geçmiş sadece açık yönetici izniyle görünür, özel izinler ve eski yıllar kaybolmaz', async () => {
+    const vite = await createSsrTestServer();
+    try {
+        const { LeaveDetail } = await vite.ssrLoadModule('/src/components/leave/EmployeeLeaveButton.jsx');
+        const approved_history = [
+            { source: 'request', id: 1, start_date: '2026-12-25', end_date: '2026-12-25',
+                start_time: '09:00', end_time: '10:45', approved_on: '2026-12-24',
+                type: 'EXCUSE_LEAVE', type_name: 'Mazeret İzni', state: 'used', hours: 1.75 },
+            { source: 'special', id: 1, start_date: '2011-02-18', end_date: '2011-02-20',
+                type: 'MARRIAGE', type_name: 'Evlilik İzni', state: 'used', days: 3 },
+        ];
+        const render = can_view_history => renderToStaticMarkup(React.createElement(LeaveDetail, {
+            data: { as_of: '2026-12-25', start_date: '2026-12-25', end_date: '2027-01-25',
+                employees: [{ can_view_history, approved_history, history: approved_history, annual: {}, excuse: {} }] },
+        })).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+        for (const denied of [false, undefined]) {
+            assert.doesNotMatch(render(denied), /Onaylı izin|2011|Evlilik|09:00/);
+        }
+        const text = render(true);
+        for (const part of ['Onaylı izin geçmişi', '2011', 'Evlilik İzni', '3 gün', '1,75 saat', '09:00', '10:45', '24.12.2026']) {
+            assert.ok(text.includes(part), part);
+        }
+    } finally {
+        await vite.close();
+    }
+});
