@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
+import { canOpenProjectBoard } from '../utils/projectBoardAccess';
 import { useAuth } from '../context/AuthContext';
 import {
     LayoutDashboard,
@@ -202,7 +203,7 @@ const MainLayout = () => {
 
     const filteredNavItems = navItems.filter(item => {
         if (!user) return false;
-        if (item.projectBoard && user.program_projects_enabled != null) return user.program_projects_enabled;
+        if (item.projectBoard) return canOpenProjectBoard(user, hasPermission);
         if (isFullAccessUser) return true;
 
         // Hide Admin only items from non-superusers
@@ -432,7 +433,7 @@ const MainLayout = () => {
                             </button>
                         )}
                         <h1 className="text-lg md:text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-slate-800 to-slate-600 tracking-tight truncate">
-                            {navItems.find(i => i.path === location.pathname)?.label || 'Mega Portal'}
+                            {filteredNavItems.find(i => i.path === location.pathname)?.label || 'Mega Portal'}
                         </h1>
                     </div>
 

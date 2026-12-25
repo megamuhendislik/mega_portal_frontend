@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthProvider';
 import { useAuth } from './context/AuthContext';
+import { canOpenProjectBoard } from './utils/projectBoardAccess';
 import { lazyRetry } from './utils/lazyRetry';
 import { loginPathFor } from './utils/safeNext';
 import Login from './pages/Login';
@@ -59,8 +60,8 @@ const ProtectedRoute = ({ children, requiredPermission, projectBoard = false }) 
 
   if (requiredPermission) {
     const permissions = Array.isArray(requiredPermission) ? requiredPermission : [requiredPermission];
-    const hasAccess = projectBoard && user.program_projects_enabled != null
-      ? user.program_projects_enabled : permissions.some(perm => hasPermission(perm));
+    const hasAccess = projectBoard
+      ? canOpenProjectBoard(user, hasPermission) : permissions.some(perm => hasPermission(perm));
 
     if (!hasAccess) {
       return (
