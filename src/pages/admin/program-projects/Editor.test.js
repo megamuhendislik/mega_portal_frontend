@@ -19,6 +19,11 @@ test('Admin panosunda proje formu şirket paylaşımını göstermez ve teknik o
                 ['PLANNED', 'ACTIVE', 'TESTING', 'PAUSED']);
         }
         assert.match(render({ id: 2, status: 'DONE' }), /value="DONE"/);
+        const employee = renderToStaticMarkup(createElement(Editor, {
+            kind: 'projects', data: {...data, admin:false, company:true},
+        }));
+        assert.deepEqual([...employee.matchAll(/ name="([^"]+)"/g)].map(m => m[1]), ['title','purpose']);
+        assert.doesNotMatch(employee, /Yalnızca sistem yöneticileri|Şirket panosunda yayımla/);
     } finally {
         await vite.close();
     }

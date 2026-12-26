@@ -4,8 +4,8 @@ import {
     MessageCircle, Plus, Search, SearchX, ThumbsUp, UsersRound, X,
 } from 'lucide-react';
 import { formatIstanbulDate } from '../../../utils/dateUtils';
-import { byId, initials, labels, matching, nameOf, noteId, progressFor, proposalKinds } from './board';
-import { Sketch, MarkerTray } from './BoardDrawings';
+import { byId, initials, labels, matching, nameOf, noteId, orderProjects, progressFor, proposalKinds } from './board';
+import { Sketch } from './BoardDrawings';
 import '@fontsource-variable/caveat';
 import './Whiteboard.css';
 
@@ -22,15 +22,15 @@ const lanes = {
 const statusIcons = { PLANNED: CircleDashed, ACTIVE: CodeXml, TESTING: FlaskConical, DONE: CheckCircle2, PAUSED: CirclePause };
 const resolved = new Set(['DONE', 'ACCEPTED', 'DECLINED']);
 
-function Signature({data, ids = [], label}) {
+function Signature({data, ids = [], teamName}) {
     const names = ids.map(id => nameOf(data, id));
-    return <span className="pp-signature" title={names.join(', ') || label}>
+    return <span className={teamName ? 'pp-project-team' : 'pp-signature'} title={names.join(', ') || teamName}>
         <span className="pp-faces" aria-hidden="true">
             {names.slice(0, 2).map((name, i) => <span key={ids[i]}>{initials(name)}</span>)}
             {names.length > 2 && <span>+{names.length - 2}</span>}
             {!names.length && <UsersRound size={15}/>}
         </span>
-        <span>{label || names.join(', ')}</span>
+        {teamName ? <span><small>Ekip</small><b>{teamName}</b></span> : <span>{names.join(', ')}</span>}
     </span>;
 }
 
@@ -46,16 +46,13 @@ function ProjectNote({item, data}) {
             </time>}
         </span>
         <strong>{item.title}</strong>
-        <span className="pp-note-body">{item.purpose}</span>
+        <Signature data={data} ids={team?.members} teamName={team?.name || 'Ekip atanmadı'}/>
         <span className="pp-note-extra">
             {total ? <>
                 <span>{done}/{total} görev</span>
                 <progress value={done} max={total} aria-label="Tamamlanan görevler"/>
                 <span>%{percent}</span>
             </> : 'Henüz görev yok'}
-        </span>
-        <span className="pp-note-foot">
-            <Signature data={data} ids={team?.members} label={team?.name || 'Ekip atanmadı'}/>
         </span>
     </>;
 }
@@ -97,7 +94,8 @@ function Lane({kind, data, items, edit, select, reset, headerRef, messageCounts}
         {empty ? <button type="button" className="pp-paper pp-invite" aria-label={action}
             aria-describedby={heading + '-hint'} onClick={create}>
             <Sketch project={kind === 'projects'}/>
-            <span id={heading + '-hint'}>{hint}</span>
+            <span id={heading + '-hint'}>{kind === 'projects' && !data.admin
+                ? 'Projenin adını ve amacını yaz. Ekibin otomatik oluşturulur.' : hint}</span>
             <span className="pp-add"><Plus size={18}/>{action}</span>
         </button> : items.length ? <div className="pp-notes">
             {items.map(item => <button type="button" key={item.id} className="pp-paper pp-note"
@@ -111,7 +109,7 @@ function Lane({kind, data, items, edit, select, reset, headerRef, messageCounts}
     </section>;
 }
 
-export default function Whiteboard({data, edit, select, filters = {}, setFilters}) {
+export default function Whiteboard({data, edit, select, filters = {}, setFilters, controls}) {
     const proposalHeading = useRef(null);
     const messageCounts = useMemo(() => {
         const counts = new Map();
@@ -120,22 +118,25 @@ export default function Whiteboard({data, edit, select, filters = {}, setFilters
         }
         return counts;
     }, [data.messages]);
-    const { search = '', openOnly = false } = filters;
+    const { search = '', openOnly = false, order, projects: projectStatus, proposals: proposalStatus } = filters;
     const hasCards = !!(data.projects.length || data.proposals.length);
-    const results = kind => matching(data, kind, search).filter(item => !openOnly || !resolved.has(item.status));
-    const projects = results('projects');
+    const results = kind => matching(data, kind, search, filters[kind]).filter(item => !openOnly || !resolved.has(item.status));
+    const projects = orderProjects(results('projects'), order, data.progress);
     const proposals = results('proposals');
     const common = {data, edit, select, reset: () => setFilters({})};
 
     return <>
-        {hasCards && <div className="pp-board-tools">
+        <header className="pp-board-tools">
+            {hasCards && <>
             <label className="pp-search">
                 <Search size={17}/>
                 <input type="search" placeholder="Panoda ara" aria-label="Panoda ara"
                     value={search} onChange={e => setFilters({...filters, search:e.target.value})}/>
             </label>
             <button type="button" className="pp-hide-done" aria-pressed={openOnly}
-                onClick={() => setFilters({...filters, openOnly:!openOnly})}>
+                onClick={() => setFilters({...filters, openOnly:!openOnly,
+                    projects: resolved.has(projectStatus) ? '' : projectStatus,
+                    proposals: resolved.has(proposalStatus) ? '' : proposalStatus})}>
                 <span aria-hidden="true"/>Sonuçlananları gizle
             </button>
             {projects.length > 0 && <button type="button" className="pp-board-jump"
@@ -146,15 +147,18 @@ export default function Whiteboard({data, edit, select, filters = {}, setFilters
                 }}>
                 Öneriler <ArrowDown size={14}/>
             </button>}
-            {(search.trim() || openOnly) && <div className="pp-board-results">
+            </>}
+            {controls}
+            {hasCards && (search.trim() || openOnly || projectStatus || proposalStatus || order) && <div className="pp-board-results">
                 <span role="status">{projects.length} proje, {proposals.length} öneri</span>
+                {projectStatus && <span>{labels[projectStatus]}</span>}
+                {proposalStatus && <span>{labels[proposalStatus]}</span>}
                 <button type="button" className="pp-clear" onClick={() => setFilters({})}><X size={14}/>Sıfırla</button>
             </div>}
-        </div>}
-        <div className="pp-whiteboard">
+        </header>
+        <div className="pp-whiteboard" data-list={!!filters.list}>
             <Lane {...common} kind="projects" items={projects}/>
             <Lane {...common} kind="proposals" items={proposals} headerRef={proposalHeading} messageCounts={messageCounts}/>
-            <MarkerTray/>
         </div>
     </>;
 }

@@ -125,7 +125,7 @@ function ProjectFields({ item, data, ids, onChange, program, onProgramChange, on
     const assigned = new Set(data.projects.filter(p => p.id !== item?.id).map(p => p.team));
     const available = data.teams.filter(team => !assigned.has(team.id));
 
-    return <>
+    const basic = <>
         <label>Proje adı
             <input name="title" required maxLength={200} defaultValue={item?.title}
                 onChange={e => onTitleChange(e.target.value)} placeholder="Örn. Atölye iş takibi"/>
@@ -134,6 +134,15 @@ function ProjectFields({ item, data, ids, onChange, program, onProgramChange, on
             <textarea name="purpose" rows={3} required defaultValue={item?.purpose}
                 placeholder="Hangi işi kolaylaştıracak? Kimler kullanacak?"/>
         </label>
+    </>;
+    if (!data.admin) return <>
+        {basic}
+        <p className="pp-edit-private"><LockKeyhole size={17}/>
+            Projen “Planlandı” durumunda açılır. İlk ekip üyesi sen olursun. Şirketle paylaşımı proje yöneticileri onaylar.
+        </p>
+    </>;
+    return <>
+        {basic}
         <ProjectStatus status={item?.status}/>
         <div className="pp-edit-plan">
             <label>Sorumlu ekip
@@ -226,7 +235,7 @@ export default function Editor({ kind, item, data, onSave, onClose }) {
                 return;
             }
         }
-        const payload = team ? {
+        const payload = !data.admin ? {title: fields.title, purpose: fields.purpose} : team ? {
             name: fields.name,
             members: ids,
             lead: Number(fields.lead) || null,

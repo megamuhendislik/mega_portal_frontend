@@ -7,7 +7,7 @@ import { createSsrTestServer } from '../../../test-utils/createSsrTestServer.js'
 const data = {
     admin: true, company: false, teams: [], people: [{id: 9, name: 'İpek Kaya'}],
     projects: [
-        { id: 1, title: 'Üretim takibi', status: 'ACTIVE' },
+        { id: 1, title: 'Üretim takibi', status: 'ACTIVE', purpose: 'Detayda görünen uzun amaç', team: 3 },
         { id: 2, title: 'Teklif defteri', status: 'DONE' },
     ],
     progress: { 1: { done: 2, total: 3 } },
@@ -24,6 +24,13 @@ test('Atölye panosu', async t => {
     t.after(() => vite.close());
     const { default: Whiteboard } = await vite.ssrLoadModule('/src/pages/admin/program-projects/Whiteboard.jsx');
     const render = (filters, entries = data) => renderToStaticMarkup(createElement(Whiteboard, {data: entries, filters}));
+
+    await t.test('Kartta ekip adı yer alır, açıklama detaya kalır ve kalemlik görünmez', () => {
+        const html = render({}, {...data, teams:[{id:3, name:'Saha kontrol ekibi', members:[9]}]});
+        assert.match(html, /Saha kontrol ekibi/);
+        assert.doesNotMatch(html, /Detayda görünen uzun amaç|pp-tray|pp-tabs/);
+        assert.match(render({search:'uzun amaç'}), /Üretim takibi/);
+    });
 
     await t.test('Proje ve öneri aynı kimlikle ayrı açılır, ekip ve ilerleme uydurulmaz', () => {
         const html = render();

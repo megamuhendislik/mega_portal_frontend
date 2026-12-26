@@ -50,9 +50,3 @@ export function Sketch({project}) {
         {project ? <Rocket/> : <Bulb/>}
     </svg>;
 }
-
-export function MarkerTray() {
-    return <div className="pp-tray" aria-hidden="true">
-        <span/><span/><span/>
-    </div>;
-}

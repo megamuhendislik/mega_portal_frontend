@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Button, Dropdown, Input, Modal, Tabs } from 'antd';
+import { useRef, useState } from 'react';
+import { Button, Dropdown, Input, Modal } from 'antd';
 import {
     BadgeCheck, BookOpen, Bug, CalendarDays, Check, ChevronDown, Circle, CircleCheck,
     CircleDashed, CircleDot, ClipboardList, ExternalLink, GitBranch, Inbox, KeyRound,
@@ -142,10 +142,9 @@ function Tasks({ item, data, run, edit, team }) {
     </>;
 }
 
-function Releases({ item, data, run }) {
+function Releases({ item, data, run, releases }) {
     const [draft, setDraft] = useState(null);
     const [approved, setApproved] = useState(false);
-    const releases = data.releases.filter(inProject(item.id)).filter(entry => data.admin || item.private || entry.technical_approval);
     const approvedVersions = new Set(releases.filter(r => r.technical_approval).map(r => r.version.toLowerCase()));
     const save = ({ version, notes }) => run('post', '/program-releases/', {
         project: item.id, version: version.trim(), notes: notes.trim(), technical_approval: approved,
@@ -370,25 +369,34 @@ function Team({ team, data, select, edit, item, apply }) {
 }
 
 export function ProjectDetail({ item, data, run, edit, select, apply }) {
-    const [section, setSection] = useState('');
+    const conversation = useRef(null);
     const team = byId(data.teams, item.team);
     const internal = data.admin || item.private;
     const { total, done, percent } = progressFor(item, data.progress);
     const proposals = data.proposals.filter(inProject(item.id));
+    const proposalIds = new Set(proposals.map(p => p.id));
     const updates = data.messages.filter(m => m.project === item.id && m.category === 'UPDATE');
+    const releases = data.releases.filter(entry => entry.project === item.id && (internal || entry.technical_approval));
     const applications = data.applications.filter(entry => (data.admin || data.me === entry.applicant)
-        && (entry.project === item.id || proposals.some(p => p.id === entry.proposal)));
+        && (entry.project === item.id || proposalIds.has(entry.proposal)));
+    function showConversation() {
+        const group = conversation.current;
+        if (!group) return;
+        group.open = true;
+        group.querySelector('summary').focus({ preventScroll: true });
+        group.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
+
     const sections = [
         internal && {
-            key: 'tasks', label: 'Görevler', icon: <ClipboardList size={16} />,
+            key: 'tasks', label: 'Görevler', icon: ClipboardList, count: total,
             children: <Tasks {...{ item, data, run, edit, team }} />,
         },
         {
-            key: 'updates', label: 'Gelişmeler', icon: <BadgeCheck size={16} />,
+            key: 'updates', label: 'Gelişmeler', icon: BadgeCheck, count: updates.length,
             children: <>
-                <h3>Proje güncellemeleri</h3>
                 {!updates.length && <EmptySection icon={BadgeCheck} title="Henüz güncelleme yok">
-                    {data.admin && <Button onClick={() => setSection('conversation')}>Görüşmelere git</Button>}
+                    {data.admin && <Button onClick={showConversation}>Görüşmelere git</Button>}
                 </EmptySection>}
                 {updates.map(entry => <article className="ppd-entry" key={entry.id}>
                     <div className="ppd-note">{entry.author} · {formatIstanbulDate(entry.created_at)}</div>
@@ -397,11 +405,11 @@ export function ProjectDetail({ item, data, run, edit, select, apply }) {
             </>,
         },
         {
-            key: 'releases', label: 'Sürümler', icon: <GitBranch size={16} />,
-            children: <Releases {...{ item, data, run }} />,
+            key: 'releases', label: 'Sürümler', icon: GitBranch, count: releases.length,
+            children: <Releases {...{ item, data, run, releases }} />,
         },
         {
-            key: 'proposals', label: 'Öneriler', icon: <Lightbulb size={16} />,
+            key: 'proposals', label: 'Öneriler', icon: Lightbulb, count: proposals.length,
             children: <>
                 <div className="ppd-spread">
                     <h3>Öneriler ve revizyonlar</h3>
@@ -416,29 +424,29 @@ export function ProjectDetail({ item, data, run, edit, select, apply }) {
             </>,
         },
         internal && {
-            key: 'conversation', label: 'Görüşmeler', icon: <MessagesSquare size={16} />,
+            key: 'conversation', label: 'Görüşmeler', icon: MessagesSquare,
+            count: data.messages.filter(m => m.project === item.id || proposalIds.has(m.proposal)).length,
             children: <Thread project={item.id} data={data} run={run} />,
         },
         applications.length > 0 && {
-            key: 'applications', label: 'Başvurular', icon: <UserPlus size={16} />,
+            key: 'applications', label: 'Başvurular', icon: UserPlus, count: applications.length,
             children: applications.map(entry => <ApplicationRow key={entry.id} item={entry} data={data} run={run} select={select} />),
         },
     ].filter(Boolean);
-    const activeKey = sections.some(s => s.key === section) ? section : sections[0].key;
     return <section className="ppd">
         <div className="ppd-overview">
             <div>
+                <h2>{item.title}</h2>
+                <p className="ppd-purpose">{item.purpose}</p>
                 <div className="ppd-actions ppd-summary">
                     <span className="ppd-pill" data-state={item.status}>{item.status === 'DONE' && <Check size={14} />}{labels[item.status]}</span>
                     {item.program_name && <span className="ppd-note">{item.program_name}</span>}
                     {item.due_date && <span className="ppd-note"><CalendarDays size={14} /> Hedef {formatIstanbulDate(item.due_date)}</span>}
                     {data.admin && <span className="ppd-note">Öncelik {item.priority}</span>}
-                    {data.admin && <span className="ppd-note">{item.published
+                    <span className="ppd-note">{item.published
                         ? data.company ? 'Şirket panosu' : 'Şirket panosu için seçildi'
-                        : data.company ? 'Ekibe özel' : 'Yalnızca yöneticiler'}</span>}
+                        : data.company ? 'Ekibe özel' : 'Yalnızca yöneticiler'}</span>
                 </div>
-                <h2>{item.title}</h2>
-                <p className="ppd-purpose">{item.purpose}</p>
             </div>
             <div className="ppd-drawing"><ProjectCover id={item.id} title={item.title}/></div>
             {total > 0 && <div className="ppd-metrics">
@@ -449,12 +457,17 @@ export function ProjectDetail({ item, data, run, edit, select, apply }) {
         </div>
         <div className="ppd-grid">
             <div className="ppd-workspace">
-                <select className="ppd-jump" aria-label="Proje bölümü" value={activeKey}
-                    onChange={e => setSection(e.target.value)}>
-                    {sections.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
-                </select>
-                <Tabs key={item.id} items={sections} activeKey={activeKey} onChange={setSection}
-                    tabBarGutter={18} more={{ trigger: 'click' }} locale={{ dropdownAriaLabel: 'Diğer proje bölümleri' }} />
+                {sections.map(({ key, label, icon: Icon, count, children }, index) =>
+                    <details className="ppd-group" key={key} ref={key === 'conversation' ? conversation : null} open={index === 0}>
+                        <summary>
+                            <Icon size={18} aria-hidden="true"/>
+                            {label}
+                            <span>{count}</span>
+                            <ChevronDown size={17} aria-hidden="true"/>
+                        </summary>
+                        <div className="ppd-group-body">{children}</div>
+                    </details>
+                )}
             </div>
             <Team {...{ team, data, item, select, edit, apply }} />
         </div>

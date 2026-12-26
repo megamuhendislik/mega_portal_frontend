@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, ConfigProvider, Modal, Select, message } from 'antd';
+import { Button, ConfigProvider, Drawer, Dropdown, Modal, Select, message } from 'antd';
 import {
-    ArrowLeft, FolderKanban, Inbox, Lightbulb, LockKeyhole, Presentation, RefreshCw, Settings2, ShieldAlert, UsersRound,
+    ArrowLeft, ArrowUpDown, Check, ChevronDown, FolderPlus, Inbox, LayoutGrid, Lightbulb, List,
+    LockKeyhole, RefreshCw, Settings2, ShieldAlert, SlidersHorizontal, UsersRound,
 } from 'lucide-react';
 import api from '../../../services/api';
 import { useAuth } from '../../../context/AuthContext';
+import { canReadProjectBoard } from '../../../utils/projectBoardAccess';
 import Editor from './Editor';
-import Gallery, { TeamDetail } from './Gallery';
+import { Teams, TeamDetail } from './Teams';
 import { ApplicationEditor, Applications, ProjectDetail } from './ProjectDetail';
 import { ProposalDetail, ProposalEditor } from './Proposal';
 import Whiteboard from './Whiteboard';
-import { byId, nameOf, noteId } from './board';
+import { byId, labels, nameOf, noteId } from './board';
 import './projects.css';
 
 const theme = {
@@ -22,13 +24,56 @@ const theme = {
     components: { Modal: { borderRadiusLG: 18 } },
 };
 
-const tabs = {
-    board: { label: 'Pano', icon: Presentation },
-    projects: { label: 'Projeler', icon: FolderKanban, detail: ProjectDetail },
-    proposals: { label: 'Öneriler', icon: Lightbulb, detail: ProposalDetail },
-    teams: { label: 'Ekipler', icon: UsersRound, detail: TeamDetail },
-    applications: { label: 'Başvurular', icon: Inbox },
-};
+const details = { projects: ProjectDetail, proposals: ProposalDetail, teams: TeamDetail };
+const panelTitles = { teams: 'Ekipler', applications: 'Başvurular' };
+
+function BoardMenu({data, edit, select, reload, refreshing, filters, setFilters}) {
+    const [open, setOpen] = useState(false);
+    const pending = data.applications.filter(a => a.status === 'PENDING').length;
+    const choices = (key, options) => Object.entries(options).map(([value, label]) => ({
+        key: key + '-' + value, label,
+        icon: (filters[key] || '') === value ? <Check size={15}/> : null,
+        onClick: () => setFilters({...filters, [key]:value, ...(key !== 'order' && {openOnly:false})}),
+    }));
+    const states = (key, list) => choices(key, {'':'Tüm durumlar', ...Object.fromEntries(list.map(s => [s, labels[s]]))});
+    const items = [
+        {key:'projects', label:'Yeni proje', icon:<FolderPlus size={17}/>, onClick:() => edit('projects')},
+        {key:'proposals', label:'Yeni öneri', icon:<Lightbulb size={17}/>, onClick:() => edit('proposals')},
+        {type:'divider'},
+        {key:'teams', label:'Ekipler (' + data.teams.length + ')', icon:<UsersRound size={17}/>, onClick:() => select('teams')},
+        {key:'applications', label:pending ? 'Başvurular (' + pending + ' bekliyor)' : 'Başvurular',
+            icon:<Inbox size={17}/>, onClick:() => select('applications')},
+    ];
+    if (data.projects.length || data.proposals.length) {
+        items.push({type:'divider'});
+        if (data.projects.length) items.push(
+            {key:'sort', label:'Projeleri sırala', icon:<ArrowUpDown size={17}/>, children:choices('order', {
+                '':data.admin ? 'Öncelik sırası' : 'Varsayılan sıra', name:'Proje adı', due:'En yakın hedef tarihi', progress:'En yüksek ilerleme',
+            })},
+            {key:'status', label:'Proje durumu', icon:<SlidersHorizontal size={17}/>,
+                children:states('projects', ['PLANNED','ACTIVE','TESTING','PAUSED','DONE'])},
+        );
+        if (data.proposals.length) items.push({key:'ideas', label:'Öneri durumu', icon:<SlidersHorizontal size={17}/>,
+            children:states('proposals', ['NEW','REVIEW','ACCEPTED','DECLINED'])});
+        items.push({key:'view', label:filters.list ? 'Kart görünümü' : 'Liste görünümü',
+            icon:filters.list ? <LayoutGrid size={17}/> : <List size={17}/>, onClick:() => setFilters({...filters, list:!filters.list})});
+    }
+    if (data.admin && data.me) items.push({type:'divider'},
+        {key:'panel', label:'Proje yöneticileri', icon:<Settings2 size={17}/>, onClick:() => edit('panel')});
+    return <div className="pp-board-menu">
+        {!data.company && <span className="pp-access"><LockKeyhole size={14}/>Yalnızca sistem yöneticileri</span>}
+        <button className="pp-icon" aria-label="Panoyu yenile" title="Panoyu yenile" disabled={refreshing}
+            onClick={reload}><RefreshCw size={16}/></button>
+        <Dropdown trigger={['click']} open={open} onOpenChange={setOpen} destroyOnHidden
+            menu={{items, onClick:() => setOpen(false)}} autoFocus placement="bottomRight">
+            <button className="pp-alt" aria-haspopup="menu" aria-expanded={open}>
+                Pano menüsü
+                {pending > 0 && <span aria-label={pending + ' bekleyen başvuru'}>{pending}</span>}
+                <ChevronDown size={16}/>
+            </button>
+        </Dropdown>
+    </div>;
+}
 
 function Panel({data, run, onClose}) {
     const [second, setSecond] = useState(data.panel.find(id => id !== data.me));
@@ -62,7 +107,7 @@ function Panel({data, run, onClose}) {
             <Select id="pp-second" loading={!candidates} value={choices.some(p => p.id === second) ? second : undefined} showSearch={{optionFilterProp:'label'}} placeholder="Ad veya departman ara"
                 onChange={id => { setError(''); setSecond(id); }}
                 options={choices.map(p => ({label:p.name + ' · ' + p.department, value:p.id}))}/>
-            <p className="pp-caution"><ShieldAlert size={18}/>Kaydettiğinde diğer yöneticiler bu alana erişemeyecek.</p>
+            <p className="pp-caution"><ShieldAlert size={18}/>Kaydettiğinde yalnızca ikiniz projeleri yönetebilir ve önerileri onaylayabilirsiniz.</p>
             {candidates && !choices.length && <p>İkinci bir aktif sistem yöneticisi bulunamadı.</p>}
             {error && <p role="alert">{error}</p>}
         </div>
@@ -78,15 +123,15 @@ function explainError(e) {
 }
 
 export default function ProgramProjects() {
-    const { disableProjectBoard } = useAuth();
+    const { user, disableProjectBoard } = useAuth();
     const [data, setData] = useState(null);
     const [error, setError] = useState('');
     const [params, setParams] = useSearchParams();
     const section = params.get('bolum');
     const id = Number(params.get('id')) || null;
     // Eski ?id=… bağlantıları proje detayını açmaya devam eder.
-    const kind = Object.hasOwn(tabs, section) ? section : id ? 'projects' : 'board';
-    const fromBoard = !!id && params.get('kaynak') === 'pano';
+    const kind = id ? Object.hasOwn(details, section) ? section : 'projects' : 'board';
+    const drawer = !id && Object.hasOwn(panelTitles, section) ? section : null;
     const [filters, setFilters] = useState({});
     const [refreshing, setRefreshing] = useState(false);
     const [editor, setEditor] = useState(null);
@@ -102,7 +147,11 @@ export default function ProgramProjects() {
         try {
             const response = await api.get('/program-projects/', {signal: controller.signal});
             if (controller.signal.aborted) return;
-            if (response.data?.admin !== true) return disableProjectBoard();
+            if (!canReadProjectBoard(user, response.data)) return disableProjectBoard();
+            if (!response.data.admin) {
+                setEditor(current => current?.kind === 'teams' || current?.kind === 'panel'
+                    || current?.item?.id ? null : current);
+            }
             setData(response.data);
             setError('');
         } catch (e) {
@@ -112,7 +161,7 @@ export default function ProgramProjects() {
         } finally {
             if (!controller.signal.aborted) setRefreshing(false);
         }
-    }, [disableProjectBoard]);
+    }, [user, disableProjectBoard]);
     useEffect(() => {
         const initial = window.setTimeout(reload, 0);
         const refresh = () => { if (document.visibilityState === 'visible') reload(); };
@@ -138,15 +187,9 @@ export default function ProgramProjects() {
         heading.current?.focus({preventScroll: true});
     }, [kind, id]);
 
-    function select(tab, itemId = null) {
-        if (tab === kind && itemId === id) return;
-        if (kind === 'board' && itemId) lastNote.current = noteId(tab, itemId);
-        if (tab !== 'board' && !itemId) lastNote.current = null;
-        setParams({
-            ...(tab !== 'board' && {bolum: tab}),
-            ...(itemId && {id: itemId}),
-            ...(itemId && (kind === 'board' || fromBoard) && {kaynak: 'pano'}),
-        });
+    function select(type, itemId = null) {
+        if (kind === 'board' && itemId) lastNote.current = noteId(type, itemId);
+        setParams(type === 'board' ? {} : {bolum: type, ...(itemId && {id: itemId})}, {replace: !!drawer});
     }
     const edit = (type, item = null) => setEditor({kind:type, item});
     const apply = item => edit('applications', item);
@@ -175,50 +218,28 @@ export default function ProgramProjects() {
         close();
     }
 
-    const Detail = tabs[kind].detail;
+    const Detail = details[kind];
     const item = data && Detail && byId(data[kind], id);
     const props = {data, run, select, edit, apply};
-    const activeTab = item && fromBoard ? 'board' : kind;
-    const filterProps = {
-        filters: filters[kind] || {},
-        setFilters: value => setFilters(prev => ({...prev, [kind]: value})),
-    };
     return <ConfigProvider theme={theme}>
     <div className="pp" ref={heading} tabIndex={-1}>
         {context}
         {error && <div className="pp-fail" role="alert">{error}<Button onClick={reload} loading={refreshing}>Tekrar dene</Button></div>}
         {!data && !error && <div className="pp-empty" role="status">Atölye yükleniyor…</div>}
         {data && <>
-            <header className="pp-heading">
-                <nav aria-label="Atölye bölümleri" className="pp-tabs">
-                    {Object.entries(tabs).map(([key, {icon: Icon, label}]) => {
-                        const count = key === 'applications'
-                            ? data.applications.filter(a => a.status === 'PENDING').length : data[key]?.length;
-                        return <button key={key} aria-current={key === activeTab ? 'page' : undefined}
-                            onClick={() => select(key)}>
-                            <Icon size={18}/>{label}
-                            {count > 0 && <span aria-label={key === 'applications' ? count + ' bekleyen başvuru' : undefined}>
-                                {count}
-                            </span>}
-                        </button>;
-                    })}
-                </nav>
-                <div className="pp-headtools">
-                    {!data.company && <span className="pp-access"><LockKeyhole size={14}/>Yalnızca sistem yöneticileri</span>}
-                    {data.admin && !!data.me && <button className="pp-icon" aria-label="Proje yöneticileri"
-                        title="Proje yöneticilerini seç" onClick={() => edit('panel')}><Settings2 size={18}/></button>}
-                    <button className="pp-icon" aria-label="Panoyu yenile" title="Panoyu yenile"
-                        disabled={refreshing} onClick={reload}><RefreshCw size={16}/></button>
-                </div>
-            </header>
-            {item && Detail ? <div className="pp-pane">
-                <button className="pp-return" onClick={() => select(activeTab)}>
-                    <ArrowLeft size={16}/>{fromBoard ? 'Panoya dön' : tabs[kind].label}
+            {item ? <div className="pp-pane">
+                <button className="pp-return" onClick={() => select('board')}>
+                    <ArrowLeft size={16}/>Panoya dön
                 </button>
                 <Detail key={kind + item.id} {...props} item={item}/>
-            </div> : kind === 'applications' ? <div className="pp-pane"><Applications {...props}/></div>
-                : kind === 'board' ? <Whiteboard {...props} {...filterProps}/>
-                    : <Gallery {...props} kind={kind} {...filterProps}/> }
+            </div> : <Whiteboard {...props} filters={filters} setFilters={setFilters}
+                controls={<BoardMenu {...props} {...{filters, setFilters, refreshing, reload}}/>}/>}
+            {drawer && <Drawer open title={panelTitles[drawer]} size="min(100vw, 575px)"
+                keyboard={!editor} onClose={() => select('board')}>
+                <div className="pp">
+                    {drawer === 'teams' ? <Teams {...props}/> : <Applications {...props}/>}
+                </div>
+            </Drawer>}
             {editor?.kind === 'panel' && <Panel data={data} run={run} onClose={close}/>}
             {editor?.kind === 'proposals' && <ProposalEditor {...props} item={editor.item}
                 onClose={record => {close(); if (record) select('proposals', record.id);}}/>}
