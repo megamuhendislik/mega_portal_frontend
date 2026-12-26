@@ -150,9 +150,11 @@ export default function ProgramProjects() {
     useEffect(() => {
         const initial = window.setTimeout(reload, 0);
         const refresh = () => { if (document.visibilityState === 'visible') reload(); };
+        const interval = window.setInterval(refresh, 60000);
         document.addEventListener('visibilitychange', refresh);
         return () => {
             window.clearTimeout(initial);
+            window.clearInterval(interval);
             currentLoad.current?.abort();
             document.removeEventListener('visibilitychange', refresh);
         };

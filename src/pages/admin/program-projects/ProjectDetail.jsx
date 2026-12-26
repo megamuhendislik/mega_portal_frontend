@@ -3,12 +3,12 @@ import { Button, Dropdown, Input, Modal } from 'antd';
 import {
     BadgeCheck, BookOpen, Bug, Building2, CalendarDays, Check, ChevronDown, Circle, CircleCheck,
     ChevronRight, CircleDashed, CircleDot, ClipboardList, ExternalLink, GitBranch, Inbox, KeyRound, LayoutPanelTop, ListChecks,
-    FileInput, FileOutput, LifeBuoy, Lightbulb, LockKeyhole, MessageSquareText, MessagesSquare, Pencil, Plus, Search, UserPlus, Users,
+    FileInput, FileOutput, LifeBuoy, Lightbulb, LockKeyhole, MessageSquareText, MessagesSquare, Pencil, Plus, RotateCcw, Search, UserPlus, Users,
 } from 'lucide-react';
 import { formatIstanbulDate } from '../../../utils/dateUtils';
 import { Thread } from './Proposal';
 import ProjectCover from './ProjectCover';
-import { byId, departmentNames, initials, isThreadMessage, labels, memberRoles, progressFor, projectScreens, roleNames } from './board';
+import { byId, departmentNames, initials, isThreadMessage, labels, memberRoles, progressFor, projectScreens, projectVersion, roleNames } from './board';
 import RolePicker from './RolePicker';
 import ProjectRemarks from './ProjectRemarks';
 import { ProjectGallery } from './ProjectScreen';
@@ -145,7 +145,38 @@ function Tasks({ item, data, run, edit, team }) {
     </>;
 }
 
-function Releases({ item, data, run, releases }) {
+function automaticVersionText({ linked, automatic }, showNumber = true) {
+    if (!automatic) return linked ? 'Program Yönetimi’ne henüz sürüm bildirilmedi.' : 'Henüz onaylanmış bir sürüm yok.';
+    const source = linked ? 'Program Yönetimi' : 'Son teknik onay';
+    return showNumber ? `${source} · ${automatic}` : source;
+}
+
+function VersionEditor({ item, version, run, reset, onClose }) {
+    const save = fields => {
+        const value = reset ? '' : fields.version_override.trim();
+        if (!reset && (value.length > 20 || !/^[0-9]+(?:\.[0-9]+)+$/.test(value))) {
+            throw new Error('Sürümü 1.4 veya 1.4.2 gibi, noktayla ayrılmış sayılarla gir.');
+        }
+        return run('post', '/program-projects/' + item.id + '/version/', { version_override: value },
+            reset ? 'Atölye sürümü yeniden otomatik güncellenecek.' : 'Atölye sürümü kaydedildi.');
+    };
+    return <Editor title={reset ? 'Otomatik sürüme dön' : 'Atölye sürümünü düzenle'} onClose={onClose}
+        onSave={save} submitLabel={reset ? 'Otomatiğe dön' : 'Kaydet'}>
+        <div className="ppd-note">{automaticVersionText(version)}</div>
+        {reset
+            ? <p>Elle girdiğin {item.version_override} kaldırılacak. Atölye, {version.linked
+                ? 'bağlı programın güncel sürümünü' : 'teknik onaylı sürümleri'} takip edecek.</p>
+            : <>
+                <label>Atölye’de gösterilecek sürüm
+                    <Input name="version_override" defaultValue={version.value || ''}
+                        placeholder="Örn. 1.4" required maxLength={20} autoComplete="off" />
+                </label>
+                <p className="ppd-note">Bu değer yalnızca Atölye’de görünür ve otomatiğe dönene kadar sabit kalır. Teknik onayı ve sürüm geçmişini değiştirmez.</p>
+            </>}
+    </Editor>;
+}
+
+function Releases({ item, data, run, releases, version, editVersion }) {
     const [draft, setDraft] = useState(null);
     const [approved, setApproved] = useState(false);
     const approvedVersions = new Set(releases.filter(r => r.technical_approval).map(r => r.version.toLowerCase()));
@@ -153,11 +184,21 @@ function Releases({ item, data, run, releases }) {
         project: item.id, version: version.trim(), notes: notes.trim(), technical_approval: approved,
     }, approved ? 'Teknik onay kaydedildi. Proje kullanıma hazır!' : 'Test sürümü ekip geçmişine eklendi.');
     return <>
+        {(version.label || editVersion) && <div className="ppd-version-setting ppd-spread">
+            <div>
+                <h3>Atölye sürümü {version.value || '—'}</h3>
+                <div className="ppd-note">{item.version_override ? 'Elle ayarlandı' : 'Otomatik'} · {automaticVersionText(version, !!item.version_override)}</div>
+            </div>
+            {editVersion && <div className="ppd-actions">
+                {item.version_override && <Button type="link" icon={<RotateCcw size={15}/>} onClick={() => editVersion('reset')}>Otomatiğe dön</Button>}
+                <Button icon={<Pencil size={15}/>} onClick={() => editVersion('manual')}>{item.version_override ? 'Düzenle' : 'Elle ayarla'}</Button>
+            </div>}
+        </div>}
         <div className="ppd-spread">
             <h3>Sürüm geçmişi</h3>
             {data.admin && <Button type="primary" icon={<Plus size={15} />} onClick={() => { setApproved(false); setDraft({}); }}>Sürüm ekle</Button>}
         </div>
-        {!releases.length && <EmptySection icon={GitBranch} title="Henüz sürüm yok">
+        {!releases.length && <EmptySection icon={GitBranch} title="Henüz sürüm notu yok">
             {data.admin && <p>İlk test sürümünü buraya ekleyebilir, kontrollerden sonra teknik onay verebilirsin.</p>}
         </EmptySection>}
         {releases.map(release => <article className="ppd-entry" key={release.id}>
@@ -379,6 +420,7 @@ function Team({ team, data, select, edit, item, apply }) {
 export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
     const conversation = useRef(null);
     const comment = useRef(null);
+    const [versionMode, setVersionMode] = useState(null);
     const canRead = data.admin === true || item.can_read_remarks === true;
     const inputs = canRead && item.inputs;
     const screens = projectScreens(data, item.id);
@@ -390,7 +432,8 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
     const proposalIds = new Set(proposals.map(p => p.id));
     const updates = data.messages.filter(m => m.project === item.id && m.category === 'UPDATE');
     const releases = data.releases.filter(entry => entry.project === item.id && (internal || entry.technical_approval));
-    const currentRelease = item.status === 'DONE' && releases.find(entry => entry.technical_approval);
+    const version = projectVersion(item, releases);
+    const editVersion = data.admin && Object.hasOwn(item, 'version_override') ? setVersionMode : null;
     const applications = data.applications.filter(entry => (data.admin || data.me === entry.applicant)
         && (entry.project === item.id || proposalIds.has(entry.proposal)));
     function showConversation() {
@@ -420,7 +463,7 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
         },
         {
             key: 'releases', label: 'Sürümler', icon: GitBranch, count: releases.length,
-            children: <Releases {...{ item, data, run, releases }} />,
+            children: <Releases {...{ item, data, run, releases, version, editVersion }} />,
         },
         {
             key: 'proposals', label: 'Öneriler', icon: Lightbulb, count: proposals.length,
@@ -447,7 +490,7 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
             children: applications.map(entry => <ApplicationRow key={entry.id} item={entry} data={data} run={run} select={select} />),
         },
     ].filter(Boolean);
-    if (item.status === 'DONE' && !total && releases.length) {
+    if (item.status === 'DONE' && !total && (releases.length || version.label)) {
         const releaseIndex = sections.findIndex(section => section.key === 'releases');
         sections.unshift(...sections.splice(releaseIndex, 1));
     }
@@ -471,7 +514,12 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
                     <div className="ppd-description">
                         <div className="ppd-actions">
                             <span className="ppd-pill" data-state={item.status}>{item.status === 'DONE' && <Check size={14} />}{labels[item.status]}</span>
-                            {currentRelease && <span className="ppd-version"><GitBranch size={14}/>Sürüm {currentRelease.version}</span>}
+                            {editVersion
+                                ? <button className="ppd-version" type="button" onClick={() => editVersion('manual')}
+                                    title="Atölye sürümünü düzenle" aria-haspopup="dialog">
+                                    <GitBranch size={14} aria-hidden="true"/>{version.label || 'Sürüm ayarla'}<Pencil size={13} aria-hidden="true"/>
+                                </button>
+                                : version.label && <span className="ppd-version"><GitBranch size={14} aria-hidden="true"/>{version.label}</span>}
                         </div>
                         <h2>{item.title}</h2>
                         {!!departments.length && <p className="ppd-departments">
@@ -505,6 +553,8 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
                 </div>
             </div>
             <Team {...{ team, data, item, select, edit, apply }} />
+            {editVersion && versionMode && <VersionEditor {...{ item, version, run }} reset={versionMode === 'reset'}
+                onClose={() => setVersionMode(null)}/>}
             <div className="ppd-workspace">
                 <ProjectRemarks key={item.id} {...{ item, data, run, canRead, comment }} />
                 <h3 className="pp-section-heading ppd-activity-title"><ListChecks size={20} aria-hidden="true"/>Proje takibi</h3>

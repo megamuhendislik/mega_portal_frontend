@@ -16,7 +16,8 @@ const DocsTab = ({ program }) => {
                 password: '********',
                 hwid: 'abc123...def456',
                 device_name: 'BILGISAYAR-ADI',
-                version: program?.current_version || '1.0.0'
+                version: 'APP_VERSION',
+                device: { hostname: 'BILGISAYAR-ADI', app_version: 'APP_VERSION' }
             },
             successResponse: {
                 status: 'success',
@@ -40,12 +41,12 @@ const DocsTab = ({ program }) => {
             title: 'Oturum Doğrulama (Verify)',
             desc: 'Mevcut token ve programın hâlâ geçerli olduğunu kontrol eder.',
             headers: { Authorization: 'Bearer eyJ0eXAi...' },
-            params: { program_key: 'YOUR_KEY', version: '1.0.0' },
+            params: { program_key: 'YOUR_KEY', version: 'APP_VERSION' },
             successResponse: {
                 valid: true,
                 user: 'kullanici_adi',
                 program_active: true,
-                current_version: program?.current_version || '1.0.0',
+                current_version: program?.current_version || '',
                 min_version: program?.min_version || '1.0.0'
             }
         }
@@ -59,6 +60,7 @@ const DocsTab = ({ program }) => {
                 <div>
                     <p className="text-sm font-semibold text-amber-800">Güvenlik Uyarısı</p>
                     <ul className="text-xs text-amber-700 mt-1 space-y-1 list-disc pl-4">
+                        <li><code>APP_VERSION</code> yerine dağıtılan paketin gerçek sürümünü hem <code>version</code> hem <code>device.app_version</code> alanında gönderin.</li>
                         <li><strong>Program Anahtarı (Secret Key)</strong> gizli tutulmalıdır. Kaynak kodda açık bırakmayın.</li>
                         <li>Token'lar <strong>5 saat</strong> geçerlidir. Süresi dolan token'lar reddedilir.</li>
                         <li>HWID kilidi açıksa, aynı kullanıcı en fazla <strong>{program?.max_devices_per_user || 2} cihaz</strong> kaydedebilir.</li>

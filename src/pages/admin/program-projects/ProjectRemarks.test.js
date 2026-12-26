@@ -23,6 +23,27 @@ test('Proje özeti, yorum ve özel görüşme farklı yetkilere göre gösterili
     const render = (project, options) => renderToStaticMarkup(createElement(ProjectDetail, {
         item: { ...item, ...project }, data: { ...data, ...options },
     }));
+    await t.test('Sürüm ayarını yalnız yönetici değiştirir, teknik onaylar geçmişte kalır', () => {
+        const linked = {status:'DONE', program_name:'Analiz', program_version:'1.10', version_override:''};
+        const history = [{...sample, id:1, version:'1.0.0', technical_approval:true, notes:'İlk sürüm'}];
+        const options = {admin:true, people:[], releases:history};
+        const automatic = render(linked, options);
+        assert.match(automatic, /Sürüm 1\.10/);
+        assert.match(automatic, /Elle ayarla/);
+        assert.doesNotMatch(automatic, /Otomatiğe dön/);
+        const manual = render({...linked, version_override:'1.4'}, options);
+        assert.match(manual, /Sürüm 1\.4/);
+        assert.match(manual, /Otomatiğe dön/);
+        assert.match(manual, /Program Yönetimi · 1\.10/);
+        assert.match(manual, /Sürüm geçmişi.*1\.0\.0.*Teknik onaylı.*İlk sürüm/s);
+        const pending = render({...linked, program_version:null}, options);
+        assert.match(pending, /Sürüm bekleniyor/);
+        assert.doesNotMatch(pending, /Sürüm 1\.0\.0/);
+        const viewer = render({...linked, version_override:'1.4'});
+        assert.match(viewer, /Sürüm 1\.4/);
+        assert.doesNotMatch(viewer, /Elle ayarla<|Otomatiğe dön|Atölye sürümünü düzenle/);
+        assert.doesNotMatch(render({}, options), /Elle ayarla|Atölye sürümünü düzenle/);
+    });
     const reader = render({ can_read_remarks: false });
     assert.match(reader, /Proje özeti/);
     assert.match(reader, /class="ppd-paper ppd-overview" data-status="ACTIVE"/);

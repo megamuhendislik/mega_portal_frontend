@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import api from '../../../services/api';
+import { formatIstanbulDate, formatIstanbulTime } from '../../../utils/dateUtils';
 import { Cpu, RefreshCw, ChevronDown, ChevronRight, Activity, Monitor } from 'lucide-react';
 
 const eventBadge = {
@@ -7,72 +8,84 @@ const eventBadge = {
     HEARTBEAT: 'bg-green-100 text-green-700',
 };
 
-const fmtDate = (v) => (v ? new Date(v).toLocaleString('tr-TR') : '-');
+const fmtDate = (v) => (v ? `${formatIstanbulDate(v)} ${formatIstanbulTime(v)}` : '-');
 
-const TelemetryTab = ({ programId }) => {
-    const [rows, setRows] = useState([]);
-    const [count, setCount] = useState(0);
-    const [loading, setLoading] = useState(true);
-    const [expandedState, setExpandedState] = useState({ programId: null, rowId: null });
-    const expanded = expandedState.programId === programId ? expandedState.rowId : null;
+const TelemetryTab = ({ programId }) => <TelemetryHistory key={programId} programId={programId} />;
 
-    const fetchTelemetry = useCallback(async () => {
-        if (!programId) return;
-        try {
-            const res = await api.get(`/external-programs/${programId}/telemetry/`);
-            setRows(res.data.results || []);
-            setCount(res.data.count || 0);
-        } catch (err) {
-            console.error('Telemetry fetch error:', err);
-            setRows([]);
-        }
-        setLoading(false);
-    }, [programId]);
+function TelemetryHistory({ programId }) {
+    const [query, setQuery] = useState({ version: '' });
+    const [response, setResponse] = useState(null);
+    const [versions, setVersions] = useState([]);
+    const [expanded, setExpanded] = useState(null);
+    const { version } = query;
+    const { results: rows = [], count = rows.length } = response || {};
+    const selected = versions.find(entry => entry.version === version);
+    const loading = response === null;
+    const failed = response === false;
+
+    function load(nextVersion) {
+        setExpanded(null);
+        setResponse(null);
+        setQuery({ version: nextVersion });
+    }
 
     useEffect(() => {
-        if (!programId) return;
-        api.get(`/external-programs/${programId}/telemetry/`)
-            .then((res) => {
-                setRows(res.data.results || []);
-                setCount(res.data.count || 0);
+        const controller = new AbortController();
+        const { signal } = controller;
+        const params = query.version ? { version: query.version } : {};
+        api.get(`/external-programs/${programId}/telemetry/`, { params, signal })
+            .then(({ data }) => {
+                if (signal.aborted) return;
+                // Eski API sürüm filtresini yok sayar. Tüm kayıtları tek sürümmüş gibi göstermeyelim.
+                setVersions(data.versions || []);
+                if (query.version && !data.versions) {
+                    setQuery({ version: '' });
+                    return;
+                }
+                setResponse(data);
             })
-            .catch((err) => {
-                console.error('Telemetry fetch error:', err);
-                setRows([]);
-            })
-            .finally(() => setLoading(false));
-    }, [programId]);
-
-    if (loading) {
-        return <div className="text-center py-8 text-slate-400">Yükleniyor...</div>;
-    }
-
-    if (rows.length === 0) {
-        return (
-            <div className="text-center py-8 text-slate-400">
-                <Cpu size={32} className="mx-auto mb-2 opacity-50" />
-                <p>Henüz telemetri kaydı yok</p>
-                <p className="text-xs mt-1">İstemciler giriş yapıp periyodik ping attıkça burada görünür.</p>
-            </div>
-        );
-    }
+            .catch(() => { if (!signal.aborted) setResponse(false); });
+        return () => controller.abort();
+    }, [programId, query]);
 
     return (
-        <div className="space-y-3">
-            <div className="flex items-center justify-between">
-                <p className="text-sm text-slate-600 flex items-center gap-2">
-                    <Activity size={16} className="text-slate-400" />
-                    Son {rows.length} kayıt gösteriliyor{count > rows.length ? ` (toplam ${count})` : ''}
-                </p>
-                <button
-                    onClick={() => { setLoading(true); fetchTelemetry(); }}
-                    className="flex items-center gap-1 px-3 py-1.5 text-sm bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
-                >
-                    <RefreshCw size={14} /> Yenile
+        <div className="space-y-3" aria-busy={loading}>
+            <div className="flex flex-wrap items-center gap-2">
+                {(versions.length > 0 || version) && <label className="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-700 min-w-0">
+                    Sürüm
+                    <select aria-label="Telemetri sürümü" value={version} onChange={e => load(e.target.value)}
+                        className="max-w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
+                        <option value="">Tüm sürümler</option>
+                        {versions.map(item => <option key={item.version} value={item.version}>
+                            {item.version} · {item.count} kayıt
+                        </option>)}
+                        {version && !selected && <option value={version}>{version}</option>}
+                    </select>
+                </label>}
+                {version && <button type="button" onClick={() => load('')} className="text-xs font-medium text-blue-700 hover:underline">
+                    Filtreyi temizle
+                </button>}
+                <button type="button" onClick={() => load(version)} disabled={loading}
+                    className="ml-auto flex items-center gap-1.5 px-3 py-2 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg disabled:opacity-50">
+                    <RefreshCw size={14} /> {failed ? 'Tekrar dene' : 'Yenile'}
                 </button>
             </div>
 
-            <div className="overflow-x-auto">
+            {loading ? <p role="status" className="text-center py-8 text-slate-500">Yükleniyor…</p>
+            : failed ? <p role="alert" className="text-sm text-rose-700">Telemetri kayıtları yüklenemedi.</p>
+            : !rows.length ? <div className="text-center py-8 text-slate-500">
+                <Cpu size={32} className="mx-auto mb-2 opacity-50" />
+                <p>{version ? 'Bu sürüme ait telemetri kaydı yok.' : 'Henüz telemetri kaydı yok'}</p>
+            </div> : <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600" role="status">
+                <Activity size={16} className="text-slate-400" />
+                <span>{count > rows.length ? `${count} kayıttan son ${rows.length} kayıt gösteriliyor` : `${count} kayıt`}</span>
+                {selected && <>
+                    <span>· {selected.users} kullanıcı · {selected.devices} cihaz</span>
+                    <span className="text-xs text-slate-500">Son bildirim · {fmtDate(selected.last_seen)}</span>
+                </>}
+            </div>}
+
+            {rows.length > 0 && <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                     <thead>
                         <tr className="bg-slate-50 text-xs text-slate-500 uppercase">
@@ -81,11 +94,11 @@ const TelemetryTab = ({ programId }) => {
                             <th className="px-3 py-2 text-left">Tür</th>
                             <th className="px-3 py-2 text-left">Kullanıcı</th>
                             <th className="px-3 py-2 text-left">Cihaz</th>
+                            <th className="px-3 py-2 text-left">Sürüm</th>
                             <th className="px-3 py-2 text-left">IP</th>
                             <th className="px-3 py-2 text-left">İşletim Sistemi</th>
                             <th className="px-3 py-2 text-left">CPU</th>
                             <th className="px-3 py-2 text-left">RAM</th>
-                            <th className="px-3 py-2 text-left">Sürüm</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -97,7 +110,7 @@ const TelemetryTab = ({ programId }) => {
                                 <React.Fragment key={row.id}>
                                     <tr
                                         className="hover:bg-slate-50 cursor-pointer"
-                                        onClick={() => setExpandedState({ programId, rowId: isOpen ? null : row.id })}
+                                        onClick={() => setExpanded(isOpen ? null : row.id)}
                                     >
                                         <td className="px-3 py-2 text-slate-400">
                                             {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
@@ -109,12 +122,15 @@ const TelemetryTab = ({ programId }) => {
                                             </span>
                                         </td>
                                         <td className="px-3 py-2 font-medium text-slate-700">{row.user_name || '-'}</td>
-                                        <td className="px-3 py-2 text-slate-600">{row.hostname || '-'}</td>
+                                        <td className="px-3 py-2 text-slate-600">
+                                            {row.hostname || '-'}
+                                            {row.access === null && <span className="block whitespace-nowrap text-xs text-amber-800">Erişim kaydı yok</span>}
+                                        </td>
+                                        <td className="px-3 py-2 text-xs font-mono text-slate-600">{row.app_version || '-'}</td>
                                         <td className="px-3 py-2 text-xs font-mono text-slate-600">{row.ip_address || '-'}</td>
                                         <td className="px-3 py-2 text-xs text-slate-600">{`${row.os_name || ''} ${row.os_version || ''}`.trim() || '-'}</td>
                                         <td className="px-3 py-2 text-xs text-slate-600">{row.cpu_model || '-'}</td>
                                         <td className="px-3 py-2 text-xs text-slate-600">{row.ram_mb ? `${(row.ram_mb / 1024).toFixed(1)} GB` : '-'}</td>
-                                        <td className="px-3 py-2 text-xs font-mono text-slate-600">{row.app_version || '-'}</td>
                                     </tr>
                                     {isOpen && (
                                         <tr className="bg-slate-50/60">
@@ -150,10 +166,10 @@ const TelemetryTab = ({ programId }) => {
                         })}
                     </tbody>
                 </table>
-            </div>
+            </div>}
         </div>
     );
-};
+}
 
 const Detail = ({ label, value, mono = false }) => (
     <div className="flex gap-2">

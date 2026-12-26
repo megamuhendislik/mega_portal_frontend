@@ -4,7 +4,7 @@ import {
     GitBranch, Images, Lightbulb, MessageCircle, Plus, Search, SearchX, ThumbsUp, UsersRound, X,
 } from 'lucide-react';
 import { formatIstanbulDate } from '../../../utils/dateUtils';
-import { byId, departmentNames, initials, labels, matching, memberRoles, nameOf, noteId, orderProjects, progressFor, projectScreens, proposalKinds } from './board';
+import { byId, departmentNames, initials, labels, matching, memberRoles, nameOf, noteId, orderProjects, progressFor, projectScreens, projectVersion, proposalKinds } from './board';
 import BoardFilters from './BoardFilters';
 import { ProjectScreen } from './ProjectScreen';
 import './Whiteboard.css';
@@ -53,12 +53,14 @@ function ProjectNote({item, data, list}) {
     const {total, done, percent} = progressFor(item, data.progress);
     const team = byId(data.teams, item.team);
     const screens = list ? [] : projectScreens(data, item.id);
-    const release = item.status === 'DONE' && data.releases?.find(r => r.project === item.id && r.technical_approval);
+    const version = projectVersion(item, data.releases);
     const Icon = statusIcons[item.status] || CircleDashed;
     return <>
         <span className="pp-note-head">
             <b><Icon size={15}/>{labels[item.status]}</b>
-            {release && <span><GitBranch size={14}/>Sürüm {release.version}</span>}
+            {version.label && <span title={item.version_override ? 'Atölye’de elle ayarlandı' : undefined}>
+                <GitBranch size={14} aria-hidden="true"/>{version.label}
+            </span>}
             {item.due_date && <time dateTime={item.due_date} title="Hedef tarih">
                 <CalendarDays size={13}/>{formatIstanbulDate(item.due_date)}
             </time>}
@@ -70,7 +72,7 @@ function ProjectNote({item, data, list}) {
             <span className="pp-screen-count"><Images size={14}/>{screens.length}</span>
         </span>}
         {item.purpose && <span className="pp-note-body">{item.purpose}</span>}
-        {(!!total || !release) && <span className="pp-note-extra">
+        {(!!total || item.status !== 'DONE' || !version.label) && <span className="pp-note-extra">
             {total ? <>
                 <span>{done}/{total} görev</span>
                 <progress value={done} max={total} aria-label="Tamamlanan görevler"/>

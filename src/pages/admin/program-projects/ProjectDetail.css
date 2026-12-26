@@ -177,6 +177,12 @@
 }
 .ppd-departments svg { margin-top: 2px; }
 .ppd-version { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: #274568; }
+.ppd button.ppd-version { border-radius: 7px; padding: 6px 8px; background: #ffffffa6; }
+.ppd button.ppd-version:hover { color: var(--ppd-accent); background: white; }
+.ppd-version-setting { padding-bottom: 15px; border-bottom: 1px solid var(--ppd-line); margin-bottom: 15px; }
+.ppd-version-setting .ppd-note { margin-top: 4px; }
+.ppd-version-setting .ppd-actions { gap: 5px; }
+.ppd-version-setting .ant-btn-link { padding-inline: 3px; }
 .ppd-summary, .ppd-flow, .ppd-metrics { grid-column: 1 / -1; }
 .ppd-summary { column-gap: 16px; border-top: 1px solid #24446126; padding-top: 13px; }
 .ppd-summary .ppd-note { color: #405873; }

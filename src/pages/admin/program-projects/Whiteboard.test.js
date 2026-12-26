@@ -25,6 +25,20 @@ test('Atölye panosu', async t => {
     const { default: Whiteboard } = await vite.ssrLoadModule('/src/pages/admin/program-projects/Whiteboard.jsx');
     const render = (filters, entries = data) => renderToStaticMarkup(createElement(Whiteboard, {data: entries, filters}));
 
+    await t.test('Kart ve liste aynı Atölye sürümünü gösterir, eski onay yeni program sürümünün önüne geçmez', () => {
+        const project = {...data.projects[1], program_name:'Teklif', program_version:'1.10', version_override:''};
+        const releases = [{project:2, technical_approval:true, version:'1.0.0'}];
+        for (const list of [false, true]) {
+            const card = changes => render({list}, {...data, projects:[{...project, ...changes}], releases});
+            assert.match(card(), /Sürüm 1\.10/);
+            assert.doesNotMatch(card(), /Sürüm 1\.0\.0/);
+            assert.match(card({version_override:'1.4'}), /Sürüm 1\.4/);
+            assert.match(card({program_version:null}), /Sürüm bekleniyor/);
+            assert.doesNotMatch(card({program_version:null}), /Sürüm 1\.0\.0/);
+            assert.match(card({program_name:'', program_version:null}), /Sürüm 1\.0\.0/);
+        }
+    });
+
     await t.test('Kart ve liste başlıklarında simgeler dekoratiftir ve sayaçlar filtreyi izler', () => {
         for (const list of [false, true]) {
             const html = render({list, openOnly: true});

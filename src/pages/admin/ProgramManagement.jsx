@@ -9,75 +9,88 @@ import CreateProgramModal from './program-management/CreateProgramModal';
 import DocsTab from './program-management/DocsTab';
 import UsersTab from './program-management/UsersTab';
 import TelemetryTab from './program-management/TelemetryTab';
+import DevicesTab from './program-management/DevicesTab';
+import { currentVersion } from './program-management/versionDistribution';
+import useSmartPolling from '../../hooks/useSmartPolling';
+import { formatIstanbulDate, formatIstanbulTime } from '../../utils/dateUtils';
 
 const ProgramManagement = () => {
     const [programs, setPrograms] = useState([]);
     const [selectedProgram, setSelectedProgram] = useState(null);
-    const [accessList, setAccessList] = useState([]);
-    const [accessLogs, setAccessLogs] = useState([]);
+    const [accessList, setAccessList] = useState(null);
+    const [accessLogs, setAccessLogs] = useState(null);
     const [dashboard, setDashboard] = useState(null);
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [activeTab, setActiveTab] = useState('devices');
     const [loading, setLoading] = useState(true);
     const [showKey, setShowKey] = useState({});
 
-    // Fetch Programs
-    const fetchPrograms = async () => {
-        setLoading(true);
-        try {
-            const res = await api.get('/external-programs/');
-            setPrograms(res.data);
-        } catch (err) {
-            console.error('Programs fetch error:', err);
-        }
-        setLoading(false);
-    };
-
-    // Fetch Dashboard Stats
-    const fetchDashboard = async () => {
-        try {
-            const res = await api.get('/external-programs/dashboard/');
-            setDashboard(res.data);
-        } catch (err) {
-            console.error('Dashboard fetch error:', err);
-        }
-    };
+    const [revision, setRevision] = useState(0);
+    const [loadError, setLoadError] = useState(false);
+    const [pending, setPending] = useState(false);
+    const programId = selectedProgram?.id;
+    const refresh = () => setRevision(n => n + 1);
+    useSmartPolling(refresh, 60000, activeTab === 'devices' && !showCreateModal && !pending);
 
     useEffect(() => {
-        api.get('/external-programs/')
-            .then(res => setPrograms(res.data))
-            .catch(err => console.error('Programs fetch error:', err))
-            .finally(() => setLoading(false));
-        api.get('/external-programs/dashboard/')
-            .then(res => setDashboard(res.data))
-            .catch(err => console.error('Dashboard fetch error:', err));
-    }, []);
+        const controller = new AbortController();
+        const { signal } = controller;
+        api.get('/external-programs/', { signal })
+            .then(({ data }) => {
+                if (signal.aborted) return;
+                setLoadError(false);
+                setPrograms(data);
+                setSelectedProgram(prev => {
+                    if (!prev) return null;
+                    const next = data.find(program => program.id === prev.id);
+                    return next ? { ...prev, ...next } : null;
+                });
+            })
+            .catch(() => { if (!signal.aborted) setLoadError(true); })
+            .finally(() => { if (!signal.aborted) setLoading(false); });
+        api.get('/external-programs/dashboard/', { signal })
+            .then(res => { if (!signal.aborted) setDashboard(res.data); })
+            .catch(() => { if (!signal.aborted) setDashboard(null); });
+        return () => controller.abort();
+    }, [revision]);
 
-    // Select Program & Load Details
-    const selectProgram = async (program) => {
-        setSelectedProgram(program);
-        setActiveTab('devices');
-        try {
-            const [accessRes, logsRes] = await Promise.all([
-                api.get(`/external-programs/${program.id}/access_list/`),
-                api.get(`/external-programs/${program.id}/access_logs/`)
-            ]);
-            setAccessList(accessRes.data);
-            setAccessLogs(logsRes.data);
-        } catch (err) {
-            console.error('Detail fetch error:', err);
+    useEffect(() => {
+        if (!programId) return;
+        // Program değişince eski isteğin cihazları ve yetki düğmeleri yeni programa taşınmasın.
+        const controller = new AbortController();
+        const { signal } = controller;
+        const load = (path, setData) => {
+            api.get(`/external-programs/${programId}/${path}/`, { signal })
+                .then(res => { if (!signal.aborted) setData(res.data); })
+                .catch(() => { if (!signal.aborted) setData(false); });
+        };
+        load('access_list', setAccessList);
+        load('access_logs', setAccessLogs);
+        return () => controller.abort();
+    }, [programId, revision]);
+
+    const selectProgram = program => {
+        if (programId !== program.id) {
+            setAccessList(null);
+            setAccessLogs(null);
+            setSelectedProgram(program);
+        } else {
+            refresh();
         }
+        setActiveTab('devices');
     };
 
-    // Toggle Device Status
-    const toggleDevice = async (accessId) => {
+    const toggleDevice = async accessId => {
+        if (pending) return;
+        setPending(true);
         try {
-            await api.post(`/external-programs/${selectedProgram.id}/toggle_device/`, {
-                access_id: accessId
-            });
-            selectProgram(selectedProgram); // Refresh
-        } catch (err) {
-            console.error('Toggle error:', err);
+            const { data } = await api.post(`/external-programs/${programId}/toggle_device/`, { access_id: accessId });
+            setAccessList(list => list && list.map(access => access.id === accessId ? { ...access, status: data.status } : access));
+            refresh();
+        } catch {
+            alert('Cihaz erişimi güncellenemedi. Lütfen tekrar deneyin.');
+        } finally {
+            setPending(false);
         }
     };
 
@@ -87,10 +100,8 @@ const ProgramManagement = () => {
         try {
             const res = await api.post(`/external-programs/${programId}/regenerate_key/`);
             alert(`Yeni Anahtar: ${res.data.new_key}`);
-            fetchPrograms();
-            if (selectedProgram?.id === programId) {
-                setSelectedProgram(prev => ({ ...prev, program_key: res.data.new_key }));
-            }
+            refresh();
+            setSelectedProgram(prev => prev?.id === programId ? { ...prev, program_key: res.data.new_key } : prev);
         } catch (err) {
             console.error('Regenerate error:', err);
         }
@@ -102,7 +113,7 @@ const ProgramManagement = () => {
         try {
             await api.delete(`/external-programs/${programId}/`);
             setSelectedProgram(null);
-            fetchPrograms();
+            refresh();
         } catch (err) {
             console.error('Delete error:', err);
         }
@@ -112,12 +123,10 @@ const ProgramManagement = () => {
     const updateProgram = async (programId, data) => {
         try {
             await api.patch(`/external-programs/${programId}/`, data);
-            fetchPrograms();
-            if (selectedProgram?.id === programId) {
-                setSelectedProgram(prev => ({ ...prev, ...data }));
-            }
+            refresh();
+            setSelectedProgram(prev => prev?.id === programId ? { ...prev, ...data } : prev);
         } catch (err) {
-            console.error('Update error:', err);
+            alert(err.response?.data?.min_version?.[0] || 'Program bilgileri güncellenemedi.');
         }
     };
 
@@ -139,10 +148,10 @@ const ProgramManagement = () => {
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h1 className="text-2xl font-bold text-slate-800">Program Yönetimi</h1>
-                    <p className="text-sm text-slate-500 mt-1">Harici yazılımları, versiyonlarını ve cihaz erişimlerini yönetin</p>
+                    <p className="text-sm text-slate-500 mt-1">Program sürümlerini ve cihaz erişimlerini takip edin.</p>
                 </div>
                 <button
                     onClick={() => setShowCreateModal(true)}
@@ -153,33 +162,35 @@ const ProgramManagement = () => {
                 </button>
             </div>
 
+            {loadError && <p role="alert" className="text-sm text-rose-700">Programlar güncellenemedi. <button className="underline" onClick={refresh}>Tekrar dene</button></p>}
+
             {/* Dashboard Stats */}
             {dashboard && (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                <div className="grid grid-cols-3 gap-2 md:gap-4">
+                    <div className="bg-white p-3 sm:p-4 rounded-xl shadow-sm border border-slate-200">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 bg-blue-50 rounded-lg"><Package size={20} className="text-blue-600" /></div>
+                            <div className="hidden sm:block p-2 bg-blue-50 rounded-lg"><Package size={20} className="text-blue-600" /></div>
                             <div>
                                 <p className="text-2xl font-bold text-slate-800">{dashboard.total_programs}</p>
                                 <p className="text-xs text-slate-500">Toplam Program</p>
                             </div>
                         </div>
                     </div>
-                    <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                    <div className="bg-white p-3 sm:p-4 rounded-xl shadow-sm border border-slate-200">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 bg-green-50 rounded-lg"><Check size={20} className="text-green-600" /></div>
+                            <div className="hidden sm:block p-2 bg-green-50 rounded-lg"><Check size={20} className="text-green-600" /></div>
                             <div>
                                 <p className="text-2xl font-bold text-slate-800">{dashboard.active_programs}</p>
                                 <p className="text-xs text-slate-500">Aktif Program</p>
                             </div>
                         </div>
                     </div>
-                    <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                    <div className="bg-white p-3 sm:p-4 rounded-xl shadow-sm border border-slate-200">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 bg-purple-50 rounded-lg"><Monitor size={20} className="text-purple-600" /></div>
+                            <div className="hidden sm:block p-2 bg-purple-50 rounded-lg"><Monitor size={20} className="text-purple-600" /></div>
                             <div>
                                 <p className="text-2xl font-bold text-slate-800">{dashboard.total_devices}</p>
-                                <p className="text-xs text-slate-500">Kayıtlı Cihaz</p>
+                                <p className="text-xs text-slate-500">Aktif Cihaz</p>
                             </div>
                         </div>
                     </div>
@@ -187,16 +198,19 @@ const ProgramManagement = () => {
             )}
 
             {/* Main Content */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="grid items-start grid-cols-1 lg:grid-cols-3 gap-4 xl:gap-6">
                 {/* Program List (Left Panel) */}
                 <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-                    <div className="p-4 border-b border-slate-100">
+                    <div className="p-4 border-b border-slate-100 flex items-center justify-between">
                         <h2 className="font-semibold text-slate-800">Programlar</h2>
+                        <button type="button" onClick={refresh} className="flex items-center gap-1.5 text-sm text-blue-700 hover:underline">
+                            <RefreshCw size={14} /> Yenile
+                        </button>
                     </div>
-                    <div className="divide-y divide-slate-100 max-h-[600px] overflow-y-auto">
+                    <div className="divide-y divide-slate-100 max-h-60 lg:max-h-[600px] overflow-y-auto">
                         {loading ? (
                             <div className="p-8 text-center text-slate-400">Yükleniyor...</div>
-                        ) : programs.length === 0 ? (
+                        ) : programs.length === 0 && !loadError ? (
                             <div className="p-8 text-center text-slate-400">
                                 <Package size={40} className="mx-auto mb-2 opacity-50" />
                                 <p>Henüz program eklenmemiş</p>
@@ -208,17 +222,17 @@ const ProgramManagement = () => {
                                 className={`w-full p-4 text-left hover:bg-slate-50 transition-colors flex items-center justify-between ${selectedProgram?.id === prog.id ? 'bg-blue-50 border-l-4 border-blue-500' : ''
                                     }`}
                             >
-                                <div>
+                                <div className="min-w-0 [overflow-wrap:anywhere]">
                                     <div className="flex items-center gap-2">
                                         <span className={`w-2 h-2 rounded-full ${prog.is_active ? 'bg-green-500' : 'bg-red-500'}`} />
                                         <span className="font-medium text-slate-800">{prog.name}</span>
                                     </div>
-                                    <div className="flex items-center gap-3 mt-1 text-xs text-slate-500">
-                                        <span>v{prog.current_version}</span>
+                                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-xs text-slate-500">
+                                        <span>{currentVersion(prog) ? 'v' + currentVersion(prog) : 'Telemetri bekleniyor'}</span>
                                         <span>•</span>
-                                        <span>{prog.active_users} kullanıcı</span>
+                                        <span>{prog.active_users} aktif kullanıcı</span>
                                         <span>•</span>
-                                        <span>{prog.total_devices} cihaz</span>
+                                        <span>{prog.total_devices} aktif cihaz</span>
                                     </div>
                                 </div>
                                 <ChevronRight size={16} className="text-slate-400" />
@@ -228,18 +242,18 @@ const ProgramManagement = () => {
                 </div>
 
                 {/* Program Detail (Right Panel) */}
-                <div className="lg:col-span-2">
+                <div className="lg:col-span-2 min-w-0">
                     {!selectedProgram ? (
                         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-12 text-center text-slate-400">
                             <Settings size={48} className="mx-auto mb-3 opacity-30" />
                             <p>Detayları görüntülemek için bir program seçin</p>
                         </div>
                     ) : (
-                        <div className="space-y-4">
+                        <div className="space-y-4" key={programId}>
                             {/* Program Header */}
                             <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-                                <div className="flex items-center justify-between mb-4">
-                                    <div className="flex items-center gap-3">
+                                <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                                    <div className="flex items-center gap-3 min-w-0 [overflow-wrap:anywhere]">
                                         <div className={`p-2 rounded-lg ${selectedProgram.is_active ? 'bg-green-50' : 'bg-red-50'}`}>
                                             <Package size={24} className={selectedProgram.is_active ? 'text-green-600' : 'text-red-600'} />
                                         </div>
@@ -268,7 +282,7 @@ const ProgramManagement = () => {
                                 </div>
 
                                 {/* Key & Version Info */}
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
                                     <div className="bg-slate-50 p-3 rounded-lg">
                                         <label className="text-xs font-medium text-slate-500 mb-1 block">Program Anahtarı</label>
                                         <div className="flex items-center gap-2">
@@ -292,16 +306,15 @@ const ProgramManagement = () => {
                                         </div>
                                     </div>
                                     <div className="grid grid-cols-2 gap-2">
-                                        <div className="bg-slate-50 p-3 rounded-lg">
-                                            <label className="text-xs font-medium text-slate-500 mb-1 block">Güncel Sürüm</label>
-                                            <VersionEditor
-                                                value={selectedProgram.current_version}
-                                                onSave={(v) => updateProgram(selectedProgram.id, { current_version: v })}
-                                            />
+                                        <div className="rounded-lg bg-blue-50 p-3 text-blue-800">
+                                            <p className="text-xs font-medium mb-1">Güncel sürüm</p>
+                                            <p className="text-sm font-semibold break-all">{currentVersion(selectedProgram) ? 'v' + currentVersion(selectedProgram) : 'Bekleniyor'}</p>
+                                            <p className="mt-1 text-xs">Telemetri · Otomatik</p>
                                         </div>
                                         <div className="bg-slate-50 p-3 rounded-lg">
-                                            <label className="text-xs font-medium text-slate-500 mb-1 block">Min. Sürüm</label>
+                                            <p className="text-xs font-medium text-slate-500 mb-1 block">Min. Sürüm</p>
                                             <VersionEditor
+                                                key={selectedProgram.id}
                                                 value={selectedProgram.min_version}
                                                 onSave={(v) => updateProgram(selectedProgram.id, { min_version: v })}
                                             />
@@ -312,7 +325,7 @@ const ProgramManagement = () => {
 
                             {/* Tabs */}
                             <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-                                <div className="flex border-b border-slate-100">
+                                <div className="flex overflow-x-auto border-b border-slate-100">
                                     {[
                                         { key: 'devices', label: 'Cihazlar', icon: Monitor },
                                         { key: 'telemetry', label: 'Telemetri', icon: Cpu },
@@ -325,7 +338,8 @@ const ProgramManagement = () => {
                                         <button
                                             key={tab.key}
                                             onClick={() => setActiveTab(tab.key)}
-                                            className={`flex items-center gap-2 px-5 py-3 text-sm font-medium transition-colors border-b-2 ${activeTab === tab.key
+                                            aria-pressed={activeTab === tab.key}
+                                            className={`flex shrink-0 items-center gap-2 px-3 py-3 text-sm font-medium transition-colors border-b-2 ${activeTab === tab.key
                                                 ? 'border-blue-500 text-blue-600'
                                                 : 'border-transparent text-slate-500 hover:text-slate-700'
                                                 }`}
@@ -337,17 +351,16 @@ const ProgramManagement = () => {
                                 </div>
 
                                 <div className="p-4">
-                                    {activeTab === 'devices' && (
-                                        <DevicesTab
-                                            accessList={accessList}
-                                            onToggle={toggleDevice}
-                                        />
+                                    {['devices', 'logs'].includes(activeTab) && (
+                                        <AccessContent rows={activeTab === 'devices' ? accessList : accessLogs} onRetry={refresh}>
+                                            {activeTab === 'devices' ? (
+                                                <DevicesTab accessList={accessList} onToggle={toggleDevice}
+                                                    current={currentVersion(selectedProgram)} pending={pending} />
+                                            ) : <LogsTab logs={accessLogs} resultColors={resultColors} />}
+                                        </AccessContent>
                                     )}
                                     {activeTab === 'telemetry' && (
-                                        <TelemetryTab programId={selectedProgram.id} />
-                                    )}
-                                    {activeTab === 'logs' && (
-                                        <LogsTab logs={accessLogs} resultColors={resultColors} />
+                                        <TelemetryTab key={selectedProgram.id} programId={selectedProgram.id} />
                                     )}
                                     {activeTab === 'users' && (
                                         <UsersTab
@@ -355,7 +368,7 @@ const ProgramManagement = () => {
                                             onUpdate={(data) => {
                                                 updateProgram(selectedProgram.id, data);
                                             }}
-                                            onRefresh={() => fetchPrograms()}
+                                            onRefresh={refresh}
                                         />
                                     )}
                                     {activeTab === 'docs' && (
@@ -381,7 +394,7 @@ const ProgramManagement = () => {
             {showCreateModal && (
                 <CreateProgramModal
                     onClose={() => setShowCreateModal(false)}
-                    onCreated={() => { setShowCreateModal(false); fetchPrograms(); fetchDashboard(); }}
+                    onCreated={() => { setShowCreateModal(false); refresh(); }}
                 />
             )}
         </div>
@@ -397,82 +410,39 @@ const VersionEditor = ({ value, onSave }) => {
 
     if (!editing) {
         return (
-            <span
-                className="text-sm font-mono text-slate-700 cursor-pointer hover:text-blue-600"
-                onClick={() => { setVal(value); setEditing(true); }}
-            >
+            <button type="button" aria-label="Minimum sürümü düzenle"
+                className="text-sm font-mono text-slate-700 underline decoration-dotted underline-offset-4 hover:text-blue-600"
+                onClick={() => { setVal(value); setEditing(true); }}>
                 v{value}
-            </span>
+            </button>
         );
     }
 
     return (
-        <div className="flex items-center gap-1">
+        <div className="flex items-center flex-wrap gap-1">
             <input
                 value={val}
                 onChange={(e) => setVal(e.target.value)}
-                className="w-20 px-2 py-0.5 text-sm border rounded"
+                aria-label="Minimum sürüm" maxLength={20}
+                className="min-w-0 w-full px-1 py-0.5 text-sm border rounded"
                 autoFocus
             />
-            <button onClick={() => { onSave(val); setEditing(false); }}
+            <button aria-label="Minimum sürümü kaydet" disabled={!val.trim()} onClick={() => { onSave(val.trim()); setEditing(false); }}
                 className="p-0.5 text-green-600 hover:bg-green-50 rounded"><Check size={14} /></button>
-            <button onClick={() => setEditing(false)}
+            <button aria-label="Vazgeç" onClick={() => setEditing(false)}
                 className="p-0.5 text-red-500 hover:bg-red-50 rounded"><X size={14} /></button>
         </div>
     );
 };
 
 
-const DevicesTab = ({ accessList, onToggle }) => {
-    if (accessList.length === 0) {
-        return (
-            <div className="text-center py-8 text-slate-400">
-                <Monitor size={32} className="mx-auto mb-2 opacity-50" />
-                <p>Henüz kayıtlı cihaz yok</p>
-            </div>
-        );
-    }
-
-    return (
-        <div className="space-y-2">
-            {accessList.map(access => (
-                <div key={access.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
-                    <div className="flex items-center gap-3">
-                        <div className={`w-2 h-2 rounded-full ${access.status === 'ACTIVE' ? 'bg-green-500' :
-                            access.status === 'BLOCKED' ? 'bg-red-500' : 'bg-yellow-500'
-                            }`} />
-                        <div>
-                            <p className="font-medium text-sm text-slate-700">{access.user_name}</p>
-                            <div className="flex items-center gap-2 text-xs text-slate-500">
-                                <span className="font-mono">{access.hwid?.substring(0, 16)}...</span>
-                                <span>•</span>
-                                <span>{access.device_name || 'Bilinmeyen'}</span>
-                                <span>•</span>
-                                <span>v{access.last_version || '?'}</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                        <div className="text-right text-xs text-slate-500">
-                            <p>Son: {access.last_access ? new Date(access.last_access).toLocaleString('tr-TR') : '-'}</p>
-                            <p>{access.access_count} giriş • {access.last_ip || '-'}</p>
-                        </div>
-                        <button
-                            onClick={() => onToggle(access.id)}
-                            className={`px-3 py-1 text-xs rounded-lg transition-colors ${access.status === 'ACTIVE'
-                                ? 'bg-red-50 text-red-600 hover:bg-red-100'
-                                : 'bg-green-50 text-green-600 hover:bg-green-100'
-                                }`}
-                        >
-                            {access.status === 'ACTIVE' ? 'Engelle' : 'İzin Ver'}
-                        </button>
-                    </div>
-                </div>
-            ))}
-        </div>
-    );
-};
-
+function AccessContent({ rows, onRetry, children }) {
+    if (rows === null) return <p role="status" className="text-sm text-slate-500">Yükleniyor…</p>;
+    if (rows === false) return <p role="alert" className="text-sm text-rose-700">
+        Kayıtlar yüklenemedi. <button onClick={onRetry} className="underline">Tekrar dene</button>
+    </p>;
+    return children;
+}
 
 const LogsTab = ({ logs, resultColors }) => {
     if (logs.length === 0) {
@@ -501,7 +471,7 @@ const LogsTab = ({ logs, resultColors }) => {
                     {logs.map(log => (
                         <tr key={log.id} className="hover:bg-slate-50">
                             <td className="px-3 py-2 text-xs text-slate-600">
-                                {new Date(log.timestamp).toLocaleString('tr-TR')}
+                                {formatIstanbulDate(log.timestamp)} {formatIstanbulTime(log.timestamp)}
                             </td>
                             <td className="px-3 py-2 font-medium text-slate-700">{log.username}</td>
                             <td className="px-3 py-2">
@@ -531,7 +501,7 @@ except ImportError:
 
 BASE_URL = "\${BASE_URL}"
 PROGRAM_KEY = "${programKey}"
-APP_VERSION = "1.0.0"
+APP_VERSION = os.environ["APP_VERSION"]  # Bu dağıtımın gerçek sürümünü kullanın.
 CACHE_FILE = os.path.join(os.path.expanduser("~"), ".mega_auth_cache.json")
 
 def get_hwid():
@@ -550,7 +520,8 @@ def login(username, password):
     resp = requests.post(f"{BASE_URL}/external-auth/login/", json={
         "program_key": PROGRAM_KEY, "username": username,
         "password": password, "hwid": get_hwid(),
-        "device_name": platform.node(), "version": APP_VERSION
+        "device_name": platform.node(), "version": APP_VERSION,
+        "device": {"hostname": platform.node(), "app_version": APP_VERSION}
     }, timeout=10)
     data = resp.json()
     if resp.status_code == 200 and data.get('status') == 'success':
@@ -576,7 +547,7 @@ def authenticate():
         <div className="space-y-3">
             <div className="flex items-center justify-between">
                 <p className="text-sm text-slate-600">
-                    <code className="bg-slate-100 px-1.5 py-0.5 rounded text-xs">mega_auth.py</code> olarak kaydedin
+                    <code className="bg-slate-100 px-1.5 py-0.5 rounded text-xs">mega_auth.py</code> olarak kaydedin. APP_VERSION ortam değişkenini dağıttığınız paketin sürümüne ayarlayın.
                 </p>
                 <button
                     onClick={() => navigator.clipboard.writeText(snippet)}
@@ -696,7 +667,7 @@ const SettingRow = ({ label, description, value, onSave, type = 'text', placehol
                     className="flex-1 px-3 py-1.5 text-sm border rounded-lg focus:ring-2 focus:ring-blue-500"
                     autoFocus
                 />
-                <button onClick={() => { onSave(val); setEditing(false); }} className="p-1.5 text-green-600 hover:bg-green-50 rounded"><Check size={16} /></button>
+                <button aria-label={label + ' kaydet'} onClick={() => { onSave(val); setEditing(false); }} className="p-1.5 text-green-600 hover:bg-green-50 rounded"><Check size={16} /></button>
                 <button onClick={() => setEditing(false)} className="p-1.5 text-red-500 hover:bg-red-50 rounded"><X size={16} /></button>
             </div>
         </div>

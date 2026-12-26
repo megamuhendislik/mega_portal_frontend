@@ -39,6 +39,19 @@ export function progressFor(project, progress) {
     const { total = 0, done = 0 } = progress[project.id] || {};
     return { total, done, percent: total ? Math.round(done * 100 / total) : null };
 }
+
+export function projectVersion(project, releases = []) {
+    // Eski API alanı hiç göndermez. Bağlı programda null ise bildirilen sürüm henüz yoktur.
+    const linked = Object.hasOwn(project, 'program_version') && !!(project.program || project.program_name || project.program_version);
+    const automatic = linked ? project.program_version : project.status === 'DONE'
+        ? releases.find(r => r.project === project.id && r.technical_approval)?.version : null;
+    const value = project.version_override || automatic;
+    return {
+        linked, automatic, value,
+        label: value ? `Sürüm ${value}` : linked ? 'Sürüm bekleniyor' : '',
+    };
+}
+
 function matchesAssignment(filter, ids) {
     if (!filter) return true;
     return filter === 'none' ? ids.length === 0 : ids.includes(Number(filter));

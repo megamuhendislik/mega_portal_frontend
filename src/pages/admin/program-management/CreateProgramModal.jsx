@@ -6,7 +6,6 @@ import ModalOverlay from '../../../components/ui/ModalOverlay';
 const CreateProgramModal = ({ onClose, onCreated }) => {
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
-    const [currentVersion, setCurrentVersion] = useState('1.0.0');
     const [minVersion, setMinVersion] = useState('1.0.0');
     const [requireHwid, setRequireHwid] = useState(true);
     const [maxDevices, setMaxDevices] = useState(0);
@@ -20,7 +19,6 @@ const CreateProgramModal = ({ onClose, onCreated }) => {
             const res = await api.post('/external-programs/', {
                 name,
                 description,
-                current_version: currentVersion,
                 min_version: minVersion,
                 require_hwid: requireHwid,
                 max_devices_per_user: maxDevices
@@ -72,7 +70,7 @@ const CreateProgramModal = ({ onClose, onCreated }) => {
                             <div className="grid grid-cols-2 gap-3 mb-5 text-left">
                                 <div className="bg-slate-50 p-3 rounded-lg">
                                     <p className="text-xs text-slate-500">Güncel Sürüm</p>
-                                    <p className="text-sm font-mono font-medium text-slate-700">v{createdProgram.current_version}</p>
+                                    <p className="text-sm font-medium text-slate-700">Telemetri bekleniyor</p>
                                 </div>
                                 <div className="bg-slate-50 p-3 rounded-lg">
                                     <p className="text-xs text-slate-500">Min. Sürüm</p>
@@ -95,7 +93,7 @@ const CreateProgramModal = ({ onClose, onCreated }) => {
 
     return (
         <ModalOverlay open={true} onClose={onClose}>
-                <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg">
+                <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[94dvh] overflow-auto">
                     {/* Header */}
                     <div className="flex items-center justify-between p-5 border-b border-slate-100 rounded-t-xl bg-white">
                         <h3 className="text-lg font-bold text-slate-800">Yeni Program Ekle</h3>
@@ -128,18 +126,15 @@ const CreateProgramModal = ({ onClose, onCreated }) => {
 
                         {/* Version Fields */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <label className="block text-sm font-medium text-slate-700 mb-1">Güncel Sürüm</label>
-                                <input
-                                    value={currentVersion}
-                                    onChange={(e) => setCurrentVersion(e.target.value)}
-                                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 font-mono text-sm"
-                                    placeholder="1.0.0"
-                                />
+                            <div className="rounded-lg bg-blue-50 p-3 text-blue-800">
+                                <p className="text-sm font-medium mb-1">Güncel sürüm · Otomatik</p>
+                                <p className="text-xs">Telemetriyle bildirilen en yüksek sürüm gösterilir.</p>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-slate-700 mb-1">Minimum Sürüm</label>
+                                <label htmlFor="program-min-version" className="block text-sm font-medium text-slate-700 mb-1">Minimum Sürüm</label>
                                 <input
+                                    id="program-min-version"
+                                    maxLength={20}
                                     value={minVersion}
                                     onChange={(e) => setMinVersion(e.target.value)}
                                     className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 font-mono text-sm"
