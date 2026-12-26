@@ -7,6 +7,7 @@ import { formatIstanbulDate } from '../../../utils/dateUtils';
 import { byId, departmentNames, initials, labels, matching, nameOf, noteId, orderProjects, progressFor, projectScreens, proposalKinds } from './board';
 import BoardFilters from './BoardFilters';
 import { ProjectScreen } from './ProjectScreen';
+import '@fontsource-variable/caveat';
 import './Whiteboard.css';
 
 const lanes = {
@@ -55,10 +56,6 @@ function ProjectNote({item, data, list}) {
     const release = item.status === 'DONE' && data.releases?.find(r => r.project === item.id && r.technical_approval);
     const Icon = statusIcons[item.status] || CircleDashed;
     return <>
-        {!!screens.length && <span className="pp-snapshot" aria-hidden="true">
-            <ProjectScreen key={screens[0].id} file={screens[0]}/>
-            <span className="pp-screen-count"><Images size={14}/>{screens.length}</span>
-        </span>}
         <span className="pp-note-head">
             <b><Icon size={15}/>{labels[item.status]}</b>
             {release && <span><GitBranch size={14}/>Sürüm {release.version}</span>}
@@ -68,6 +65,10 @@ function ProjectNote({item, data, list}) {
             <ArrowUpRight className="pp-open" size={18} aria-hidden="true"/>
         </span>
         <strong>{item.title}</strong>
+        {!!screens.length && <span className="pp-snapshot" aria-hidden="true">
+            <ProjectScreen key={screens[0].id} file={screens[0]}/>
+            <span className="pp-screen-count"><Images size={14}/>{screens.length}</span>
+        </span>}
         {item.purpose && <span className="pp-note-body">{item.purpose}</span>}
         {(!!total || !release) && <span className="pp-note-extra">
             {total ? <>
@@ -104,6 +105,7 @@ function ProposalNote({item, data, replies}) {
 function Lane({kind, data, items, edit, select, reset, headerRef, messageCounts, list}) {
     const {title, hint} = lanes[kind];
     const Note = kind === 'projects' ? ProjectNote : ProposalNote;
+    const InviteIcon = kind === 'projects' ? Folder : Lightbulb;
     const empty = !data[kind].length;
     const heading = 'pp-board-' + kind;
     return <section className="pp-lane" data-lane={kind} aria-labelledby={heading}>
@@ -120,6 +122,7 @@ function Lane({kind, data, items, edit, select, reset, headerRef, messageCounts,
             </div>}
         </header>
         {empty ? <div className="pp-invite">
+            {!list && <InviteIcon size={30} strokeWidth={1.6} aria-hidden="true"/>}
             <span>{kind === 'projects' && !data.admin
                 ? 'Projenin adını ve amacını yaz. Ekibin otomatik oluşturulur.' : hint}</span>
             <button type="button" className="pp-clear" onClick={() => edit(kind)}>
@@ -151,7 +154,7 @@ export default function Whiteboard({data, edit, select, filters = {}, setFilters
     const results = kind => matching(data, kind, search, filters[kind], filters).filter(item => !openOnly || !resolved.has(item.status));
     const projects = orderProjects(results('projects'), order, data.progress);
     const proposals = results('proposals');
-    const common = {data, edit, select, reset: () => setFilters({list:filters.list})};
+    const common = {data, edit, select, list:filters.list, reset: () => setFilters({list:filters.list})};
 
     return <>
         <header className="pp-board-tools">
@@ -184,7 +187,7 @@ export default function Whiteboard({data, edit, select, filters = {}, setFilters
             </div>}
         </header>
         <div className="pp-whiteboard" data-list={!!filters.list}>
-            <Lane {...common} kind="projects" items={projects} list={filters.list}/>
+            <Lane {...common} kind="projects" items={projects}/>
             <Lane {...common} kind="proposals" items={proposals} headerRef={proposalHeading} messageCounts={messageCounts}/>
         </div>
     </>;
