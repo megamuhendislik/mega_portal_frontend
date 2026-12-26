@@ -2,8 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { useSearchParams } from 'react-router-dom';
 import { Button, ConfigProvider, Drawer, Dropdown, Modal, Select, message } from 'antd';
 import {
-    ArrowLeft, ArrowUpDown, Check, ChevronDown, FolderPlus, Inbox, LayoutGrid, Lightbulb, List,
-    LockKeyhole, RefreshCw, Settings2, ShieldAlert, SlidersHorizontal, UsersRound,
+    ArrowLeft, ChevronDown, FolderPlus, Inbox, LayoutGrid, Lightbulb, List,
+    LockKeyhole, RefreshCw, Settings2, ShieldAlert, UsersRound,
 } from 'lucide-react';
 import api from '../../../services/api';
 import { useAuth } from '../../../context/AuthContext';
@@ -13,7 +13,7 @@ import { Teams, TeamDetail } from './Teams';
 import { ApplicationEditor, Applications, ProjectDetail } from './ProjectDetail';
 import { ProposalDetail, ProposalEditor } from './Proposal';
 import Whiteboard from './Whiteboard';
-import { byId, labels, nameOf, noteId } from './board';
+import { byId, nameOf, noteId } from './board';
 import './projects.css';
 
 const theme = {
@@ -30,12 +30,6 @@ const panelTitles = { teams: 'Ekipler', applications: 'Başvurular' };
 function BoardMenu({data, edit, select, reload, refreshing, filters, setFilters}) {
     const [open, setOpen] = useState(false);
     const pending = data.applications.filter(a => a.status === 'PENDING').length;
-    const choices = (key, options) => Object.entries(options).map(([value, label]) => ({
-        key: key + '-' + value, label,
-        icon: (filters[key] || '') === value ? <Check size={15}/> : null,
-        onClick: () => setFilters({...filters, [key]:value, ...(key !== 'order' && {openOnly:false})}),
-    }));
-    const states = (key, list) => choices(key, {'':'Tüm durumlar', ...Object.fromEntries(list.map(s => [s, labels[s]]))});
     const items = [
         {key:'projects', label:'Yeni proje', icon:<FolderPlus size={17}/>, onClick:() => edit('projects')},
         {key:'proposals', label:'Yeni öneri', icon:<Lightbulb size={17}/>, onClick:() => edit('proposals')},
@@ -46,15 +40,6 @@ function BoardMenu({data, edit, select, reload, refreshing, filters, setFilters}
     ];
     if (data.projects.length || data.proposals.length) {
         items.push({type:'divider'});
-        if (data.projects.length) items.push(
-            {key:'sort', label:'Projeleri sırala', icon:<ArrowUpDown size={17}/>, children:choices('order', {
-                '':data.admin ? 'Öncelik sırası' : 'Varsayılan sıra', name:'Proje adı', due:'En yakın hedef tarihi', progress:'En yüksek ilerleme',
-            })},
-            {key:'status', label:'Proje durumu', icon:<SlidersHorizontal size={17}/>,
-                children:states('projects', ['PLANNED','ACTIVE','TESTING','PAUSED','DONE'])},
-        );
-        if (data.proposals.length) items.push({key:'ideas', label:'Öneri durumu', icon:<SlidersHorizontal size={17}/>,
-            children:states('proposals', ['NEW','REVIEW','ACCEPTED','DECLINED'])});
         items.push({key:'view', label:filters.list ? 'Kart görünümü' : 'Liste görünümü',
             icon:filters.list ? <LayoutGrid size={17}/> : <List size={17}/>, onClick:() => setFilters({...filters, list:!filters.list})});
     }

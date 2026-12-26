@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react';
 import { Button, Dropdown, Input, Modal } from 'antd';
 import {
-    BadgeCheck, BookOpen, Bug, CalendarDays, Check, ChevronDown, Circle, CircleCheck,
+    BadgeCheck, BookOpen, Bug, Building2, CalendarDays, Check, ChevronDown, Circle, CircleCheck,
     CircleDashed, CircleDot, ClipboardList, ExternalLink, GitBranch, Inbox, KeyRound,
     LifeBuoy, Lightbulb, MessagesSquare, Pencil, Plus, Search, UserPlus, Users,
 } from 'lucide-react';
 import { formatIstanbulDate } from '../../../utils/dateUtils';
 import { Thread } from './Proposal';
 import ProjectCover from './ProjectCover';
-import { byId, initials, labels, progressFor, projectScreens } from './board';
+import { byId, departmentNames, initials, labels, progressFor, projectScreens } from './board';
 import { ProjectGallery } from './ProjectScreen';
 import './ProjectDetail.css';
 
@@ -372,6 +372,7 @@ function Team({ team, data, select, edit, item, apply }) {
 export function ProjectDetail({ item, data, run, edit, select, apply }) {
     const conversation = useRef(null);
     const screens = projectScreens(data, item.id);
+    const departments = departmentNames(data, item);
     const team = byId(data.teams, item.team);
     const internal = data.admin || item.private;
     const { total, done, percent } = progressFor(item, data.progress);
@@ -444,6 +445,10 @@ export function ProjectDetail({ item, data, run, edit, select, apply }) {
         <div className="ppd-overview">
             <div>
                 <h2>{item.title}</h2>
+                {!!departments.length && <p className="ppd-departments">
+                    <Building2 size={16} aria-hidden="true"/>
+                    <span><span className="sr-only">İlgili departmanlar </span>{departments.join(' · ')}</span>
+                </p>}
                 <p className="ppd-purpose">{item.purpose}</p>
                 <div className="ppd-actions ppd-summary">
                     <span className="ppd-pill" data-state={item.status}>{item.status === 'DONE' && <Check size={14} />}{labels[item.status]}</span>

@@ -114,6 +114,16 @@
 }
 .ppd-drawing .pp-cover > svg { position: static; height: 108px; width: auto; margin-inline: auto; }
 .ppd-overview h2 { margin-bottom: 10px; }
+.ppd-departments {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    margin-bottom: 12px;
+    color: #375d88;
+    font-size: 13px;
+    font-weight: 600;
+}
+.ppd-departments svg { margin-top: 2px; }
 .ppd-version { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: #274568; }
 .ppd-summary { column-gap: 14px; margin-top: 13px; }
 .ppd-purpose { max-width: 78ch; font-size: 15px; }

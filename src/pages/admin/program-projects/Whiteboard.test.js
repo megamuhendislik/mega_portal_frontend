@@ -52,6 +52,21 @@ test('Atölye panosu', async t => {
         assert.equal(html.match(/Üretim takibi/g).length, 2);
         assert.doesNotMatch(html, /öneriden oluşturuldu/i);
     });
+    await t.test('Filtreler kartların üstünde yer alır, yetkili kullanıcı bağlı departmanları görür', () => {
+        const entry = {...data, departments:[{id:7,name:'Yazılım Grubu'}],
+            projects:[{...data.projects[0],departments:[7]}, data.projects[1]]};
+        const html = render({department:'7'}, entry);
+        assert.match(html, /Yazılım Grubu \(1\)/);
+        assert.match(html, /pp-card-departments/);
+        assert.match(html, /1 proje, 1 öneri/);
+        assert.doesNotMatch(html, /Teklif defteri/);
+        for (const label of ['Departman','Sorumlu ekip','Proje durumu','Öneri durumu','Projeleri sırala']) {
+            const index = html.indexOf('aria-label="' + label + '"');
+            assert.ok(index > 0 && index < html.indexOf('class="pp-whiteboard"'), label);
+        }
+        assert.doesNotMatch(render({}, {...entry, admin:false, departments:[], projects:data.projects}),
+            /aria-label="Departman"|pp-card-departments/);
+    });
     await t.test('Yalnızca yöneticiye ayrılmış proje ekranı kartta yer alır, hazır sürüm görev sayısı uydurmaz', () => {
         const cover = {id:77, project:2, category:'COMMENT', filename:'proje-ekrani-kiris.png'};
         const entries = {...data, messages:[cover], releases:[{project:2, technical_approval:true, version:'1.0.0'}]};

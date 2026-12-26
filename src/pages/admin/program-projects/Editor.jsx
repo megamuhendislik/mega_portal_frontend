@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import {
-    Check, ChevronDown, CircleCheck, CircleDashed, CirclePause, CodeXml, FlaskConical,
+    Building2, Check, ChevronDown, CircleCheck, CircleDashed, CirclePause, CodeXml, FlaskConical,
     Link2, LoaderCircle, LockKeyhole, Minus, Plus, Search, Users, X,
 } from 'lucide-react';
 import { labels } from './board';
@@ -121,7 +121,52 @@ function Priority({ initial }) {
     </div>;
 }
 
-function ProjectFields({ item, data, ids, onChange, program, onProgramChange, onTitleChange }) {
+function DepartmentPicker({ departments, ids, onChange }) {
+    const [query, setQuery] = useState('');
+    const term = query.trim().toLocaleLowerCase('tr-TR');
+    const selected = departments.filter(d => ids.includes(d.id));
+    const inactive = ids.length - selected.length;
+    const matches = departments.filter(d =>
+        [d.name, d.code].some(value => value?.toLocaleLowerCase('tr-TR').includes(term))
+    );
+    return <details className="pp-edit-group pp-edit-departments">
+        <summary>
+            <Building2 size={17} aria-hidden="true"/>
+            <span>İlgili departmanlar
+                {!!selected.length && <small>{selected.map(d => d.name).join(', ')}</small>}
+            </span>
+            <span aria-live="polite">{ids.length ? ids.length + ' seçili' : 'Seç'}{inactive > 0 && ' · ' + inactive + ' pasif'}</span>
+            <ChevronDown size={17} aria-hidden="true"/>
+        </summary>
+        <fieldset className="pp-edit-access" aria-label="İlgili departmanlar">
+            <div className="pp-edit-departments-info">
+                <p>Departman seçimi erişim yetkilerini değiştirmez.</p>
+                {!!ids.length && <button type="button" onClick={() => onChange([])}>Seçimi temizle</button>}
+            </div>
+            {inactive > 0 && <div className="pp-edit-inactive">
+                <p>{inactive} departman artık aktif değil. Seçimi değiştirmek için önce aktif olmayanları çıkar.</p>
+                <button type="button" onClick={() => onChange(selected.map(d => d.id))}>Aktif olmayanları çıkar</button>
+            </div>}
+            <div className="pp-edit-search">
+                <Search size={17} aria-hidden="true"/>
+                <input type="search" aria-label="Departman adı veya kodu ara" placeholder="Departman adı veya kodu ara"
+                    value={query} onChange={e => setQuery(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }}/>
+            </div>
+            <div className="pp-edit-results">
+                {matches.map(d => <label key={d.id}>
+                    <input type="checkbox" checked={ids.includes(d.id)} disabled={inactive > 0}
+                        onChange={e => onChange(e.target.checked ? [...ids, d.id] : ids.filter(id => id !== d.id))}/>
+                    <span>{d.name}</span>
+                    <small>{d.code}</small>
+                </label>)}
+                {!matches.length && <p role="status">{departments.length ? 'Eşleşen departman yok.' : 'Aktif departman yok.'}</p>}
+            </div>
+        </fieldset>
+    </details>;
+}
+
+function ProjectFields({ item, data, ids, onChange, program, onProgramChange, onTitleChange, departments, onDepartmentsChange }) {
     const assigned = new Set(data.projects.filter(p => p.id !== item?.id).map(p => p.team));
     const available = data.teams.filter(team => !assigned.has(team.id));
 
@@ -144,6 +189,8 @@ function ProjectFields({ item, data, ids, onChange, program, onProgramChange, on
     return <>
         {basic}
         <ProjectStatus status={item?.status}/>
+        {Array.isArray(data.departments) && <DepartmentPicker departments={data.departments}
+            ids={departments ?? item?.departments ?? []} onChange={onDepartmentsChange}/>}
         <div className="pp-edit-plan">
             <label>Sorumlu ekip
                 <span className="pp-edit-team">
@@ -165,7 +212,7 @@ function ProjectFields({ item, data, ids, onChange, program, onProgramChange, on
                 <small>Özet, ekip ve gelişmeler görünür. Görevler özel kalır.</small>
             </span>
         </label>}
-        <details className="pp-edit-links" open={!!item?.id && (item.status === 'DONE' || item.permitted_users?.length > 0)}>
+        <details className="pp-edit-group pp-edit-links" open={!!item?.id && (item.status === 'DONE' || item.permitted_users?.length > 0)}>
             <summary>
                 <Link2 size={17} aria-hidden="true"/>Uygulama ve erişim
                 <ChevronDown size={17} aria-hidden="true"/>
@@ -201,6 +248,8 @@ export default function Editor({ kind, item, data, onSave, onClose }) {
     const heading = useId();
     const team = kind === 'teams';
     const [ids, setIds] = useState((team ? item?.members : item?.permitted_users) ?? []);
+    // null ise PATCH mevcut bağlantılara dokunmaz. Boş liste açıkça temizler.
+    const [departments, setDepartments] = useState(null);
     const [programId, setProgramId] = useState(item?.program ?? null);
     const program = data.programs.find(p => p.id === programId);
     const [saving, setSaving] = useState(false);
@@ -245,6 +294,7 @@ export default function Editor({ kind, item, data, onSave, onClose }) {
             ...(data.company && { published: fields.published === 'on' }),
             priority: Number(fields.priority),
             team: Number(fields.team) || null,
+            ...(departments !== null && Array.isArray(data.departments) && { departments }),
             due_date: fields.due_date || null,
             program: program?.id ?? null,
             ...(!program?.restrict_to_allowed_users && { permitted_users: ids }),
@@ -280,6 +330,7 @@ export default function Editor({ kind, item, data, onSave, onClose }) {
                     <fieldset className="pp-edit-fields" disabled={saving}>
                         {team ? <TeamFields item={item} people={data.people} ids={ids} onChange={setIds}/> :
                             <ProjectFields item={item} data={data} ids={ids} onChange={setIds}
+                                departments={departments} onDepartmentsChange={setDepartments}
                                 program={program} onProgramChange={setProgramId} onTitleChange={setTitle}/>}
                     </fieldset>
                 </div>

@@ -28,3 +28,26 @@ test('Admin panosunda proje formu şirket paylaşımını göstermez ve teknik o
         await vite.close();
     }
 });
+
+test('Departmanlar yalnızca yöneticinin proje formunda çoklu seçilir, eski veriler korunur', async t => {
+    const vite = await createSsrTestServer();
+    t.after(() => vite.close());
+    const { default: Editor } = await vite.ssrLoadModule('/src/pages/admin/program-projects/Editor.jsx');
+    const departments = [{ id: 11, name: 'Üretim', code: 'U1' }, { id: 12, name: 'Planlama', code: 'P1' }];
+    const render = (item, options, kind = 'projects') => renderToStaticMarkup(createElement(Editor, {
+        kind, item, data: { admin: true, projects: [], teams: [], programs: [], people: [], departments, ...options },
+    }));
+    const item = { id: 1, departments: [11, 12] };
+    const html = render(item);
+    assert.match(html, /İlgili departmanlar/);
+    assert.match(html, /aria-label="Departman adı veya kodu ara"/);
+    assert.match(html, /Üretim, Planlama/);
+    assert.equal(html.match(/type="checkbox"[^>]*checked/g).length, 2);
+    assert.match(html, /Seçimi temizle/);
+    assert.match(render({ id: 1, departments: [11, 13] }), /1 departman artık aktif değil/);
+    assert.match(render(null), /İlgili departmanlar/);
+    assert.doesNotMatch(render(null), /type="checkbox"[^>]*checked|Seçimi temizle/);
+    assert.doesNotMatch(render(item, { departments: undefined }), /İlgili departmanlar/);
+    assert.doesNotMatch(render(item, { admin: false }), /İlgili departmanlar|Üretim/);
+    assert.doesNotMatch(render(null, {}, 'teams'), /İlgili departmanlar|Üretim/);
+});

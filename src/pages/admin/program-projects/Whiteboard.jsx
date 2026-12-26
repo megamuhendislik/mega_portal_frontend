@@ -1,10 +1,11 @@
 import { useMemo, useRef } from 'react';
 import {
-    ArrowDown, ArrowUpRight, CalendarDays, CheckCircle2, CircleDashed, CirclePause, CodeXml, FlaskConical, Folder,
+    ArrowDown, ArrowUpRight, Building2, CalendarDays, CheckCircle2, CircleDashed, CirclePause, CodeXml, FlaskConical, Folder,
     GitBranch, Images, Lightbulb, MessageCircle, Plus, Search, SearchX, ThumbsUp, UsersRound, X,
 } from 'lucide-react';
 import { formatIstanbulDate } from '../../../utils/dateUtils';
-import { byId, initials, labels, matching, nameOf, noteId, orderProjects, progressFor, projectScreens, proposalKinds } from './board';
+import { byId, departmentNames, initials, labels, matching, nameOf, noteId, orderProjects, progressFor, projectScreens, proposalKinds } from './board';
+import BoardFilters from './BoardFilters';
 import { ProjectScreen } from './ProjectScreen';
 import './Whiteboard.css';
 
@@ -21,9 +22,14 @@ const lanes = {
 const statusIcons = { PLANNED: CircleDashed, ACTIVE: CodeXml, TESTING: FlaskConical, DONE: CheckCircle2, PAUSED: CirclePause };
 const resolved = new Set(['DONE', 'ACCEPTED', 'DECLINED']);
 
-function CardTeam({team, data}) {
+function CardTeam({team, data, project}) {
     const members = team?.members || [];
+    const departments = departmentNames(data, project);
     return <span className="pp-project-team">
+        {!!departments.length && <span className="pp-card-departments">
+            <Building2 size={16} aria-hidden="true"/>
+            <span>{departments.join(' · ')}</span>
+        </span>}
         <span className="pp-team-name">
             <UsersRound size={16} aria-hidden="true"/>
             <b>{team?.name || 'Ekip atanmadı'}</b>
@@ -70,7 +76,7 @@ function ProjectNote({item, data, list}) {
                 <span>%{percent}</span>
             </> : 'Henüz görev yok'}
         </span>}
-        <CardTeam team={team} data={data}/>
+        <CardTeam team={team} data={data} project={item}/>
     </>;
 }
 
@@ -142,17 +148,17 @@ export default function Whiteboard({data, edit, select, filters = {}, setFilters
     }, [data.messages]);
     const { search = '', openOnly = false, order, projects: projectStatus, proposals: proposalStatus } = filters;
     const hasCards = !!(data.projects.length || data.proposals.length);
-    const results = kind => matching(data, kind, search, filters[kind]).filter(item => !openOnly || !resolved.has(item.status));
+    const results = kind => matching(data, kind, search, filters[kind], filters).filter(item => !openOnly || !resolved.has(item.status));
     const projects = orderProjects(results('projects'), order, data.progress);
     const proposals = results('proposals');
-    const common = {data, edit, select, reset: () => setFilters({})};
+    const common = {data, edit, select, reset: () => setFilters({list:filters.list})};
 
     return <>
         <header className="pp-board-tools">
             {hasCards && <>
             <label className="pp-search">
                 <Search size={17}/>
-                <input type="search" placeholder="Panoda ara" aria-label="Panoda ara"
+                <input type="search" placeholder="Proje, ekip veya kişi ara" aria-label="Panoda ara"
                     value={search} onChange={e => setFilters({...filters, search:e.target.value})}/>
             </label>
             <button type="button" className="pp-hide-done" aria-pressed={openOnly}
@@ -171,11 +177,10 @@ export default function Whiteboard({data, edit, select, filters = {}, setFilters
             </button>}
             </>}
             {controls}
-            {hasCards && (search.trim() || openOnly || projectStatus || proposalStatus || order) && <div className="pp-board-results">
+            {hasCards && <BoardFilters data={data} filters={filters} setFilters={setFilters}/>}
+            {hasCards && (search.trim() || openOnly || projectStatus || proposalStatus || order || filters.department || filters.team) && <div className="pp-board-results">
                 <span role="status">{projects.length} proje, {proposals.length} öneri</span>
-                {projectStatus && <span>{labels[projectStatus]}</span>}
-                {proposalStatus && <span>{labels[proposalStatus]}</span>}
-                <button type="button" className="pp-clear" onClick={() => setFilters({})}><X size={14}/>Sıfırla</button>
+                <button type="button" className="pp-clear" onClick={common.reset}><X size={14}/>Sıfırla</button>
             </div>}
         </header>
         <div className="pp-whiteboard" data-list={!!filters.list}>

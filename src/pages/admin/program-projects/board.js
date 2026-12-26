@@ -6,6 +6,9 @@ export const proposalKinds = { NEW: 'Yeni proje', IMPROVE: 'Geliştirme', REVISI
 export const noteId = (kind, id) => 'pp-board-' + kind + '-' + id;
 export const byId = (items, id) => items.find(x => x.id === id);
 export const nameOf = (data, id) => byId(data.people, id)?.name || 'Pasif üye';
+export function departmentNames(data, project) {
+    return (project?.departments || []).map(id => byId(data.departments || [], id)?.name || 'Pasif departman');
+}
 export const initials = name => name.split(/\s+/).slice(0, 2).map(x => x[0]).join('').toLocaleUpperCase('tr-TR');
 
 // Otomatik önizlemeye yalnızca kapak için ayrılmış proje ekleri girer.
@@ -18,14 +21,24 @@ export function progressFor(project, progress) {
     const { total = 0, done = 0 } = progress[project.id] || {};
     return { total, done, percent: total ? Math.round(done * 100 / total) : null };
 }
-export function matching(data, kind, search, status) {
+function matchesAssignment(filter, ids) {
+    if (!filter) return true;
+    return filter === 'none' ? ids.length === 0 : ids.includes(Number(filter));
+}
+
+export function matching(data, kind, search, status, {department, team:teamId} = {}) {
     const term = search.toLocaleLowerCase('tr-TR').trim();
     return data[kind].filter(record => {
         if (status && status !== record.status) return false;
+        if (!term && !department && !teamId) return true;
+        const project = kind === 'projects' ? record : kind === 'teams'
+            ? data.projects.find(p => p.team === record.id) : byId(data.projects, record.project);
+        if (!matchesAssignment(department, project?.departments || [])) return false;
+        if (!matchesAssignment(teamId, project?.team ? [project.team] : [])) return false;
         if (!term) return true;
-        const project = kind === 'teams' ? data.projects.find(p => p.team === record.id) : byId(data.projects, record.project);
         const team = kind === 'teams' ? record : byId(data.teams, record.team ?? project?.team);
         const values = [record.title, record.purpose, record.description, record.program_name, project?.title, team?.name,
+            ...departmentNames(data, project),
             ...(team?.members || []).map(id => nameOf(data, id)), ...Object.values(team?.roles || {}),
             ...(record.authors || []).map(id => nameOf(data, id))];
         return values.filter(Boolean).join(' ').toLocaleLowerCase('tr-TR').includes(term);
