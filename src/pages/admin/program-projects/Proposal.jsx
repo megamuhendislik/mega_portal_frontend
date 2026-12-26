@@ -1,21 +1,27 @@
 import { useId, useRef, useState } from 'react';
 import { Modal, Select } from 'antd';
 import {
-    Check, ClipboardCheck, Download, Eye, EyeOff, FileText, Heart, Lightbulb, LockKeyhole,
-    Megaphone, MessageCircle, MessagesSquare, Paperclip, PencilLine, Send, ThumbsUp, UserPlus, X,
+    ArrowLeft, ArrowRight, Check, ClipboardCheck, Download, Eye, EyeOff, FileText, Heart, Lightbulb, LockKeyhole,
+    Megaphone, MessageCircle, MessagesSquare, Paperclip, PencilLine, Send, Sparkles, ThumbsUp, UserPlus, X,
 } from 'lucide-react';
 import api from '../../../services/api';
 import { formatIstanbulDate, formatIstanbulTime } from '../../../utils/dateUtils';
+import { initials, labels } from './board';
 import './Proposal.css';
 
 const kinds = { NEW: 'Yeni proje', IMPROVE: 'Geliştirme', REVISION: 'Revizyon' };
-const statuses = { NEW: 'Yeni', REVIEW: 'İncelemede', ACCEPTED: 'Kabul edildi', DECLINED: 'Reddedildi' };
+const kindDetails = {
+    NEW: [Lightbulb, 'Yeni bir araç veya uygulama öner.'],
+    IMPROVE: [Sparkles, 'Bir projeye yeni bir özellik ekle.'],
+    REVISION: [PencilLine, 'Mevcut bir özelliği değiştirmeyi öner.'],
+};
+const stages = ['Fikir', 'İhtiyaç', 'Çözüm'];
 const fields = [
-    ['description', 'Bugün ne zor geliyor?', 'İş emrinin hangi tezgâhta beklediğini bulamıyoruz.'],
-    ['benefit', 'Beklenen fayda', 'Telefon trafiği azalacak, planlama hızlanacak.'],
-    ['units', 'Kullanacak birimler', 'Üretim, planlama ve sevkiyat'],
-    ['frequency', 'Sıklık ve zaman kaybı', 'Günde 12 sorgu, yaklaşık 40 dakika'],
-    ['solution', 'Önerilen çözüm', 'İş emirlerini tek bir ekrandan izleyelim.'],
+    ['description', 'Bugün ne zor geliyor?', 'İş emrinin hangi tezgâhta beklediğini bulamıyoruz.', 1],
+    ['units', 'Kullanacak birimler', 'Üretim, planlama ve sevkiyat', 1],
+    ['frequency', 'Sıklık ve zaman kaybı', 'Günde 12 sorgu, yaklaşık 40 dakika', 1],
+    ['solution', 'Önerilen çözüm', 'İş emirlerini tek bir ekrandan izleyelim.', 2],
+    ['benefit', 'Beklenen fayda', 'Daha az telefon görüşmesiyle işleri daha hızlı planlayabiliriz.', 2],
 ];
 const checks = {
     duplicate: 'Benzer uygulamalar ve devam eden projeler incelendi.',
@@ -31,10 +37,10 @@ const categories = {
 const fileTypes = '.png,.jpg,.jpeg,.webp,.pdf,.doc,.docx,.xls,.xlsx,.mp4,.webm,.mov';
 const proposalUrl = id => id ? `/program-proposals/${id}/` : '/program-proposals/';
 
-function PeoplePicker({ people, ids, onChange, label, placeholder }) {
+function PeoplePicker({ people, ids, onChange, label, placeholder, disabled }) {
     return <div className="ppq-field">
         <span>{label}</span>
-        <Select aria-label={label} mode="multiple" value={ids} onChange={onChange}
+        <Select aria-label={label} mode="multiple" disabled={disabled} value={ids} onChange={onChange}
             showSearch={{ optionFilterProp: 'label' }} placeholder={placeholder}
             notFoundContent="Çalışan bulunamadı" options={people.map(p => ({
                 value: p.id, label: [p.name, p.department].filter(Boolean).join(' · '),
@@ -52,7 +58,7 @@ function Attachment({ file, setFile, disabled }) {
         if (!fileTypes.split(',').some(ext => next.name.toLowerCase().endsWith(ext))) {
             setError('Bu dosya türü desteklenmiyor.');
         } else if (!next.size || next.size > 25 * 1024 * 1024) {
-            setError('Boş olmayan, en fazla 25 MB bir dosya seçin.');
+            setError('Boş olmayan, en fazla 25 MB boyutunda bir dosya seç.');
         } else {
             setError('');
             setFile(next);
@@ -67,7 +73,7 @@ function Attachment({ file, setFile, disabled }) {
         </div> : <button className="ppq-btn" type="button" disabled={disabled} onClick={() => picker.current.click()}>
             <Paperclip size={16}/> Dosya ekle
         </button>}
-        <small>Görsel, PDF, Word, Excel veya ekran kaydı · En fazla 25 MB</small>
+        <small>Görsel, PDF, Word, Excel veya ekran kaydı (en fazla 25 MB)</small>
         {error && <p role="alert">{error}</p>}
     </div>;
 }
@@ -76,35 +82,69 @@ export function ProposalEditor({ item, data, run, onClose }) {
     const formId = useId();
     const editing = !!item?.id;
     const [kind, setKind] = useState(item?.kind || (item?.project ? 'IMPROVE' : 'NEW'));
+    const [stage, setStage] = useState(0);
+    const [draft, setDraft] = useState(() => ({
+        title: item?.title ?? '',
+        project: item?.project ?? '',
+        ...Object.fromEntries(fields.map(([key]) => [key, item?.[key] ?? ''])),
+    }));
     const [authors, setAuthors] = useState(item?.authors || (data.me ? [data.me] : []));
     const [file, setFile] = useState(null);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState('');
+    const [invalid, setInvalid] = useState('');
+    const last = stage === stages.length - 1;
+    const stepper = useRef(null);
+    function goTo(next) {
+        setInvalid('');
+        setError('');
+        setStage(next);
+        stepper.current?.focus();
+        stepper.current?.scrollIntoView({ block: 'nearest' });
+    }
+    function field(key) {
+        return {
+            name: key, value: draft[key], required: true,
+            'aria-invalid': invalid === key,
+            'aria-describedby': invalid === key ? formId + '-error' : undefined,
+            onChange: e => {
+                setDraft({ ...draft, [key]: e.target.value });
+                setInvalid('');
+                setError('');
+            },
+        };
+    }
     async function submit(event) {
         event.preventDefault();
         if (pending) return;
-        const form = event.currentTarget;
-        const values = Object.fromEntries(new FormData(form));
-        for (const key of Object.keys(values)) {
-            values[key] = values[key].trim();
-            if (!values[key]) {
-                setError('Zorunlu alanları boş bırakmayın.');
-                form.elements.namedItem(key)?.focus();
+        for (const control of event.currentTarget.querySelectorAll('[required]')) {
+            if (!control.value.trim()) {
+                setInvalid(control.name);
+                setError(control.name === 'project' ? 'İlgili projeyi seç.' : 'İşaretli alanı doldur.');
+                control.focus();
                 return;
             }
         }
-        const fields = { ...values, kind, project: Number(values.project) || null, authors };
-        let payload = fields;
+        if (!last) {
+            goTo(stage + 1);
+            return;
+        }
+        const { project, ...text } = draft;
+        const values = {
+            ...Object.fromEntries(Object.entries(text).map(([k, v]) => [k, v.trim()])),
+            kind, project: kind === 'NEW' ? null : Number(project), authors,
+        };
+        let payload = values;
         if (file) {
             payload = new FormData();
-            payload.set('payload', JSON.stringify(fields));
+            payload.set('payload', JSON.stringify(values));
             payload.set('file', file);
         }
         setPending(true);
         setError('');
         try {
             const result = await run(editing ? 'patch' : 'post', proposalUrl(item?.id), payload,
-                editing ? 'Öneri güncellendi.' : 'Fikriniz için teşekkürler! Önerinizi incelemeye aldık.');
+                editing ? 'Öneri güncellendi.' : 'Fikrin için teşekkürler! Önerin incelemeye gönderildi.');
             onClose(result);
         } catch (e) {
             setError(e.message);
@@ -112,41 +152,63 @@ export function ProposalEditor({ item, data, run, onClose }) {
             setPending(false);
         }
     }
-    return <Modal title={<div className="ppq-title"><Lightbulb size={20}/>{editing ? 'Öneriyi düzenle' : 'Yeni öneri'}</div>}
-        open centered width={710} closable={!pending} keyboard={!pending} mask={{ closable: false }}
+    return <Modal title={<div className="ppq-title"><Lightbulb size={22}/>{editing ? 'Öneriyi düzenle' : 'Fikir öner'}</div>}
+        open centered width={650} closable={!pending} keyboard={!pending} mask={{ closable: false }}
         onCancel={() => onClose()} footer={<div className="ppq-footer ppq">
-            {error && <p role="alert">{error}</p>}
+            {error && <p id={formId + '-error'} role="alert">{error}</p>}
             <div className="ppq-actions">
-                <button className="ppq-btn" disabled={pending} onClick={() => onClose()}>Vazgeç</button>
+                <button className="ppq-btn" disabled={pending} onClick={() => stage ? goTo(stage - 1) : onClose()}>
+                    {stage ? <><ArrowLeft size={16}/> Geri</> : 'Vazgeç'}
+                </button>
                 <button className="ppq-btn ppq-primary" type="submit" form={formId} disabled={pending}>
-                    {pending ? 'Kaydediliyor…' : editing ? 'Değişiklikleri kaydet' : 'Öneriyi gönder'}
+                    {!last ? <>Devam et <ArrowRight size={16}/></>
+                        : pending ? 'Kaydediliyor…' : editing ? 'Değişiklikleri kaydet' : 'Öneriyi gönder'}
                 </button>
             </div>
         </div>}>
-        <form id={formId} className="ppq ppq-form" onSubmit={submit}>
-            <fieldset disabled={pending}>
-                <div className="ppq-tabs" role="group" aria-label="Öneri türü">
-                    {Object.entries(kinds).map(([key, label]) => <button type="button" key={key}
-                        onClick={() => setKind(key)} aria-pressed={key === kind}>{label}</button>)}
-                </div>
-                {kind !== 'NEW' && <label>İlgili proje
-                    <select required name="project" defaultValue={item?.project ?? ''}>
-                        <option value="">{data.projects.length ? 'Proje seçin' : 'Henüz bir proje yok'}</option>
-                        {data.projects.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
-                    </select>
-                </label>}
-                <label>Öneri başlığı
-                    <input name="title" required maxLength={200} defaultValue={item?.title} placeholder="Örn. Atölye iş takibi"/>
-                </label>
-                <PeoplePicker people={data.people} ids={authors} onChange={setAuthors}
-                    label="Önerenler" placeholder="Birlikte öneri sunduğunuz kişileri ekleyin"/>
-                <div className="ppq-grid">
-                    {fields.map(([key, label, text]) => <label key={key}>{label}
-                        <textarea name={key} required defaultValue={item?.[key]} placeholder={text} rows={2}/>
-                    </label>)}
-                </div>
-                {!editing && <Attachment file={file} setFile={setFile} disabled={pending}/>}
-                <p className="ppq-tip"><LockKeyhole size={15}/>Paylaşım onaylanırsa başlık ve sorun açıklaması şirkete görünür. Dosyalar ve yazışmalar özel kalır.</p>
+        <form id={formId} className="ppq ppq-form" onSubmit={submit} noValidate>
+            <ol ref={stepper} className="ppq-steps" tabIndex={-1} aria-live="polite" aria-label="Öneri adımları">
+                {stages.map((name, index) => <li key={name} aria-current={stage === index ? 'step' : undefined} data-done={index < stage}>
+                    <span>{index < stage ? <Check size={14}/> : index + 1}</span>{name}
+                </li>)}
+            </ol>
+            <fieldset disabled={pending} key={stage}>
+                {stage === 0 ? <>
+                    <div className="ppq-tabs" role="group" aria-label="Öneri türü">
+                        {Object.entries(kinds).map(([key, label]) => {
+                            const [Icon, hint] = kindDetails[key];
+                            return <button type="button" key={key} aria-label={label} title={hint}
+                                disabled={key !== 'NEW' && !data.projects.length}
+                                onClick={() => { setKind(key); setInvalid(''); setError(''); }} aria-pressed={key === kind}>
+                                <Icon size={18}/>{label}<small>{hint}</small>
+                            </button>;
+                        })}
+                    </div>
+                    {!data.projects.length && <p className="ppq-tip">Geliştirme ve revizyon için önce bir proje oluşturulmalı.</p>}
+                    {kind !== 'NEW' && <label>İlgili proje
+                        <select {...field('project')}>
+                            <option value="">Proje seç</option>
+                            {data.projects.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
+                        </select>
+                    </label>}
+                    <label>Öneri başlığı
+                        <input {...field('title')} maxLength={200} placeholder="Örn. Atölye iş takibi"/>
+                    </label>
+                    <PeoplePicker people={data.people} ids={authors} onChange={setAuthors}
+                        label="Önerenler" placeholder="Fikri birlikte geliştirdiğin kişileri ekle"/>
+                </> : <>
+                    <p className="ppq-subject">{draft.title}</p>
+                    {fields.filter(([, , , step]) => stage === step).map(([key, label, text]) =>
+                        <label key={key}>{label}
+                            <textarea {...field(key)} placeholder={text} rows={key === 'description' ? 3 : 2}/>
+                        </label>)}
+                </>}
+                {last && <>
+                    {!editing && <Attachment file={file} setFile={setFile} disabled={pending}/>}
+                    <p className="ppq-tip"><LockKeyhole size={15}/>{data.company
+                        ? 'Paylaşım onaylanırsa başlık ve sorun açıklaması şirkete görünür. Dosyalar ve yazışmalar özel kalır.'
+                        : 'Şu anda önerileri ve ekleri yalnızca yetkili yöneticiler görebilir.'}</p>
+                </>}
             </fieldset>
         </form>
     </Modal>;
@@ -174,11 +236,25 @@ function Review({ item, data, run }) {
         }
     }
     return <section className="ppq-review">
-        <h3><ClipboardCheck size={18}/> Yönetici incelemesi</h3>
-        <PeoplePicker people={data.people} ids={reviewers} onChange={setReviewers}
-            label="İnceleme ekibi" placeholder="Uzmanları özel görüşmeye davet edin"/>
+        <h3><ClipboardCheck size={19}/> Yönetici incelemesi</h3>
+        {!declined && <div className="ppq-sharing">
+            <span>{data.company
+                ? item.published ? 'Şirkete açık' : 'Özel öneri'
+                : item.published ? 'Pano için seçildi' : 'Yalnızca yöneticiler'}</span>
+            <button className="ppq-btn" disabled={busy} onClick={() => update({
+                published: !item.published, ...(item.status === 'NEW' && { status: 'REVIEW' }),
+            }, item.published ? 'Öneri panodan kaldırıldı.' : 'Öneri paylaşım için onaylandı.')}>
+                {item.published ? <EyeOff size={15}/> : <Eye size={15}/>}
+                {data.company
+                    ? item.published ? 'Paylaşımı kapat' : 'Ön incelemeyi geç ve paylaş'
+                    : item.published ? 'Panodan çıkar' : 'Panoya seç'}
+            </button>
+        </div>}
+        <PeoplePicker people={data.people} ids={reviewers} onChange={setReviewers} disabled={busy}
+            label="İnceleme ekibi" placeholder="Ad veya birim ara"/>
         <fieldset disabled={busy || accepted || declined}>
             <legend>Onay öncesi kontroller <span>{selected.length} / {Object.keys(checks).length}</span></legend>
+            <progress max={Object.keys(checks).length} value={selected.length} aria-label="Tamamlanan kontroller"/>
             {Object.entries(checks).map(([key, text]) => <label key={key}>
                 <input type="checkbox" checked={selected.includes(key)} onChange={e => setSelected(e.target.checked
                     ? [...selected, key] : selected.filter(x => x !== key))}/>{text}
@@ -186,23 +262,15 @@ function Review({ item, data, run }) {
         </fieldset>
         <label>Karar ve geri bildirim
             <textarea rows={2} value={note} disabled={busy} onChange={e => setNote(e.target.value)}
-                placeholder="Önerenlerle ve ekiple paylaşılacak not"/>
+                placeholder="Öneriyi sunanlara ve ekibe bir not bırak."/>
         </label>
-        <div className="ppq-actions">
-            <button className="ppq-btn" disabled={busy} onClick={() => update(
-                item.status === 'NEW' || declined ? { status: 'REVIEW' } : {}, 'İnceleme kaydedildi.')}>
-                {item.status === 'NEW' ? 'İncelemeye al' : declined ? 'Yeniden incele' : 'İncelemeyi kaydet'}
-            </button>
-            {!declined && <button className="ppq-btn" disabled={busy} onClick={() => update({
-                published: !item.published, ...(item.status === 'NEW' && { status: 'REVIEW' }),
-            }, item.published ? 'Öneri panodan kaldırıldı.' : 'Öneri paylaşım için onaylandı.')}>
-                {item.published ? <EyeOff size={16}/> : <Eye size={16}/>}
-                {item.published ? 'Paylaşımı kapat' : 'Ön incelemeyi geç ve paylaş'}
-            </button>}
-        </div>
-        {!accepted && !declined && <>
-            <p className="ppq-tip">{ready ? 'Tüm kontroller tamamlandı.' : 'Onay için beş kontrolü de tamamlayın.'}
-                {item.project ? ' Mevcut projeye bağlanır.' : ' Onayladığınızda yeni bir proje açılır.'}</p>
+        <button className="ppq-btn ppq-save" disabled={busy} onClick={() => update(
+            item.status === 'NEW' || declined ? { status: 'REVIEW' } : {}, 'İnceleme kaydedildi.')}>
+            {item.status === 'NEW' ? 'İncelemeye al' : declined ? 'Yeniden incele' : 'İncelemeyi kaydet'}
+        </button>
+        {!accepted && !declined && <div className="ppq-decide">
+            <p className="ppq-tip">{ready ? 'Tüm kontroller tamamlandı.' : 'Onay için beş kontrolü de tamamla.'}
+                {item.project ? ' Öneri mevcut projeye bağlanır.' : ' Onayladığında yeni bir proje açılır.'}</p>
             <div className="ppq-actions">
                 <button className="ppq-btn ppq-danger" disabled={busy}
                     onClick={() => update({ status: 'DECLINED', published: false }, 'Öneri reddedildi.')}>Reddet</button>
@@ -211,7 +279,7 @@ function Review({ item, data, run }) {
                     <Check size={17}/>{item.project ? 'Öneriyi onayla' : 'Onayla ve proje oluştur'}
                 </button>
             </div>
-        </>}
+        </div>}
         {error && <p role="alert">{error}</p>}
     </section>;
 }
@@ -228,7 +296,7 @@ export function ProposalDetail({ item, data, run, edit, select, apply }) {
         setError('');
         try {
             await run('post', proposalUrl(item.id) + 'support/', {}, item.supported
-                ? 'Desteğiniz geri alındı.' : 'Desteğiniz için teşekkürler!');
+                ? 'Desteğini geri aldın.' : 'Desteğin için teşekkürler!');
         } catch (e) {
             setError(e.message);
         } finally {
@@ -236,31 +304,38 @@ export function ProposalDetail({ item, data, run, edit, select, apply }) {
         }
     }
     return <div className="ppq ppq-detail">
-        <div className="ppq-actions">
-            <span className="ppq-tag">{kinds[item.kind]}</span><span>{statuses[item.status]}</span>
-            {data.admin && item.status !== 'ACCEPTED' &&
-                <button className="ppq-btn" onClick={() => edit('proposals', item)}><PencilLine size={15}/>Düzenle</button>}
+        <div className="ppq-head">
+            <div className="ppq-actions">
+                <span className="ppq-tag"><Lightbulb size={14}/>{kinds[item.kind]}</span>
+                <span className="ppq-state" data-status={item.status}>{labels[item.status]}</span>
+                {data.admin && item.status !== 'ACCEPTED' &&
+                    <button className="ppq-btn" onClick={() => edit('proposals', item)}><PencilLine size={15}/>Düzenle</button>}
+            </div>
+            <h2>{item.title}</h2>
+            {canRead && item.authors?.length > 0 && <p className="ppq-tip">Önerenler · {names(item.authors)}</p>}
         </div>
-        <h2>{item.title}</h2>
-        {canRead && item.authors?.length > 0 && <p className="ppq-tip">Önerenler · {names(item.authors)}</p>}
-        {related && <button className="ppq-btn" onClick={() => select('projects', related.id)}>
-            <FileText size={15}/>{related.title}</button>}
-        <dl>
-            {fields.filter(([key]) => canRead || key === 'description').map(([key, label]) =>
-                <div key={key}><dt>{label}</dt><dd>{item[key] || 'Belirtilmedi'}</dd></div>)}
-        </dl>
-        {item.published && item.status !== 'DECLINED' && <div className="ppq-actions">
-            <button className="ppq-btn" aria-pressed={item.supported} onClick={support} disabled={busy}>
-                <ThumbsUp size={16}/>{item.supported ? 'Desteklediniz' : 'Destek ver'} · {item.supports}
-            </button>
-            <button className="ppq-btn" onClick={() => apply({ proposal: item.id, kind: 'JOIN' })}>
-                <UserPlus size={16}/> Ekibe başvur
-            </button>
-        </div>}
-        {error && <p role="alert">{error}</p>}
-        {canRead && !data.admin && item.note && <section className="ppq-note"><h3>Yönetici notu</h3><p>{item.note}</p></section>}
-        {data.admin && <Review key={item.id} item={item} data={data} run={run}/>}
-        {canRead && <Thread proposal={item.id} data={data} run={run}/>}
+        <div className="ppq-body">
+            <section className="ppq-summary">
+                {related && <button className="ppq-btn" onClick={() => select('projects', related.id)}>
+                    <FileText size={15}/>{related.title}</button>}
+                <dl>
+                    {fields.filter(([key]) => canRead || key === 'description').map(([key, label]) =>
+                        <div key={key}><dt>{label}</dt><dd>{item[key] || 'Belirtilmedi'}</dd></div>)}
+                </dl>
+                {item.published && item.status !== 'DECLINED' && <div className="ppq-actions">
+                    <button className="ppq-btn" aria-pressed={item.supported} onClick={support} disabled={busy}>
+                        <ThumbsUp size={16}/>{item.supported ? 'Desteklediniz' : 'Destek ver'} · {item.supports}
+                    </button>
+                    <button className="ppq-btn" onClick={() => apply({ proposal: item.id, kind: 'JOIN' })}>
+                        <UserPlus size={16}/> Ekibe başvur
+                    </button>
+                </div>}
+                {error && <p role="alert">{error}</p>}
+                {canRead && !data.admin && item.note && <section className="ppq-note"><h3>Yönetici notu</h3><p>{item.note}</p></section>}
+            </section>
+            {data.admin && <Review key={item.id} item={item} data={data} run={run}/>}
+            {canRead && <Thread proposal={item.id} data={data} run={run}/>}
+        </div>
     </div>;
 }
 
@@ -288,7 +363,7 @@ function DownloadFile({ message }) {
         <button className="ppq-btn" disabled={busy} type="button" onClick={download}>
             <Download size={15}/>{message.filename}
         </button>
-        {error && <p role="alert">Dosya indirilemedi. Erişiminizi kontrol edip tekrar deneyin.</p>}
+        {error && <p role="alert">Dosya indirilemedi. Erişimini kontrol edip tekrar dene.</p>}
     </>;
 }
 
@@ -302,7 +377,9 @@ export function Thread({ project, proposal, data, run }) {
         <div className="ppq-messages">{messages.sort((a, b) => b.id - a.id).map(m => {
             const [label, Icon] = categories[m.category] || categories.COMMENT;
             return <article key={m.id} data-kind={m.category}>
-                <div><strong>{m.author}</strong><span className="ppq-tag"><Icon size={14}/>{label}</span>
+                <span className="ppq-avatar" aria-hidden="true">{initials(m.author || 'Yönetici')}</span>
+                <div><strong>{m.author}</strong>
+                    {m.category !== 'COMMENT' && <span className="ppq-tag"><Icon size={14}/>{label}</span>}
                     <time dateTime={m.created_at}>{formatIstanbulDate(m.created_at)} · {formatIstanbulTime(m.created_at)}</time>
                 </div>
                 {project && m.proposal && <small>Öneri · {related.get(m.proposal) || 'İlk görüşme'}</small>}
@@ -331,7 +408,7 @@ function Composer({ project, proposal, data, run }) {
         setError('');
         setBusy(true);
         try {
-            await run('post', '/program-messages/', payload, shared ? 'Güncelleme kaydedildi.' : 'Mesajınız gönderildi.');
+            await run('post', '/program-messages/', payload, shared ? 'Güncelleme kaydedildi.' : 'Mesajın gönderildi.');
             setBody('');
             setFile(null);
             setCategory('COMMENT');
@@ -350,14 +427,16 @@ function Composer({ project, proposal, data, run }) {
                 </button>)}
         </div>
         {shared && <p className="ppq-public"><Eye size={16}/>Proje yayımlandığında bu metni tüm çalışanlar görebilir.</p>}
-        <textarea rows={3} value={body} aria-label="Mesaj metni" disabled={busy}
-            placeholder={shared ? 'Şirket panosunda görünecek gelişmeyi yazın.' : category === 'THANKS'
-                ? 'Kimin hangi katkısı işinizi kolaylaştırdı?' : 'Mesajınızı yazın veya dosya ekleyin.'}
+        <textarea rows={3} maxLength={5000} value={body} aria-label="Mesaj metni" disabled={busy}
+            placeholder={shared ? 'Şirket panosunda görünecek gelişmeyi yaz.' : category === 'THANKS'
+                ? 'Kimin hangi katkısı işini kolaylaştırdı?' : 'Mesajını yaz veya dosya ekle.'}
             onChange={e => setBody(e.target.value)}/>
-        {!shared && <Attachment file={file} setFile={setFile} disabled={busy}/>}
         {error && <p role="alert">{error}</p>}
-        <button type="submit" disabled={busy || (!body.trim() && !file)} className="ppq-btn ppq-primary">
-            <Send size={15}/>{busy ? 'Gönderiliyor…' : shared ? 'Güncellemeyi paylaş' : 'Gönder'}
-        </button>
+        <div className="ppq-send">
+            {!shared && <Attachment file={file} setFile={setFile} disabled={busy}/>}
+            <button type="submit" disabled={busy || (!body.trim() && !file)} className="ppq-btn ppq-primary">
+                <Send size={15}/>{busy ? 'Gönderiliyor…' : shared ? 'Güncellemeyi paylaş' : 'Gönder'}
+            </button>
+        </div>
     </form>;
 }

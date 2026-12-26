@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { FolderKanban, Link2, Search, Users, X } from 'lucide-react';
+import { ChevronDown, FolderKanban, Link2, Search, Users, X } from 'lucide-react';
 import './Editor.css';
 
 const forms = {
@@ -22,6 +22,12 @@ function PeoplePicker({ label, people, ids, onChange }) {
             <p>{ids.length - selected.length} kişi artık aktif çalışan listesinde yok.</p>
             <button type="button" onClick={() => onChange(selected.map(person => person.id))}>Aktif olmayanları çıkar</button>
         </div>}
+        {selected.length > 0 && <div className="pp-edit-selected">
+            {selected.map(person => <button key={person.id} type="button" aria-label={person.name + ' adlı kişiyi çıkar'}
+                onClick={() => onChange(ids.filter(id => id !== person.id))}>
+                {person.name}<X size={13}/>
+            </button>)}
+        </div>}
         <div className="pp-edit-search">
             <Search size={17} aria-hidden="true"/>
             <input type="search" aria-label="Ad veya departman ara" placeholder="Ad veya departman ara"
@@ -35,7 +41,7 @@ function PeoplePicker({ label, people, ids, onChange }) {
                 <span>{person.name}</span>
                 <small>{person.department}</small>
             </label>)}
-            {!matches.length && <p role="status">{people.length ? 'Aramanızla eşleşen çalışan yok.' : 'Henüz çalışan yok.'}</p>}
+            {!matches.length && <p role="status">{people.length ? 'Bu aramayla eşleşen çalışan yok.' : 'Henüz çalışan yok.'}</p>}
         </div>
     </fieldset>;
 }
@@ -55,19 +61,19 @@ function TeamFields({ people, item, ids, onChange }) {
         }}/>
         <label>Ekip sorumlusu
             <select name="lead" value={lead} disabled={!selected.length} onChange={e => setLead(Number(e.target.value) || '')}>
-                <option value="">{selected.length ? 'Sorumlu atanmadı' : 'Önce ekip üyelerini seçin'}</option>
+                <option value="">{selected.length ? 'Sorumlu atanmadı' : 'Önce ekip üyelerini seç'}</option>
                 {selected.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
             </select>
         </label>
         {selected.length > 0 && <fieldset className="pp-edit-roles">
             <legend>Projedeki roller</legend>
-            <p>Önerilen rollerden birini seçin veya kendi rolünüzü yazın.</p>
+            <p>Listeden bir rol seç veya kendi rolünü yaz.</p>
             <datalist id={listId}>
                 {roles.map(role => <option key={role} value={role}/>)}
             </datalist>
             {selected.map(person => <label key={person.id}>
                 <span>{person.name}</span>
-                <input name={'role-' + person.id} maxLength={80} list={listId} placeholder="Rol seçin veya yazın"
+                <input name={'role-' + person.id} maxLength={80} list={listId} placeholder="Rol seç veya yaz"
                     defaultValue={item?.roles?.[person.id] || ''}/>
             </label>)}
         </fieldset>}
@@ -80,16 +86,16 @@ function ProjectFields({ item, data, ids, onChange, program, onProgramChange }) 
 
     return <>
         <label>Proje adı
-            <input name="title" required maxLength={200} defaultValue={item?.title}/>
+            <input name="title" required maxLength={200} defaultValue={item?.title} placeholder="Örn. Atölye iş takibi"/>
         </label>
         <label>Projenin amacı
             <textarea name="purpose" rows={3} required defaultValue={item?.purpose}
-                placeholder="Hangi iş için, nasıl bir çözüm geliştiriyoruz?"/>
+                placeholder="Neyi kolaylaştıracak ve kimler kullanacak?"/>
         </label>
         <div className="pp-edit-pair">
             <label>Sorumlu ekip
                 <select name="team" defaultValue={item?.team ?? ''}>
-                    <option value="">Ekip atanmadı</option>
+                    <option value="">Daha sonra seç</option>
                     {available.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
                 </select>
             </label>
@@ -106,7 +112,7 @@ function ProjectFields({ item, data, ids, onChange, program, onProgramChange }) 
         <div className="pp-edit-pair">
             <label>Öncelik sırası
                 <input type="number" name="priority" min={0} max={9999} required defaultValue={item?.priority ?? 100}/>
-                <small>Küçük numaralı işler önce gelir.</small>
+                <small>Küçük sayı daha önceliklidir.</small>
             </label>
             <label>Hedef tarih
                 <input name="due_date" type="date" defaultValue={item?.due_date ?? ''}/>
@@ -114,34 +120,36 @@ function ProjectFields({ item, data, ids, onChange, program, onProgramChange }) 
         </div>
         <label className="pp-edit-publish">
             <input type="checkbox" name="published" defaultChecked={item?.published ?? false}/>
-            <span>Şirket panosunda yayımla
-                <small>{data.company ? 'Özet, ekip ve durum güncellemeleri görünür.' :
-                    'Şirket erişimi açıldığında özet, ekip ve durum güncellemeleri görünür.'} İç görevler özel kalır.</small>
+            <span>{data.company ? 'Şirket panosunda yayımla' : 'Şirket panosu için seç'}
+                <small>{data.company ? 'Özet, ekip ve gelişmeler görünür. Görevler özel kalır.' :
+                    'Şu an yalnızca yöneticiler görebilir. Şirket erişimi açılırsa özet, ekip ve gelişmeler paylaşılır.'}</small>
             </span>
         </label>
-        <fieldset className="pp-edit-access">
-            <legend><Link2 size={17}/> Uygulama ve erişim</legend>
-            <p>Uygulama kartı, sürüme teknik onay verdiğinizde “Hazır” olur.</p>
-            <label>Bağlı program
-                <select value={program?.id ?? ''} onChange={e => onProgramChange(Number(e.target.value) || null)}>
-                    <option value="">Bağımsız proje</option>
-                    {data.programs.map(p => <option key={p.id} value={p.id}>{p.name}{p.is_active ? '' : ' (pasif)'}</option>)}
-                </select>
-            </label>
-            <div className="pp-edit-pair">
-                <label>Uygulama adresi
-                    <input type="url" name="app_url" maxLength={500} pattern="https?://.+" placeholder="https://"
-                        defaultValue={item?.app_url}/>
+        <details className="pp-edit-links" open={!!item?.id && (item.status === 'DONE' || item.permitted_users?.length > 0)}>
+            <summary><Link2 size={17}/>Uygulama ve erişim<ChevronDown size={17}/></summary>
+            <fieldset className="pp-edit-access">
+                <p>Uygulama bağlantısı, sürüme teknik onay verdiğinde kullanıma açılır.</p>
+                <label>Bağlı program
+                    <select value={program?.id ?? ''} onChange={e => onProgramChange(Number(e.target.value) || null)}>
+                        <option value="">Bağımsız proje</option>
+                        {data.programs.map(p => <option key={p.id} value={p.id}>{p.name}{p.is_active ? '' : ' (pasif)'}</option>)}
+                    </select>
                 </label>
-                <label>Kılavuz veya video adresi
-                    <input type="url" name="guide_url" maxLength={500} pattern="https?://.+" placeholder="https://"
-                        defaultValue={item?.guide_url}/>
-                </label>
-            </div>
-            {program?.restrict_to_allowed_users ? <p>Uygulamayı yalnızca bağlı programın izin listesindeki kişiler açabilir.
-                Erişim talepleri onaylandığında ilgili kişiler bu listeye eklenir.</p> :
-                <PeoplePicker label="Uygulamayı açabilecek kişiler" people={data.people} ids={ids} onChange={onChange}/>}
-        </fieldset>
+                <div className="pp-edit-pair">
+                    <label>Uygulama adresi
+                        <input type="url" name="app_url" maxLength={500} pattern="https?://.+" placeholder="https://"
+                            defaultValue={item?.app_url}/>
+                    </label>
+                    <label>Kılavuz veya video adresi
+                        <input type="url" name="guide_url" maxLength={500} pattern="https?://.+" placeholder="https://"
+                            defaultValue={item?.guide_url}/>
+                    </label>
+                </div>
+                {program?.restrict_to_allowed_users ? <p>Uygulamayı yalnızca bağlı programın izin listesindeki kişiler açabilir.
+                    Erişim talepleri onaylandığında ilgili kişiler bu listeye eklenir.</p> :
+                    <PeoplePicker label="Uygulamayı açabilecek kişiler" people={data.people} ids={ids} onChange={onChange}/>}
+            </fieldset>
+        </details>
     </>;
 }
 
@@ -169,14 +177,16 @@ export default function Editor({ kind, item, data, onSave, onClose }) {
         const form = event.currentTarget;
         const fields = Object.fromEntries(new FormData(form));
         if ((team || !program?.restrict_to_allowed_users) && ids.some(id => !data.people.some(p => p.id === id))) {
-            setError('Kaydetmeden önce aktif olmayan kişileri listeden çıkarın.');
+            const links = form.querySelector('.pp-edit-links');
+            if (links) links.open = true;
+            setError('Kaydetmeden önce aktif olmayan kişileri listeden çıkar.');
             return;
         }
         for (const key of Object.keys(fields)) {
             fields[key] = fields[key].trim();
             if (!fields[key] && form.elements.namedItem(key).required) {
                 form.elements.namedItem(key).focus();
-                setError('Bu alanı boş bırakamazsınız.');
+                setError('Bu alanı doldur.');
                 return;
             }
         }
@@ -199,7 +209,7 @@ export default function Editor({ kind, item, data, onSave, onClose }) {
         try {
             await onSave(payload);
         } catch (err) {
-            setError(err.message || 'Kaydedilemedi. Lütfen tekrar deneyin.');
+            setError(err.message || 'Kaydedilemedi. Lütfen tekrar dene.');
         } finally {
             setSaving(false);
         }
@@ -208,7 +218,11 @@ export default function Editor({ kind, item, data, onSave, onClose }) {
     return (
         <dialog ref={dialog} className="pp-edit" aria-labelledby={heading}
             onCancel={e => { e.preventDefault(); if (!saving) onClose(); }}>
-            <form onSubmit={submit} onChange={() => setError('')} aria-busy={saving}>
+            <form onSubmit={submit} onChange={() => setError('')} aria-busy={saving}
+                onInvalid={e => {
+                    const details = e.target.closest('details');
+                    if (details) details.open = true;
+                }}>
                 <header>
                     <Icon size={22} aria-hidden="true"/>
                     <h2 id={heading}>{item?.id ? edit : create}</h2>
