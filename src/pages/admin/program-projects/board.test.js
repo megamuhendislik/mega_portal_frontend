@@ -1,6 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { departmentNames, matching, progressFor, initials, orderProjects } from './board.js';
+import { departmentNames, matching, memberRoles, progressFor, initials, orderProjects, roleNames } from './board.js';
+
+test('Atölye rol adları kısa gösterilir, proje sorumlusu otomatik olarak ekip lideri olmaz', () => {
+    assert.deepEqual(roleNames('Yazılım Geliştirici · Koordinatör · Yazılım'), ['Yazılım', 'Koordinatör']);
+    assert.deepEqual(roleNames('Yazılım geliştirici ·  Saha testi'), ['Yazılım', 'Saha testi']);
+    const team = {lead: 4, roles: {2: 'Proje Sorumlusu', 4: 'kalite kontrol'}};
+    assert.equal(memberRoles(team, 2), 'Proje Sorumlusu');
+    assert.equal(memberRoles(team, 4), 'Ekip lideri · Kalite Kontrol');
+    assert.equal(memberRoles(team, 6), '');
+});
 
 const data = {
     projects: [{ id: 2, team: 4, title: 'İş takibi', status: 'ACTIVE' }, {id: 3, status: 'DONE'}],

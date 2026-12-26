@@ -4,6 +4,25 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createSsrTestServer } from '../../../test-utils/createSsrTestServer.js';
 
+test('Ekipte çoklu seçim yedi rol sunar, mevcut ve özel rolleri değiştirmeden kaydeder', async t => {
+    const vite = await createSsrTestServer();
+    t.after(() => vite.close());
+    const { default: Editor } = await vite.ssrLoadModule('/src/pages/admin/program-projects/Editor.jsx');
+    const people = [{id: 3, name: 'Ali'}, {id: 4, name: 'Ece'}];
+    const item = {id: 1, members: [3, 4], roles: {3: 'Yazılım Geliştirici · Koordinatör', 4: 'Saha testi'}};
+    const html = renderToStaticMarkup(createElement(Editor, {
+        kind: 'teams', item, data: { admin: true, company: false, programs: [], people },
+    }));
+    assert.match(html, /name="role-3" value="Yazılım Geliştirici · Koordinatör"/);
+    assert.match(html, /name="role-4" value="Saha testi"/);
+    assert.doesNotMatch(html, /datalist|Test kullanıcısı|İş analisti/);
+    const first = html.split('aria-label="Ali">')[1].split('</details>')[0];
+    assert.equal(first.match(/type="checkbox"/g).length, 7);
+    assert.equal(first.match(/type="checkbox"[^>]*checked/g).length, 2);
+    for (const role of ['Yazılım', 'Koordinatör', 'Proje Sorumlusu', 'Kalite Kontrol',
+        'Teknik Danışman', 'Teknik Kontrol', 'Test ve Doğrulama']) assert.ok(first.includes(role));
+});
+
 test('Admin panosunda proje formu şirket paylaşımını göstermez ve teknik onayı korur', async () => {
     const vite = await createSsrTestServer();
     try {

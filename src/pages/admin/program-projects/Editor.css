@@ -283,12 +283,6 @@
     font-size: 15px;
 }
 .pp-edit :is(.pp-edit-access, .pp-edit-roles) > * + * { margin-top: 11px; }
-.pp-edit .pp-edit-roles label {
-    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
-    align-items: center;
-    overflow-wrap: anywhere;
-    gap: 10px;
-}
 .pp-edit :is(.pp-edit-roles, .pp-edit-access) p, .pp-edit label small {
     display: block;
     color: var(--muted);
@@ -368,7 +362,6 @@
     .pp-edit form { max-height: calc(100dvh - 10px); }
     .pp-edit header .pp-cover svg { display: none; }
     .pp-edit .pp-edit-fields { gap: 15px; padding-block: 17px; }
-    .pp-edit .pp-edit-roles label { grid-template-columns: 1fr; gap: 6px; }
     .pp-edit .pp-edit-pair { grid-template-columns: 1fr; }
     .pp-edit .pp-edit-plan { gap: 10px; }
     .pp-edit :is(input:not([type="checkbox"],[type="radio"]),select,textarea) { font-size: 16px; }

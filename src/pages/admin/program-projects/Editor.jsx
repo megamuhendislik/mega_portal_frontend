@@ -5,13 +5,13 @@ import {
 } from 'lucide-react';
 import { labels } from './board';
 import ProjectCover from './ProjectCover';
+import RolePicker from './RolePicker';
 import './Editor.css';
 
 const forms = {
     projects: { create: 'Yeni proje', edit: 'Projeyi düzenle', action: 'Proje oluştur' },
     teams: { create: 'Yeni ekip', edit: 'Ekibi düzenle', action: 'Ekip oluştur' },
 };
-const roles = ['Yazılım geliştirici', 'Süreç uzmanı', 'Test kullanıcısı', 'Tasarımcı', 'İş analisti', 'Ürün sorumlusu'];
 
 function PeoplePicker({ label, people, ids, onChange }) {
     const [query, setQuery] = useState('');
@@ -52,7 +52,6 @@ function PeoplePicker({ label, people, ids, onChange }) {
 }
 
 function TeamFields({ people, item, ids, onChange }) {
-    const listId = useId();
     const selected = people.filter(person => ids.includes(person.id));
     const [lead, setLead] = useState(selected.some(person => person.id === item?.lead) ? item.lead : '');
 
@@ -72,15 +71,9 @@ function TeamFields({ people, item, ids, onChange }) {
         </label>
         {selected.length > 0 && <fieldset className="pp-edit-roles">
             <legend>Projedeki roller</legend>
-            <p>Listeden bir rol seç veya kendi rolünü yaz.</p>
-            <datalist id={listId}>
-                {roles.map(role => <option key={role} value={role}/>)}
-            </datalist>
-            {selected.map(person => <label key={person.id}>
-                <span>{person.name}</span>
-                <input name={'role-' + person.id} maxLength={80} list={listId} placeholder="Rol seç veya yaz"
-                    defaultValue={item?.roles?.[person.id] || ''}/>
-            </label>)}
+            <p>Her üye için birden fazla rol seçebilirsin. Roller erişim yetkilerini değiştirmez.</p>
+            {selected.map(person => <RolePicker key={person.id} label={person.name}
+                name={'role-' + person.id} initial={item?.roles?.[person.id]}/>)}
         </fieldset>}
     </>;
 }

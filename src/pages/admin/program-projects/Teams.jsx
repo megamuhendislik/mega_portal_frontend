@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Boxes, CheckCheck, Heart, PencilLine, Plus, Search, UsersRound, UserPlus } from 'lucide-react';
-import { byId, initials, labels, matching, nameOf } from './board';
+import { byId, initials, labels, matching, memberRoles, nameOf } from './board';
 
 function TeamCard({ data, item }) {
     const project = data.projects.find(p => p.team === item.id);
@@ -12,7 +12,7 @@ function TeamCard({ data, item }) {
         <span className="pp-summary"><strong>{item.name}</strong><span>{project?.title || 'Proje atanmadı'}</span></span>
         <span className="pp-roster">
             {item.members.slice(0, 4).map(id => <span className="pp-row" key={id}>
-                {nameOf(data, id)}<small>{[id === item.lead && 'Lider', item.roles[id]].filter(Boolean).join(' · ') || 'Ekip üyesi'}</small>
+                {nameOf(data, id)}<small>{memberRoles(item, id) || 'Ekip üyesi'}</small>
             </span>)}
             {item.members.length > 4 && <small>+{item.members.length - 4} kişi daha</small>}
             {!item.members.length && <small>Henüz üye yok</small>}
@@ -34,7 +34,7 @@ export function TeamDetail({ data, item, edit, select, apply }) {
             return <div key={id}>
                 <span className="pp-faces"><span>{initials(nameOf(data, id))}</span></span>
                 <div>{nameOf(data, id)}<small>{person?.department}</small></div>
-                <span>{[id === item.lead && 'Ekip lideri', item.roles[id]].filter(Boolean).join(' · ') || 'Ekip üyesi'}</span>
+                <span>{memberRoles(item, id) || 'Ekip üyesi'}</span>
             </div>;
         })}</div>
         {!item.members.length && <p>Henüz ekip üyesi yok.</p>}

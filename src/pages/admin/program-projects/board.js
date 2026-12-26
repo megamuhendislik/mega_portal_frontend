@@ -3,6 +3,23 @@ export const labels = {
     NEW: 'Yeni', REVIEW: 'İncelemede', ACCEPTED: 'Kabul edildi', DECLINED: 'Reddedildi',
 };
 export const proposalKinds = { NEW: 'Yeni proje', IMPROVE: 'Geliştirme', REVISION: 'Revizyon' };
+export const projectRoles = [
+    'Yazılım', 'Koordinatör', 'Proje Sorumlusu', 'Kalite Kontrol',
+    'Teknik Danışman', 'Teknik Kontrol', 'Test ve Doğrulama',
+];
+const roleLookup = new Map(projectRoles.map(role => [role.toLocaleLowerCase('tr-TR'), role]));
+roleLookup.set('yazılım geliştirici', 'Yazılım');
+
+export function roleNames(value) {
+    const parts = (value || '').split('·').map(role => role.trim()).filter(Boolean);
+    return [...new Set(parts.map(role => roleLookup.get(role.toLocaleLowerCase('tr-TR')) || role))];
+}
+
+export function memberRoles(team, id) {
+    const roles = roleNames(team.roles?.[id]);
+    if (team.lead === id) roles.unshift('Ekip lideri');
+    return roles.join(' · ');
+}
 export const noteId = (kind, id) => 'pp-board-' + kind + '-' + id;
 export const byId = (items, id) => items.find(x => x.id === id);
 export const isThreadMessage = message => ['COMMENT', 'FEEDBACK', 'THANKS', 'UPDATE'].includes(message.category);

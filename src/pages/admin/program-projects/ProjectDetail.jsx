@@ -8,7 +8,8 @@ import {
 import { formatIstanbulDate } from '../../../utils/dateUtils';
 import { Thread } from './Proposal';
 import ProjectCover from './ProjectCover';
-import { byId, departmentNames, initials, isThreadMessage, labels, progressFor, projectScreens } from './board';
+import { byId, departmentNames, initials, isThreadMessage, labels, memberRoles, progressFor, projectScreens, roleNames } from './board';
+import RolePicker from './RolePicker';
 import ProjectRemarks from './ProjectRemarks';
 import { ProjectGallery } from './ProjectScreen';
 import './ProjectDetail.css';
@@ -218,7 +219,7 @@ function ApplicationRow({ item, data, select, run }) {
         </div>
         {source && <button className="ppd-link" onClick={() => select(item.proposal ? 'proposals' : 'projects', source.id)}>{source.title}</button>}
         <p>{item.message}</p>
-        {item.role && <p><b>Projedeki rolü</b> {item.role}</p>}
+        {item.role && <p><b>Projedeki roller</b> {roleNames(item.role).join(' · ')}</p>}
         {item.feedback && <div className="ppd-feedback"><b>Yönetici yanıtı</b><p>{item.feedback}</p></div>}
         {item.status === 'ACCEPTED' && item.kind === 'JOIN' && project && <button className="ppd-link" onClick={() => select('projects', project.id)}>
             <BadgeCheck size={16} /> {project.title} ekibini gör
@@ -235,7 +236,7 @@ function ApplicationRow({ item, data, select, run }) {
                     <option value="DECLINED">Reddet</option>
                 </select>
             </label>
-            {item.kind === 'JOIN' && canAccept && <label>Projedeki rolü<Input name="role" maxLength={80} placeholder="Örn. Test sorumlusu" /></label>}
+            {item.kind === 'JOIN' && canAccept && <RolePicker name="role" label="Projedeki roller"/>}
             <label>Yanıtın<Input.TextArea name="feedback" rows={3} maxLength={3000} placeholder="Kararını ve sonraki adımı başvuru sahibiyle paylaş." /></label>
         </Editor>}
     </article>;
@@ -348,11 +349,10 @@ function Team({ team, data, select, edit, item, apply }) {
             <button className="ppd-link" onClick={() => select('teams', team.id)}>{team.name}</button>
             <div className="ppd-roster">{team.members.map(id => {
                 const name = person(data, id);
-                const role = team.roles?.[id];
                 return <div className="ppd-member" key={id}>
                     <span className="ppd-avatar" aria-hidden="true">{initials(name)}</span>
                     <div><b>{name}</b><div className="ppd-note">
-                        {[team.lead === id && 'Ekip lideri', role].filter(Boolean).join(' · ') || 'Ekip üyesi'}
+                        {memberRoles(team, id) || 'Ekip üyesi'}
                     </div>
                         {completed.has(id) && <div className="ppd-credit"><CircleCheck size={13} /> {completed.get(id)} görev tamamladı</div>}
                     </div>

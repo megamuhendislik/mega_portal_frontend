@@ -4,7 +4,7 @@ import {
     GitBranch, Images, Lightbulb, MessageCircle, Plus, Search, SearchX, ThumbsUp, UsersRound, X,
 } from 'lucide-react';
 import { formatIstanbulDate } from '../../../utils/dateUtils';
-import { byId, departmentNames, initials, labels, matching, nameOf, noteId, orderProjects, progressFor, projectScreens, proposalKinds } from './board';
+import { byId, departmentNames, initials, labels, matching, memberRoles, nameOf, noteId, orderProjects, progressFor, projectScreens, proposalKinds } from './board';
 import BoardFilters from './BoardFilters';
 import { ProjectScreen } from './ProjectScreen';
 import '@fontsource-variable/caveat';
@@ -39,9 +39,10 @@ function CardTeam({team, data, project}) {
         {!!members.length && <span className="pp-team-people">
             {members.slice(0, 6).map(id => {
                 const name = nameOf(data, id);
+                const roles = memberRoles(team, id);
                 return <span key={id}>
                     <span className="pp-initials" aria-hidden="true">{initials(name)}</span>
-                    <span>{name}</span>
+                    <span>{name}{roles && <small>{roles}</small>}</span>
                 </span>;
             })}
             {members.length > 6 && <span>+{members.length - 6} kişi daha</span>}
