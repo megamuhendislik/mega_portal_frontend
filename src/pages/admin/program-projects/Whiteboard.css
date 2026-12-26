@@ -6,8 +6,9 @@
     gap: 7px;
 }
 .pp-board-tools { gap: 10px 18px; flex-wrap: wrap; margin-bottom: 20px; }
+#pp-board-options { flex-basis: 100%; min-width: 0; }
+#pp-board-options .pp-hide-done { margin-top: 6px; }
 .pp-filters {
-    flex-basis: 100%;
     display: grid;
     grid-template-columns: minmax(0, 1.45fr) minmax(0, 1.23fr) repeat(2, minmax(0, 1fr));
     gap: 10px;
@@ -78,7 +79,6 @@
 .pp-create { margin-left: auto; gap: 10px; }
 .pp-create button { min-height: 38px; border-radius: 9px; }
 .pp-create .pp-main { box-shadow: 0 2px 4px #153a7921; }
-.pp-idea-prompt { display: none; }
 .pp .pp-new-idea {
     background: #fff6cf;
     color: #734415;
@@ -137,7 +137,7 @@
 .pp-note[data-status=REVIEW] { --sheet: #ffe7d6; --tape: #f2ae87; }
 :is(.pp-note, .ppd-overview):is([data-status=DONE], [data-status=ACCEPTED]) { --sheet: #daf5e9; --tape: #83cfb1; }
 :is(.pp-note, .ppd-overview):is([data-status=PAUSED], [data-status=DECLINED]) { --sheet: #edf1f6; --tape: #a9b6c8; }
-.pp-whiteboard[data-list=false] :is(.pp-note, .pp-invite, .pp-idea-prompt) {
+.pp-whiteboard[data-list=false] :is(.pp-note, .pp-invite) {
     position: relative;
     background: linear-gradient(160deg, #ffffff45, transparent 48%, #10254005), var(--sheet);
     border: 1px solid #1b39510e;
@@ -145,7 +145,7 @@
     box-shadow: inset 0 1px #ffffff63, 0 1px 2px #243c5714, 1px 5px 8px -4px #23364e36;
 }
 .ppd-paper::before,
-.pp-whiteboard[data-list=false] :is(.pp-note, .pp-invite, .pp-idea-prompt)::before {
+.pp-whiteboard[data-list=false] :is(.pp-note, .pp-invite)::before {
     content: '';
     position: absolute;
     top: -5px;
@@ -159,7 +159,7 @@
     opacity: .82;
     pointer-events: none;
 }
-.pp-whiteboard[data-list=false] :is(.pp-note, .pp-invite, .pp-idea-prompt)::after {
+.pp-whiteboard[data-list=false] :is(.pp-note, .pp-invite)::after {
     content: '';
     position: absolute;
     bottom: -1px;
@@ -186,12 +186,6 @@
     flex-direction: column;
     padding: 24px 22px 18px;
     color: #394b60;
-}
-.pp-whiteboard[data-list=false] .pp-invite .pp-clear {
-    color: var(--ink-pen);
-    background: #ffffffa8;
-    border-radius: 7px;
-    padding-inline: 12px;
 }
 .pp-whiteboard[data-list=false] .pp-invite > svg { color: var(--ink-pen); transform: rotate(-9deg); }
 .pp-note > * { margin-inline: var(--inset); align-self: stretch; }
@@ -306,7 +300,7 @@
     .pp-team-people { grid-template-columns: minmax(0, 1fr); }
 }
 @container workshop (min-width: 860px) {
-    .pp-whiteboard {
+    .pp-whiteboard:has([data-lane=proposals]) {
         display: grid;
         grid-template-columns: minmax(0, 1fr) clamp(245px, 26cqw, 320px);
         column-gap: var(--inset);
@@ -315,30 +309,18 @@
         border-left: 2px dashed #c3d1df;
         padding-left: var(--inset);
     }
-    .pp-board-jump, .pp-create .pp-new-idea { display: none; }
+    .pp-board-jump { display: none; }
     .pp-whiteboard [data-lane=proposals] > header { min-height: 38px; }
     .pp-whiteboard [data-lane=proposals] .pp-notes { grid-template-columns: minmax(0, 1fr); }
-    .pp-idea-prompt {
-        display: grid;
-        gap: 14px;
-        padding: 23px 16px 17px;
-        color: #624415;
-        font-size: 13.5px;
-        line-height: 1.5;
-        background: var(--sheet);
-        border-radius: 10px;
-    }
-    .pp-idea-prompt:not(:last-child) { margin-bottom: 30px; }
-    .pp-idea-prompt .pp-new-idea { background: #fffdf3; }
 }
 @container workshop (width < 860px) {
-    .pp-whiteboard [data-lane=proposals]:has(.pp-idea-prompt:last-child) { display: none; }
     .pp-lane + .pp-lane { margin-top: 30px; padding-top: 21px; border-top: 2px dashed #c3d1df; }
 }
-@container workshop (max-width: 1350px) {
-    .pp-notes { grid-template-columns: repeat(2, minmax(0,1fr)); }
+@container workshop (860px <= width <= 1350px) {
+    .pp-whiteboard [data-lane=projects]:not(:only-child) .pp-notes { grid-template-columns: repeat(2, minmax(0,1fr)); }
 }
 @container workshop (max-width: 1050px) {
+    .pp-notes { grid-template-columns: repeat(2, minmax(0,1fr)); }
     .pp-filters:has(> :nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @container workshop (max-width: 809px) {
@@ -351,7 +333,7 @@
     .pp-whiteboard[data-list=false] .pp-notes { row-gap: 28px; }
     .pp-notes { grid-template-columns: minmax(0, 1fr); }
     .pp-lane > header { gap: 8px; margin-bottom: 13px; }
-    .pp-board-tools { gap: 4px 10px; margin-bottom: 12px; }
+    .pp-board-tools { gap: 9px; margin-bottom: 12px; }
     .pp-filter select { font-size: 12.5px; padding-inline: 30px 23px; }
     .pp-filter svg:first-child { left: 9px; }
     .pp-filter svg:last-child { right: 6px; }

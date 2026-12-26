@@ -114,27 +114,55 @@
 .ppq-steps li[aria-current] { color: var(--ppq-accent); }
 .ppq-steps li[aria-current] span { background: var(--ppq-accent); color: white; }
 .ppq-steps li[data-done="true"] span { background: #e2f6ef; color: #127453; }
-.ppq-tabs { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.ppq-tabs button {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    align-content: start;
+.ppq-form fieldset { gap: 14px; }
+.ppq-form .ppq-tabs {
+    display: flex;
+    gap: 4px;
+    background: #f0f4f9;
+    padding: 4px;
+    border-radius: 12px;
+}
+.ppq-form .ppq-tabs button {
+    display: flex;
+    flex: 1 1 0;
+    justify-content: center;
     align-items: center;
     gap: 6px;
-    text-align: left;
-    border: 1px solid var(--ppq-line);
-    background: white;
-    border-radius: 12px;
-    font-weight: 650;
-    padding: 14px;
+    color: #465e79;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font-weight: 600;
+    padding-block: 9px;
 }
-.ppq-tabs button small { grid-column: 1 / -1; font-weight: 400; }
-.ppq-tabs button:hover:enabled { border-color: #9bb7f6; }
-.ppq-tabs button[aria-pressed="true"] {
+.ppq-form .ppq-tabs button:hover { color: var(--ppq-accent); }
+.ppq-form .ppq-tabs button[aria-pressed="true"] {
+    color: #734415;
+    background: #fff6cf;
+    border-color: #e6c66c;
+}
+.ppq-form .ppq-context {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 13px;
+    background: #fff9e2;
+    border-left: 3px solid #efbf58;
+    border-radius: 4px 10px 10px 4px;
+}
+.ppq-form .ppq-context small { display: block; color: #734415; }
+.ppq-form .ppq-context button { flex-shrink: 0; }
+.ppq-form .ppq-authors summary {
+    cursor: pointer;
     color: var(--ppq-accent);
-    background: #f3f7ff;
-    border-color: var(--ppq-accent);
-    box-shadow: inset 0 0 0 .5px currentColor;
+    font-size: 13px;
+    font-weight: 600;
+    padding-block: 6px;
+}
+.ppq-form .ppq-authors .ppq-field { margin-top: 6px; }
+@media (min-width: 581px) {
+    .ppq-form fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ppq-form fieldset > :not(.ppq-half) { grid-column: 1 / -1; }
 }
 .ppq-form .ppq-subject { font-size: 17px; font-weight: 650; letter-spacing: -.02em; }
 .ppq-form .ppq-upload { border: 1px dashed #bccbe0; border-radius: 10px; padding: 12px; background: #f7f9fc; }
@@ -143,6 +171,7 @@
 .ppq-footer { border-top: 1px solid var(--ppq-line); padding-top: 16px; }
 .ppq-footer .ppq-actions { justify-content: space-between; }
 .ppq-footer .ppq-btn { min-height: 41px; padding-inline: 17px; font-size: 14px; }
+.ppq-footer .ppq-btn.ppq-primary:hover:enabled { color: white; }
 .ppq-footer [role="alert"] { padding-bottom: 10px; }
 
 /* Fikir ve karar */
@@ -248,10 +277,9 @@
     .ppq-steps, .ppq-steps li { gap: 5px; font-size: 12px; }
     .ppq-steps span { width: 21px; height: 21px; }
     .ppq-steps li:not(:last-child)::after { margin-inline: 0; }
-    .ppq-tabs { gap: 7px; grid-template-columns: 1fr; }
-    .ppq-tabs button { font-size: 13px; padding: 9px 11px; gap: 1px 9px; }
-    .ppq-tabs button svg { grid-row: span 2; }
-    .ppq-tabs button small { grid-column: 2; }
+    .ppq-form .ppq-tabs button { font-size: 12px; min-height: 40px; }
+    .ppq-form .ppq-tabs button svg { display: none; }
+    .ppq-form .ppq-context { flex-wrap: wrap; gap: 6px; }
     .ppq-review { padding: 13px; }
     .ppq-thread form { padding: 9px; }
     .ppq-thread form .ppq-actions button { min-height: 38px; padding-inline: 7px; }

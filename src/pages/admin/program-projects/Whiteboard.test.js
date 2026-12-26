@@ -67,7 +67,7 @@ test('Atölye panosu', async t => {
         assert.match(html, /2\/3 görev/);
         assert.match(html, /%67/);
         assert.match(html, /Ekip atanmadı/);
-        assert.match(html, /Henüz görev yok/);
+        assert.doesNotMatch(html, /Henüz görev yok|0\/0 görev/);
         assert.match(html, /İpek Kaya/);
         assert.match(html, /2 mesaj/);
         assert.match(html, /3 destek/);
@@ -78,6 +78,9 @@ test('Atölye panosu', async t => {
         const entry = {...data, departments:[{id:7,name:'Yazılım Grubu'}],
             projects:[{...data.projects[0],departments:[7]}, data.projects[1]]};
         const html = render({department:'7'}, entry);
+        assert.match(html, /aria-expanded="false" aria-controls="pp-board-options"/);
+        assert.match(html, /id="pp-board-options" hidden/);
+        assert.match(html, /Filtreler<span class="pp-count">1<\/span>/);
         assert.match(html, /Yazılım Grubu \(1\)/);
         assert.match(html, /pp-card-departments/);
         assert.match(html, /1 proje, 1 öneri/);
@@ -137,16 +140,13 @@ test('Atölye panosu', async t => {
             assert.doesNotMatch(member, /Yeni proje/);
         }
     });
-    await t.test('Yan sütun boşken, doluyken ve filtreleme sırasında fikir eklenebilir', () => {
+    await t.test('Fikir ekleme tek yerde kalır ve boş öneri sütunu yer kaplamaz', () => {
         for (const html of [render({}), render({list:true}), render({search:'Yok'}), render({}, {...data, proposals:[]})]) {
-            const [projects, proposals] = html.split('data-lane="proposals"');
-            assert.match(projects, /Yeni fikir ekle/);
-            assert.equal(proposals.match(/Yeni fikir ekle/g)?.length, 1);
-            assert.doesNotMatch(proposals, /İlk öneriyi yaz/);
-            if (proposals.includes('pp-board-proposals-1')) {
-                assert.ok(proposals.indexOf('Yeni fikir ekle') < proposals.indexOf('pp-board-proposals-1'));
-            }
+            assert.equal(html.match(/Yeni fikir ekle/g)?.length, 1);
+            assert.equal(html.match(/Yeni proje<\/button>/g)?.length, 1);
+            assert.ok(html.indexOf('Yeni fikir ekle') < html.indexOf('class="pp-notes"') || !html.includes('class="pp-notes"'));
         }
+        assert.doesNotMatch(render({}, {...data, proposals:[]}), /data-lane="proposals"/);
     });
     await t.test('Özel erişim olmayan önerinin yazar ve mesajları görünmez', () => {
         const html = render({}, {...data, proposals:[{...data.proposals[0],private:false}]});

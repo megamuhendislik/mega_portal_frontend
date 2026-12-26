@@ -1,7 +1,7 @@
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
     ArrowDown, ArrowUpRight, Building2, CalendarDays, CheckCircle2, CircleDashed, CirclePause, CodeXml, FlaskConical, Folder,
-    GitBranch, Images, Lightbulb, MessageCircle, Plus, Search, SearchX, ThumbsUp, UsersRound, X,
+    GitBranch, Images, Lightbulb, MessageCircle, Plus, Search, SearchX, SlidersHorizontal, ThumbsUp, UsersRound, X,
 } from 'lucide-react';
 import { formatIstanbulDate } from '../../../utils/dateUtils';
 import { byId, departmentNames, initials, labels, matching, memberRoles, nameOf, noteId, orderProjects, progressFor, projectScreens, projectVersion, proposalKinds } from './board';
@@ -14,10 +14,7 @@ const lanes = {
         title: 'Projeler', icon: Folder, action: 'Yeni proje',
         hint: 'Mevcut bir uygulamayı veya yeni bir projeyi panoya ekle.',
     },
-    proposals: {
-        title: 'Öneriler', icon: Lightbulb, action: 'Yeni fikir ekle',
-        hint: 'Yeni bir proje öner veya kullandığın bir uygulama için geliştirme iste.',
-    },
+    proposals: { title: 'Öneriler', icon: Lightbulb },
 };
 const statusIcons = { PLANNED: CircleDashed, ACTIVE: CodeXml, TESTING: FlaskConical, DONE: CheckCircle2, PAUSED: CirclePause };
 const resolved = new Set(['DONE', 'ACCEPTED', 'DECLINED']);
@@ -71,12 +68,10 @@ function ProjectNote({item, data, list}) {
             <span className="pp-screen-count"><Images size={14}/>{screens.length}</span>
         </span>}
         {item.purpose && <span className="pp-note-body">{item.purpose}</span>}
-        {(data.admin || item.private) && (!!total || item.status !== 'DONE' || !version.label) && <span className="pp-note-extra">
-            {total ? <>
-                <span>{done}/{total} görev</span>
-                <progress value={done} max={total} aria-label="Tamamlanan görevler"/>
-                <span>%{percent}</span>
-            </> : 'Henüz görev yok'}
+        {(data.admin || item.private) && total > 0 && <span className="pp-note-extra">
+            <span>{done}/{total} görev</span>
+            <progress value={done} max={total} aria-label="Tamamlanan görevler"/>
+            <span>%{percent}</span>
         </span>}
         <CardTeam team={team} data={data} project={item}/>
     </>;
@@ -103,13 +98,7 @@ function ProposalNote({item, data, replies}) {
     </>;
 }
 
-function NewIdeaButton({edit}) {
-    return <button type="button" className="pp-alt pp-new-idea" onClick={() => edit('proposals')}>
-        <Lightbulb size={16} aria-hidden="true"/>{lanes.proposals.action}
-    </button>;
-}
-
-function Lane({kind, data, items, edit, select, reset, headerRef, messageCounts, list}) {
+function Lane({kind, data, items, edit, select, reset, headerRef, messageCounts, list, jump}) {
     const {title, icon: Icon, hint} = lanes[kind];
     const projects = kind === 'projects';
     const Note = projects ? ProjectNote : ProposalNote;
@@ -119,23 +108,19 @@ function Lane({kind, data, items, edit, select, reset, headerRef, messageCounts,
         <header ref={headerRef} tabIndex={-1}>
             <h2 id={heading} className="pp-section-heading"><Icon size={20} aria-hidden="true"/>{title}</h2>
             <span className="pp-count">{items.length}</span>
+            {jump}
             {projects && <div className="pp-create">
                 {data.admin && <button type="button" className="pp-main" onClick={() => edit('projects')}>
                     <Plus size={17}/>{lanes.projects.action}
                 </button>}
-                <NewIdeaButton edit={edit}/>
+                <button type="button" className="pp-alt pp-new-idea" onClick={() => edit('proposals')}>
+                    <Lightbulb size={16} aria-hidden="true"/>Yeni fikir ekle
+                </button>
             </div>}
         </header>
-        {!projects && <div className="pp-idea-prompt">
-            <span>{hint}</span>
-            <NewIdeaButton edit={edit}/>
-        </div>}
         {empty && projects && <div className="pp-invite">
             {!list && <Folder size={30} strokeWidth={1.6} aria-hidden="true"/>}
             <span>{data.admin ? hint : 'Henüz yayımlanmış proje yok. Yeni bir fikir önererek başlayabilirsin.'}</span>
-            {data.admin && <button type="button" className="pp-clear" onClick={() => edit('projects')}>
-                <Plus size={15}/>İlk projeyi ekle
-            </button>}
         </div>}
         {!!items.length && <div className="pp-notes">
             {items.map(item => <button type="button" key={item.id} className="pp-note"
@@ -152,6 +137,7 @@ function Lane({kind, data, items, edit, select, reset, headerRef, messageCounts,
 
 export default function Whiteboard({data, edit, select, filters = {}, setFilters, controls}) {
     const proposalHeading = useRef(null);
+    const [showFilters, setShowFilters] = useState(false);
     const messageCounts = useMemo(() => {
         const counts = new Map();
         for (const {proposal} of data.messages) {
@@ -160,6 +146,7 @@ export default function Whiteboard({data, edit, select, filters = {}, setFilters
         return counts;
     }, [data.messages]);
     const { search = '', openOnly = false, order, projects: projectStatus, proposals: proposalStatus } = filters;
+    const filterCount = [openOnly, projectStatus, proposalStatus, order, filters.department, filters.team].filter(Boolean).length;
     const hasCards = !!(data.projects.length || data.proposals.length);
     const results = kind => matching(data, kind, search, filters[kind], filters).filter(item => !openOnly || !resolved.has(item.status));
     const projects = orderProjects(results('projects'), order, data.progress);
@@ -169,36 +156,42 @@ export default function Whiteboard({data, edit, select, filters = {}, setFilters
     return <>
         <header className="pp-board-tools">
             {hasCards && <>
-            <label className="pp-search">
-                <Search size={17}/>
-                <input type="search" placeholder="Proje, ekip veya kişi ara" aria-label="Panoda ara"
-                    value={search} onChange={e => setFilters({...filters, search:e.target.value})}/>
-            </label>
-            <button type="button" className="pp-hide-done" aria-pressed={openOnly}
-                onClick={() => setFilters({...filters, openOnly:!openOnly,
-                    projects: resolved.has(projectStatus) ? '' : projectStatus,
-                    proposals: resolved.has(proposalStatus) ? '' : proposalStatus})}>
-                <span aria-hidden="true"/>Sonuçlananları gizle
-            </button>
-            {!!data.proposals.length && <button type="button" className="pp-board-jump"
+                <label className="pp-search">
+                    <Search size={17}/>
+                    <input type="search" placeholder="Proje, ekip, kişi ara" aria-label="Panoda ara"
+                        value={search} onChange={e => setFilters({...filters, search:e.target.value})}/>
+                </label>
+                <button type="button" className="pp-alt" aria-expanded={showFilters} aria-controls="pp-board-options"
+                    onClick={() => setShowFilters(!showFilters)}>
+                    <SlidersHorizontal size={16} aria-hidden="true"/>Filtreler
+                    {filterCount > 0 && <span className="pp-count">{filterCount}</span>}
+                </button>
+            </>}
+            {controls}
+            {hasCards && <div id="pp-board-options" hidden={!showFilters}>
+                <BoardFilters data={data} filters={filters} setFilters={setFilters}/>
+                <button type="button" className="pp-hide-done" aria-pressed={openOnly}
+                    onClick={() => setFilters({...filters, openOnly:!openOnly,
+                        projects: resolved.has(projectStatus) ? '' : projectStatus,
+                        proposals: resolved.has(proposalStatus) ? '' : proposalStatus})}>
+                    <span aria-hidden="true"/>Sonuçlananları gizle
+                </button>
+            </div>}
+            {hasCards && !!(search.trim() || filterCount) && <div className="pp-board-results">
+                <span role="status">{projects.length} proje, {proposals.length} öneri</span>
+                <button type="button" className="pp-clear" onClick={common.reset}><X size={14}/>Sıfırla</button>
+            </div>}
+        </header>
+        <div className="pp-whiteboard" data-list={!!filters.list}>
+            <Lane {...common} kind="projects" items={projects} jump={!!data.proposals.length && <button type="button" className="pp-board-jump"
                 onClick={() => {
                     const target = proposalHeading.current;
                     target.focus({preventScroll:true});
                     target.scrollIntoView({block:'start', behavior:'instant'});
                 }}>
                 Öneriler ({proposals.length}) <ArrowDown size={14}/>
-            </button>}
-            </>}
-            {controls}
-            {hasCards && <BoardFilters data={data} filters={filters} setFilters={setFilters}/>}
-            {hasCards && (search.trim() || openOnly || projectStatus || proposalStatus || order || filters.department || filters.team) && <div className="pp-board-results">
-                <span role="status">{projects.length} proje, {proposals.length} öneri</span>
-                <button type="button" className="pp-clear" onClick={common.reset}><X size={14}/>Sıfırla</button>
-            </div>}
-        </header>
-        <div className="pp-whiteboard" data-list={!!filters.list}>
-            <Lane {...common} kind="projects" items={projects}/>
-            <Lane {...common} kind="proposals" items={proposals} headerRef={proposalHeading} messageCounts={messageCounts}/>
+            </button>}/>
+            {!!data.proposals.length && <Lane {...common} kind="proposals" items={proposals} headerRef={proposalHeading} messageCounts={messageCounts}/>}
         </div>
     </>;
 }

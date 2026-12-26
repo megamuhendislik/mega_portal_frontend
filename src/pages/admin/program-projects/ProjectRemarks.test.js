@@ -79,9 +79,13 @@ test('Proje özeti, yorum ve özel görüşme farklı yetkilere göre gösterili
     await t.test('Katılım durumunda sadece kendi başvurusu dikkate alınır', () => {
         const attempt = { ...sample, id:5, kind:'JOIN', status:'PENDING', applicant:2, message:'Başkasının mesajı' };
         const project = { private:false, published:true, can_read_remarks:true };
-        assert.match(render(project, { applications:[attempt] }), /Ekibe başvur/);
+        const initial = render(project, { applications:[attempt] });
+        assert.match(initial, /Ekibe başvur.*Not ekle/s);
+        assert.doesNotMatch(initial, /<textarea/);
+        assert.ok(initial.indexOf('Ekibe başvur') < initial.indexOf('Proje özeti'));
+        assert.equal(initial.match(/Ekibe başvur/g).length, 1);
         const view = render(project, { applications:[attempt, { ...attempt, id:6, applicant:1, message:'Katılım isteğim' }] });
-        assert.match(view, /Katılım başvurun bekliyor/);
+        assert.match(view, /Başvurun onay bekliyor/);
         assert.doesNotMatch(view, /Başkasının mesajı|Ekibe başvur|Değerlendir/);
     });
     const ready = render({ status: 'DONE', team: 12, authorized: true, app_url: 'https://example.org/' }, {

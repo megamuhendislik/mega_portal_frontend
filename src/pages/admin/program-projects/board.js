@@ -3,6 +3,22 @@ export const labels = {
     NEW: 'Yeni', REVIEW: 'İncelemede', ACCEPTED: 'Kabul edildi', DECLINED: 'Reddedildi',
 };
 export const proposalKinds = { NEW: 'Yeni proje', IMPROVE: 'Geliştirme', REVISION: 'Revizyon' };
+export const panelTitles = { teams: 'Ekipler', applications: 'Başvurular', inbox: 'Gelen talepler' };
+export const canEditRequests = data => data?.admin === true && data.can_edit_requests === true;
+export const isPendingIdea = idea => idea.status === 'NEW' || idea.status === 'REVIEW';
+
+export function pendingRequestCount(data) {
+    const pending = data.applications.filter(item =>
+        item.status === 'PENDING' && (data.admin || item.applicant === data.me));
+    return pending.length + (canEditRequests(data) ? data.proposals.filter(isPendingIdea).length : 0);
+}
+
+export function boardDrawer(section, data) {
+    if (section === 'inbox' && !canEditRequests(data)) return null;
+    // Eski bildirim bağlantılarından da yöneticinin tek gelen kutusuna git.
+    if (section === 'applications' && canEditRequests(data)) return 'inbox';
+    return Object.hasOwn(panelTitles, section) ? section : null;
+}
 export const projectRoles = [
     'Yazılım', 'Koordinatör', 'Proje Sorumlusu', 'Kalite Kontrol',
     'Teknik Danışman', 'Teknik Kontrol', 'Test ve Doğrulama',

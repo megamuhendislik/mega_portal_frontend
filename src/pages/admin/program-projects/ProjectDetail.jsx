@@ -8,8 +8,8 @@ import {
 import { formatIstanbulDate } from '../../../utils/dateUtils';
 import { Thread } from './Proposal';
 import ProjectCover from './ProjectCover';
-import { byId, departmentNames, initials, isThreadMessage, labels, memberRoles, progressFor, projectScreens, projectVersion, roleNames } from './board';
-import { hasPendingJoin } from './joinRequests';
+import { byId, canEditRequests, departmentNames, initials, isPendingIdea, isThreadMessage, labels, memberRoles, progressFor, projectScreens, projectVersion, proposalKinds, roleNames } from './board';
+import JoinRequest from './JoinRequest';
 import RolePicker from './RolePicker';
 import ProjectRemarks from './ProjectRemarks';
 import { ProjectGallery } from './ProjectScreen';
@@ -18,7 +18,7 @@ import './ProjectDetail.css';
 const taskStatus = { TODO: 'Sırada', DOING: 'Yapılıyor', DONE: 'Tamamlandı' };
 const taskIcons = { TODO: Circle, DOING: CircleDot, DONE: CircleCheck };
 const requests = {
-    JOIN: ['Ekibe katılma', 'Nasıl katkı sağlamak istersin?', 'Başvurun iletildi. Katkı teklifin için teşekkürler!'],
+    JOIN: ['Ekibe katılma'],
     ACCESS: ['Uygulamaya erişim', 'Uygulamayı hangi iş için kullanacaksın?', 'Erişim talebin iletildi.'],
     SUPPORT: ['Destek talebi', 'Nerede yardıma ihtiyacın var?', 'Talebin iletildi. Yanıtı başvurularında görebilirsin.'],
     BUG: ['Hata bildirimi', 'Hangi adımlarda ne oldu? Ne olmasını bekliyordun?', 'Bildirimin iletildi. Uygulamayı iyileştirmemize yardımcı oldun.'],
@@ -263,8 +263,10 @@ function applicationSource(data, item) {
     return { project, source: item.proposal ? proposal : project };
 }
 
-function ApplicationRow({ item, data, select, run }) {
+function ApplicationRow({ item, data, select, run, inbox = false }) {
     const [deciding, setDeciding] = useState(false);
+    const [editing, setEditing] = useState(null);
+    const editable = inbox && canEditRequests(data) && item.status === 'PENDING';
     const { source, project } = applicationSource(data, item);
     const canAccept = item.kind !== 'JOIN' || !!project;
     const resolved = item.kind === 'SUPPORT' || item.kind === 'BUG';
@@ -287,10 +289,27 @@ function ApplicationRow({ item, data, select, run }) {
                     <div className="ppd-actions ppd-note">{person(data, item.applicant)} <time dateTime={item.created_at}>{formatIstanbulDate(item.created_at)}</time></div>
                 </div>
             </div>
-            {data.admin && item.status === 'PENDING' && <Button onClick={() => setDeciding(true)}>Değerlendir</Button>}
+            {data.admin && item.status === 'PENDING' && <div className="ppd-actions">
+                {editable && <Button icon={<Pencil size={15}/>} onClick={() => setEditing(item)}>Düzenle</Button>}
+                <Button onClick={() => setDeciding(true)}>Değerlendir</Button>
+            </div>}
         </div>
         {source && <button className="ppd-link" onClick={() => select(item.proposal ? 'proposals' : 'projects', source.id)}>{source.title}</button>}
         <p>{item.message}</p>
+        {item.edited_at && <details className="ppd-original">
+            <summary>Yönetici düzenledi · İlk metni göster</summary>
+            <p>{item.original_message}</p>
+        </details>}
+        {editable && editing && <Editor title="Talebi düzenle" submitLabel="Değişiklikleri kaydet"
+            onClose={() => setEditing(null)} disabled={item.message !== editing.message}
+            onSave={({message}) => run('post', '/program-applications/' + item.id + '/edit-message/',
+                {message: message.trim(), expected_message: editing.message}, 'Talep metni güncellendi.')}>
+            <div><b>{person(data, item.applicant)}</b><p className="ppd-note">{requests[item.kind][0]} · {source?.title}</p></div>
+            <label>Talep metni<Input.TextArea name="message" required rows={6} maxLength={3000} defaultValue={editing.message}/></label>
+            {item.message !== editing.message
+                ? <p className="ppd-error" role="alert">Talep değişti. Güncel metni görmek için pencereyi yeniden aç.</p>
+                : <p className="ppd-note">Başvuru sahibi düzenlemeyi ve ilk metni görebilir. Talep değerlendirmede kalır.</p>}
+        </Editor>}
         {item.role && <p><b>Projedeki roller</b> {roleNames(item.role).join(' · ')}</p>}
         {item.feedback && <div className="ppd-feedback"><b>Yönetici yanıtı</b><p>{item.feedback}</p></div>}
         {item.status === 'ACCEPTED' && item.kind === 'JOIN' && project && <button className="ppd-link" onClick={() => select('projects', project.id)}>
@@ -314,35 +333,73 @@ function ApplicationRow({ item, data, select, run }) {
     </article>;
 }
 
-export function Applications({ data, run, select }) {
-    const [filter, setFilter] = useState('ALL');
+export function IncomingRequests(props) {
+    return canEditRequests(props.data) ? <RequestList {...props} inbox/> : null;
+}
+
+export function Applications(props) {
+    return <RequestList {...props} inbox={false}/>;
+}
+
+function RequestList({ data, run, select, edit, inbox }) {
+    const initialStatus = inbox ? 'PENDING' : 'ALL';
     const [search, setSearch] = useState('');
+    const [filter, setFilter] = useState('ALL');
+    const [status, setStatus] = useState(initialStatus);
     const term = search.trim().toLocaleLowerCase('tr-TR');
-    const entries = data.applications.filter(item => data.admin || item.applicant === data.me);
-    const matching = entries.filter(item => {
-        if (filter !== 'ALL' && item.status !== filter) return false;
-        if (!term) return true;
-        const { project, source } = applicationSource(data, item);
-        const text = [person(data, item.applicant), requests[item.kind][0], source?.title, project?.title, item.message];
-        return text.join(' ').toLocaleLowerCase('tr-TR').includes(term);
+    const matches = (...fields) => fields.join(' ').toLocaleLowerCase('tr-TR').includes(term);
+    const byStatus = value => status === 'ALL' || status === value;
+    const applications = data.applications.filter(item => {
+        if (!data.admin && item.applicant !== data.me) return false;
+        if (!byStatus(item.status) || (filter !== 'ALL' && filter !== item.kind)) return false;
+        const { source, project } = applicationSource(data, item);
+        return matches(person(data, item.applicant), source?.title, project?.title, requests[item.kind][0], item.message);
     }).sort((a, b) => Number(b.status === 'PENDING') - Number(a.status === 'PENDING'));
-    return <section className="ppd ppd-requests">
-        <div className="ppd-spread">
-            <h2>{data.admin ? 'Başvurular ve destek talepleri' : 'Başvurularım'}</h2>
-            {entries.length > 0 && <div className="ppd-actions ppd-request-filters">
-                <Input prefix={<Search size={16} />} placeholder="Kişi, proje veya talep ara" aria-label="Başvurularda ara"
-                    value={search} onChange={event => setSearch(event.target.value)} allowClear />
-                <select aria-label="Başvuru durumuna göre filtrele" value={filter} onChange={event => setFilter(event.target.value)}>
-                    <option value="ALL">Tüm durumlar</option><option value="PENDING">Yanıt bekleyenler</option>
-                    <option value="ACCEPTED">Olumlu sonuçlananlar</option><option value="DECLINED">Reddedilenler</option>
-                </select>
-            </div>}
+    const authors = idea => (idea.authors || []).map(id => person(data, id)).join(', ');
+    const ideas = inbox && (filter === 'ALL' || filter === 'IDEA')
+        ? data.proposals.filter(idea => byStatus(isPendingIdea(idea) ? 'PENDING' : idea.status)
+            && matches(idea.title, idea.description, authors(idea), byId(data.projects, idea.project)?.title))
+        : [];
+    const filtered = term || filter !== 'ALL' || status !== initialStatus;
+    return <section className={inbox ? 'ppd ppd-requests ppd-inbox' : 'ppd ppd-requests'}>
+        {inbox && <p className="ppd-note"><LockKeyhole size={14} aria-hidden="true"/> Yalnızca Atölye yöneticileri görebilir.</p>}
+        <div className="ppd-actions ppd-request-filters">
+            <Input prefix={<Search size={16}/>} placeholder={inbox ? 'Kişi, proje veya talep ara' : 'Proje veya talep ara'}
+                aria-label={inbox ? 'Gelen taleplerde ara' : 'Başvurularda ara'}
+                value={search} onChange={event => setSearch(event.target.value)} allowClear/>
+            <select aria-label="Başvuru durumuna göre filtrele" value={status} onChange={event => setStatus(event.target.value)}>
+                <option value="PENDING">Yanıt bekleyenler</option>
+                <option value="ACCEPTED">Olumlu sonuçlananlar</option>
+                <option value="DECLINED">Reddedilenler</option>
+                <option value="ALL">Tüm durumlar</option>
+            </select>
+            {inbox && <select aria-label="Talep türü" value={filter} onChange={event => setFilter(event.target.value)}>
+                <option value="ALL">Tüm türler</option>
+                <option value="IDEA">Öneriler</option>
+                {Object.entries(requests).map(([kind, [label]]) => <option key={kind} value={kind}>{label}</option>)}
+            </select>}
         </div>
-        {!matching.length && <EmptySection icon={Inbox} title={entries.length ? 'Eşleşen başvuru bulunamadı' : 'Henüz başvuru yok'}>
-            {entries.length ? <Button onClick={() => { setSearch(''); setFilter('ALL'); }}>Filtreleri temizle</Button>
-                : <p>Ekibe katılma, erişim ve destek talepleriyle hata bildirimlerini burada takip edebilirsin.</p>}
+        {!applications.length && !ideas.length && <EmptySection icon={Inbox}
+            title={filtered ? 'Eşleşen talep yok' : inbox ? 'Bekleyen talep yok' : 'Henüz başvuru yok'}>
+            {filtered && <Button onClick={() => { setSearch(''); setFilter('ALL'); setStatus(initialStatus); }}>Filtreleri temizle</Button>}
         </EmptySection>}
-        {matching.map(item => <ApplicationRow {...{ item, data, select, run }} key={item.id} />)}
+        {inbox && !!applications.length && <h3>Başvurular <span className="pp-count">{applications.length}</span></h3>}
+        {applications.map(item => <ApplicationRow key={'app-' + item.id} {...{item, data, run, select, inbox}}/>)}
+        {!!ideas.length && <h3>Öneriler <span className="pp-count">{ideas.length}</span></h3>}
+        {ideas.map(idea => <article key={'idea-' + idea.id} className="ppd-entry ppd-request">
+            <div className="ppd-spread">
+                <div className="ppd-request-owner">
+                    <span className="ppd-avatar"><Lightbulb size={18} aria-hidden="true"/></span>
+                    <div><div className="ppd-actions"><b>{proposalKinds[idea.kind]}</b>
+                        <span className="ppd-pill">{labels[idea.status]}</span></div>
+                        <div className="ppd-note">{authors(idea)}</div>
+                    </div>
+                </div>
+                {isPendingIdea(idea) && <Button icon={<Pencil size={15}/>} onClick={() => edit('proposals', idea)}>Düzenle</Button>}
+            </div>
+            <button className="ppd-link" onClick={() => select('proposals', idea.id)}>{idea.title}<ChevronRight size={15}/></button>
+            <p>{idea.description}</p>
+        </article>)}
     </section>;
 }
 
@@ -355,9 +412,7 @@ export function ApplicationEditor({ item, data, run, onClose }) {
     return <Editor title={title} onSave={save} submitLabel="Gönder" onClose={onClose}>
         <b>{source?.title}</b>
         <label>{prompt}<Input.TextArea name="message" rows={4} required maxLength={3000} /></label>
-        <p className="ppd-note">{item.kind === 'JOIN'
-            ? 'Başvurun Program Projeleri Yöneticilerinin onayına gider. Onaylandığında ekibe katılırsın.'
-            : 'Talebini Program Projeleri Yöneticileri değerlendirecek.'} Sonucu Başvurularım bölümünden takip edebilirsin.</p>
+        <p className="ppd-note">Atölye yöneticileri talebini değerlendirecek. Sonucu {canEditRequests(data) ? 'Gelen talepler' : 'Başvurularım'} bölümünde görebilirsin.</p>
     </Editor>;
 }
 
@@ -368,13 +423,21 @@ function ProjectActions({ item, data, apply, edit, comment }) {
     const request = kind => () => apply({ project: item.id, kind });
     const suggest = kind => () => edit('proposals', { project: item.id, kind });
     const items = [
-        { key: 'improve', label: 'Geliştirme öner', icon: <Lightbulb size={16} />, onClick: suggest('IMPROVE') },
+        { key: 'comment', label: 'Yorum yap', icon: <MessageSquareText size={16}/>, onClick: () => comment.current?.focus() },
         { key: 'revision', label: 'Revizyon iste', icon: <Pencil size={16} />, onClick: suggest('REVISION') },
     ];
+    if (ready && webLink(item.guide_url)) items.push({
+        key: 'guide', icon: <BookOpen size={16}/>,
+        label: <a href={item.guide_url} target="_blank" rel="noopener noreferrer">Kullanım kılavuzu</a>,
+    });
     if (ready && data.me) items.push(
         { type: 'divider' },
         { key: 'support', label: 'Destek iste', icon: <LifeBuoy size={16} />, onClick: request('SUPPORT') },
         { key: 'bug', label: 'Hata bildir', icon: <Bug size={16} />, onClick: request('BUG') },
+    );
+    if (data.admin) items.push(
+        { type: 'divider' },
+        { key: 'edit', label: 'Projeyi düzenle', icon: <Pencil size={16}/>, onClick: () => edit('projects', item) },
     );
     return <div className="ppd-actions ppd-project-actions">
         {ready && <>
@@ -385,15 +448,11 @@ function ProjectActions({ item, data, apply, edit, comment }) {
                     : data.me && <Button type="primary" icon={<KeyRound size={16} />} disabled={pending} onClick={request('ACCESS')}>
                         {pending ? 'Erişim talebin bekliyor' : 'Erişim talep et'}
                     </Button>}
-            {webLink(item.guide_url) && <Button href={item.guide_url} target="_blank" rel="noopener noreferrer" icon={<BookOpen size={16} />}>Kullanım kılavuzu</Button>}
         </>}
-        <Button icon={<MessageSquareText size={16} />} onClick={() => comment.current?.focus()}>Yorum yap</Button>
+        <Button className="pp-new-idea" icon={<Lightbulb size={16}/>} onClick={suggest('IMPROVE')}>Fikir öner</Button>
         <Dropdown menu={{ items }} trigger={['click']} autoFocus>
-            <Button className="pp-new-idea" icon={<Lightbulb size={16} />} aria-haspopup="menu">
-                {ready && data.me ? 'Öneri ve destek' : 'Yeni öneri'} <ChevronDown size={14} />
-            </Button>
+            <Button aria-haspopup="menu">Diğer işlemler <ChevronDown size={14}/></Button>
         </Dropdown>
-        {data.admin && <Button onClick={() => edit('projects', item)} icon={<Pencil size={15} />}>Projeyi düzenle</Button>}
     </div>;
 }
 
@@ -442,13 +501,10 @@ function MemberOrderEditor({ item, team, data, run, onClose }) {
     </Editor>;
 }
 
-function Team({ team, data, select, edit, item, apply, internal, run }) {
+function Team({ team, data, select, edit, item, internal, run }) {
     const [ordering, setOrdering] = useState(false);
     const canOrder = data.admin && Array.isArray(item.member_order) && Number.isInteger(item.last_member_count)
         && (item.last_member_count > 1 || item.member_order.length - item.last_member_count > 1);
-    const joining = hasPendingJoin(data, { project: item.id });
-    const applied = joining || data.applications.some(entry => entry.applicant === data.me && entry.kind === 'JOIN'
-        && entry.project === item.id);
     const completed = new Map();
     if (internal) {
         for (const task of data.tasks) {
@@ -484,19 +540,8 @@ function Team({ team, data, select, edit, item, apply, internal, run }) {
                         onClick={() => setOrdering(true)}><ArrowDownUp size={15} aria-hidden="true"/>Sırayı düzenle</button>}
                     {canOrder && ordering && <MemberOrderEditor {...{ item, team, data, run }} onClose={() => setOrdering(false)}/>}
                 </> : <p className="ppd-note">Ekip henüz belirlenmedi.</p>}
-                {data.me && !team?.members.includes(data.me) && <>
-                    <Button className="ppd-join" block icon={<UserPlus size={16} />}
-                        disabled={joining} onClick={() => apply({ project: item.id, kind: 'JOIN' })}>
-                        {joining ? 'Katılım başvurun bekliyor' : 'Ekibe başvur'}
-                    </Button>
-                    {applied
-                        ? <button className="ppd-link" onClick={() => select('applications')}>Başvurularım<ChevronRight size={16} aria-hidden="true"/></button>
-                        : <p className="ppd-note">Başvurun onaylandığında ekibe katılırsın.</p>}
-                </>}
-                {data.admin && data.panel?.length > 0 && <div className="ppd-panel">
-                    <b>Program Projeleri Yöneticileri</b>
-                    {data.panel.map(id => <div key={id} className="ppd-note">{person(data, id)}</div>)}
-                </div>}
+                {internal && data.me && !team?.members.includes(data.me) &&
+                    <JoinRequest project={item.id} {...{data, run, select}}/>}
             </div>
         </div>
     </aside>;
@@ -584,9 +629,13 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
             {back}
             {internal
                 ? <ProjectActions {...{ item, data, apply, edit, comment }} />
-                : <Button type="primary" icon={<Lightbulb size={16} />} onClick={() => edit('proposals', { project: item.id, kind: 'IMPROVE' })}>
-                    Fikir öner
-                </Button>}
+                : <div className="ppd-actions ppd-project-actions">
+                    <Button className="pp-new-idea" icon={<Lightbulb size={16} />} onClick={() => edit('proposals', { project: item.id, kind: 'IMPROVE' })}>
+                        Fikir öner
+                    </Button>
+                    {data.me && !team?.members.includes(data.me) &&
+                        <JoinRequest project={item.id} {...{data, run, select}}/>}
+                </div>}
         </div>
         <div className="ppd-board">
             <div className="ppd-intro">
@@ -641,7 +690,7 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
                     </div>}
                 </div>
             </div>
-            <Team {...{ team, data, item, select, edit, apply, internal, run }} />
+            <Team {...{ team, data, item, select, edit, internal, run }} />
             {editVersion && versionMode && <VersionEditor {...{ item, version, run }} reset={versionMode === 'reset'}
                 onClose={() => setVersionMode(null)}/>}
             {internal ? <div className="ppd-workspace">

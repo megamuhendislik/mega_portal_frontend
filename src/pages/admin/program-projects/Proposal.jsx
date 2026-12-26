@@ -2,12 +2,12 @@ import { useId, useRef, useState } from 'react';
 import { Modal, Select } from 'antd';
 import {
     ArrowLeft, ArrowRight, Check, ClipboardCheck, Download, Eye, EyeOff, FileText, Heart, Lightbulb, LockKeyhole,
-    Megaphone, MessageCircle, MessagesSquare, Paperclip, PencilLine, Send, Sparkles, ThumbsUp, UserPlus, X,
+    Megaphone, MessageCircle, MessagesSquare, Paperclip, PencilLine, Send, Sparkles, ThumbsUp, X,
 } from 'lucide-react';
 import api from '../../../services/api';
 import { formatIstanbulDate, formatIstanbulTime } from '../../../utils/dateUtils';
 import { initials, isThreadMessage, labels, proposalKinds as kinds } from './board';
-import { hasPendingJoin } from './joinRequests';
+import JoinRequest from './JoinRequest';
 import './Proposal.css';
 
 const kindDetails = {
@@ -15,13 +15,13 @@ const kindDetails = {
     IMPROVE: [Sparkles, 'Bir projeye yeni bir özellik ekle.'],
     REVISION: [PencilLine, 'Mevcut bir özelliği değiştirmeyi öner.'],
 };
-const stages = ['Fikir', 'İhtiyaç', 'Çözüm'];
+const stages = ['Fikir', 'Ayrıntılar'];
 const fields = [
-    ['description', 'Bugün ne zor geliyor?', 'İş emrinin hangi tezgâhta beklediğini bulamıyoruz.', 1],
+    ['description', 'Bugün ne zor geliyor?', 'İş emrinin hangi tezgâhta beklediğini bulamıyoruz.', 0],
     ['units', 'Kullanacak birimler', 'Üretim, planlama ve sevkiyat', 1],
     ['frequency', 'Sıklık ve zaman kaybı', 'Günde 12 sorgu, yaklaşık 40 dakika', 1],
-    ['solution', 'Önerilen çözüm', 'İş emirlerini tek bir ekrandan izleyelim.', 2],
-    ['benefit', 'Beklenen fayda', 'Daha az telefon görüşmesiyle işleri daha hızlı planlayabiliriz.', 2],
+    ['solution', 'Önerilen çözüm', 'İş emirlerini tek bir ekrandan izleyelim.', 1],
+    ['benefit', 'Beklenen fayda', 'Daha az telefon görüşmesiyle işleri daha hızlı planlayabiliriz.', 1],
 ];
 const checks = {
     duplicate: 'Benzer uygulamalar ve devam eden projeler incelendi.',
@@ -83,6 +83,7 @@ export function ProposalEditor({ item, data, run, onClose }) {
     const editing = !!item?.id;
     const [kind, setKind] = useState(item?.kind || (item?.project ? 'IMPROVE' : 'NEW'));
     const [stage, setStage] = useState(0);
+    const [changingProject, setChangingProject] = useState(false);
     const [draft, setDraft] = useState(() => ({
         title: item?.title ?? '',
         project: item?.project ?? '',
@@ -93,11 +94,13 @@ export function ProposalEditor({ item, data, run, onClose }) {
     const [pending, setPending] = useState(false);
     const [error, setError] = useState('');
     const [invalid, setInvalid] = useState('');
+    const related = kind !== 'NEW' && data.projects.find(project => project.id === Number(draft.project));
     const last = stage === stages.length - 1;
     const stepper = useRef(null);
     function goTo(next) {
         setInvalid('');
         setError('');
+        setChangingProject(false);
         setStage(next);
         stepper.current?.focus();
         stepper.current?.scrollIntoView({ block: 'nearest' });
@@ -173,41 +176,47 @@ export function ProposalEditor({ item, data, run, onClose }) {
                 </li>)}
             </ol>
             <fieldset disabled={pending} key={stage}>
-                {stage === 0 ? <>
-                    <div className="ppq-tabs" role="group" aria-label="Öneri türü">
-                        {Object.entries(kinds).map(([key, label]) => {
-                            const [Icon, hint] = kindDetails[key];
-                            return <button type="button" key={key} aria-label={label} title={hint}
-                                disabled={key !== 'NEW' && !data.projects.length}
-                                onClick={() => { setKind(key); setInvalid(''); setError(''); }} aria-pressed={key === kind}>
-                                <Icon size={18}/>{label}<small>{hint}</small>
-                            </button>;
-                        })}
-                    </div>
-                    {!data.projects.length && <p className="ppq-tip">Geliştirme ve revizyon için önce bir proje oluşturulmalı.</p>}
-                    {kind !== 'NEW' && <label>İlgili proje
-                        <select {...field('project')}>
-                            <option value="">Proje seç</option>
-                            {data.projects.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
-                        </select>
-                    </label>}
+                {last ? <p className="ppq-subject">{draft.title}</p> : <>
+                    {related && !changingProject ? <div className="ppq-context">
+                        <div><small>{kinds[kind]}</small><strong>{related.title}</strong></div>
+                        <button type="button" className="ppq-btn" onClick={() => setChangingProject(true)}>
+                            <PencilLine size={15}/> Değiştir
+                        </button>
+                    </div> : <>
+                        {!!data.projects.length && <div className="ppq-tabs" role="group" aria-label="Öneri türü">
+                            {Object.entries(kinds).map(([key, label]) => {
+                                const [Icon, hint] = kindDetails[key];
+                                return <button type="button" key={key} title={hint}
+                                    onClick={() => { setKind(key); setInvalid(''); setError(''); }} aria-pressed={key === kind}>
+                                    <Icon size={16}/>{label}
+                                </button>;
+                            })}
+                        </div>}
+                        {kind !== 'NEW' && <label>İlgili proje
+                            <select {...field('project')}>
+                                <option value="">Proje seç</option>
+                                {data.projects.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
+                            </select>
+                        </label>}
+                    </>}
                     <label>Öneri başlığı
                         <input {...field('title')} maxLength={200} placeholder="Örn. Atölye iş takibi"/>
                     </label>
-                    <PeoplePicker people={data.people} ids={authors} onChange={setAuthors}
-                        label="Önerenler" placeholder="Fikri birlikte geliştirdiğin kişileri ekle"/>
-                </> : <>
-                    <p className="ppq-subject">{draft.title}</p>
-                    {fields.filter(([, , , step]) => stage === step).map(([key, label, text]) =>
-                        <label key={key}>{label}
-                            <textarea {...field(key)} placeholder={text} rows={key === 'description' ? 3 : 2}/>
-                        </label>)}
                 </>}
+                {fields.filter(([, , , step]) => stage === step).map(([key, label, text]) =>
+                    <label key={key} className={key === 'units' || key === 'frequency' ? 'ppq-half' : undefined}>{label}
+                        <textarea {...field(key)} placeholder={text} rows={key === 'description' ? 3 : 2}/>
+                    </label>)}
+                {!last && <details className="ppq-authors" open={editing || authors.length > 1}>
+                    <summary>{editing ? 'Önerenleri düzenle' : 'Birlikte önerenleri ekle'}</summary>
+                    <PeoplePicker people={data.people} ids={authors} onChange={setAuthors}
+                        label="Önerenler" placeholder="Ad veya birim ara"/>
+                </details>}
                 {last && <>
                     {!editing && <Attachment file={file} setFile={setFile} disabled={pending}/>}
                     <p className="ppq-tip"><LockKeyhole size={15}/>{data.company
-                        ? 'Önerin Atölye yöneticilerinin onayına gider. Paylaşım onaylanırsa başlık ve sorun açıklaması şirkete görünür. Dosyalar ve yazışmalar özel kalır.'
-                        : 'Önerin Atölye yöneticilerinin incelemesine gider.'}</p>
+                        ? 'Atölye yöneticileri onaylarsa şirket yalnızca başlığı ve sorun açıklamasını görür. Dosyalar ve yazışmalar özel kalır.'
+                        : 'Öneriyi Atölye yöneticileri inceler.'}</p>
                 </>}
             </fieldset>
         </form>
@@ -284,12 +293,11 @@ function Review({ item, data, run }) {
     </section>;
 }
 
-export function ProposalDetail({ item, data, run, edit, select, apply }) {
+export function ProposalDetail({ item, data, run, edit, select }) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const related = data.projects.find(p => p.id === item.project);
     const member = related && data.teams.some(team => team.id === related.team && team.members.includes(data.me));
-    const joining = hasPendingJoin(data, {proposal:item.id});
     const canRead = data.admin || item.private;
     const names = ids => (ids || []).map(id => data.people.find(person => person.id === id)?.name || 'Pasif çalışan').join(', ');
     async function support() {
@@ -328,10 +336,8 @@ export function ProposalDetail({ item, data, run, edit, select, apply }) {
                     <button className="ppq-btn" aria-pressed={item.supported} onClick={support} disabled={busy}>
                         <ThumbsUp size={16}/>{item.supported ? 'Desteklediniz' : 'Destek ver'} · {item.supports}
                     </button>
-                    {data.me && !member && <button className="ppq-btn" disabled={joining}
-                        onClick={() => apply({ proposal: item.id, kind: 'JOIN' })}>
-                        <UserPlus size={16}/> {joining ? 'Başvurun onay bekliyor' : 'Ekibe başvur'}
-                    </button>}
+                    {data.me && !member && ['REVIEW', 'ACCEPTED'].includes(item.status) &&
+                        <JoinRequest proposal={item.id} {...{data, run, select}}/>}
                 </div>}
                 {error && <p role="alert">{error}</p>}
                 {canRead && !data.admin && item.note && <section className="ppq-note"><h3>Yönetici notu</h3><p>{item.note}</p></section>}

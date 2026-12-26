@@ -354,8 +354,7 @@
 .ppd-order-rule { display: flex; align-items: flex-start; gap: 7px; font-size: 13px; }
 .ppd-order-rule svg { flex: none; margin-top: 2px; }
 .ppd-order button:focus-visible { outline: 2px solid var(--ppd-accent); outline-offset: 2px; }
-.ppd-team-sheet .ppd-join { margin-top: 18px; color: #734415; background: #fffdf3; border-color: #e6c66c; }
-.ppd-panel { display: grid; gap: 4px; margin-top: 15px; padding-top: 12px; border-top: 1px solid #8159162b; }
+.ppd-team-sheet :is(.pp-join, .pp-join-pending) { margin-top: 16px; }
 .ppd-credit { display: flex; align-items: center; gap: 5px; color: #0c6652; font-size: 12px; font-weight: 550; }
 
 .ppd-task, .ppd-entry { padding: 16px 0; border-bottom: 1px solid var(--ppd-line); }
@@ -365,14 +364,21 @@
 .ppd-task-text .ppd-note, .ppd-request-owner .ppd-note { margin-top: 3px; gap: 4px 12px; }
 .ppd-entry p { margin-top: 6px; }
 .ppd-request .ppd-link { margin-top: 8px; }
-.ppd-requests h2 { font-size: 21px; }
-.ppd-requests .ppd-request-filters { flex: 1 1 420px; max-width: 475px; }
+.ppd-requests .ppd-request-filters { margin-bottom: 20px; }
 .ppd-request-filters .ant-input-affix-wrapper { flex: 1 1 215px; min-height: 39px; }
+.pp .ppd-request-filters .ant-input-affix-wrapper input:focus-visible { outline: 0; }
 .ppd-request-filters .ant-input-prefix { color: var(--ppd-muted); margin-inline-end: 8px; }
 .ppd-request-filters select { flex: 1 1 178px; }
 .ppd-request { border-bottom: 0; border-top: 1px solid var(--ppd-line); padding: 21px 0; }
 .ppd-request:first-child { border-top: 0; padding-top: 0; }
-.ppd-requests > .ppd-spread { margin-bottom: 22px; }
+.ppd-inbox .ppd-request-filters { margin-top: 14px; }
+.ppd-inbox .ppd-request-filters .ant-input-affix-wrapper { flex-basis: 100%; }
+.ppd-inbox h3 { padding-block: 12px; }
+.ppd-inbox .ppd-request > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.ppd-inbox .ppd-request-owner { flex: 1 1 220px; min-width: 0; }
+.ppd-original { margin-top: 10px; color: var(--ppd-muted); font-size: 13px; }
+.ppd-original summary { cursor: pointer; }
+.ppd-original p { border-left: 2px solid var(--ppd-line); padding-left: 10px; }
 .ppd-feedback { margin-top: 12px; padding: 14px; border-radius: 10px; background: #f7f9fc; }
 
 .ppd select, .ppd-form select {
@@ -428,6 +434,8 @@
     .ppd-toolbar .ppd-project-actions { display: contents; }
     .ppd-toolbar .pp-return { flex: 1 1 auto; }
     .ppd-project-actions .ant-btn { flex: 1 1 auto; }
+    .ppd-toolbar :is(.pp-join, .pp-join-pending) { flex: 1 1 100%; max-width: none; }
+    .ppd-toolbar .pp-join .pp-main { flex: 1; }
 }
 @container ppd (max-width: 500px) {
     .ppd-visibility { font-size: 12px; }
@@ -438,7 +446,6 @@
     .ppd-task > .ppd-actions select { flex: 1; }
     .ppd-request { padding-block: 16px; }
     .ppd-request .ppd-spread > button { width: 100%; }
-    .ppd-requests .ppd-request-filters { max-width: none; }
 }
 @media (max-width: 560px) {
     .ppd-form :is(select, .ant-input), .ppd-request-filters input { font-size: 16px; }
