@@ -46,6 +46,20 @@ test('Atölye panosu', async t => {
         assert.equal(html.match(/Üretim takibi/g).length, 2);
         assert.doesNotMatch(html, /öneriden oluşturuldu/i);
     });
+    await t.test('Yalnızca yöneticiye ayrılmış proje ekranı kartta yer alır, hazır sürüm görev sayısı uydurmaz', () => {
+        const cover = {id:77, project:2, category:'COMMENT', filename:'proje-ekrani-kiris.png'};
+        const entries = {...data, messages:[cover], releases:[{project:2, technical_approval:true, version:'1.0.0'}]};
+        const html = render({}, entries);
+        assert.match(html, /pp-snapshot/);
+        assert.match(html, /Sürüm 1.0.0/);
+        assert.doesNotMatch(html, /Henüz görev yok|proje-ekrani-kiris.png|program-messages/);
+        assert.doesNotMatch(render({list:true}, entries), /pp-snapshot/);
+        assert.doesNotMatch(render({}, {...entries, admin:false}), /pp-snapshot/);
+        for (const change of [{filename:'taslak.png'}, {filename:'proje-ekrani-deneme.svg'},
+            {proposal:1}, {project:9}, {category:'UPDATE'}, {id:'../1'}]) {
+            assert.doesNotMatch(render({}, {...entries, messages:[{...cover,...change}]}), /pp-snapshot/);
+        }
+    });
     await t.test('Açık işler görünümünde hazır proje ile karara bağlanan öneriler gizlenir', () => {
         const html = render({openOnly: true});
         assert.doesNotMatch(html, /Teklif defteri|Teklif özeti|Eski fikir/);

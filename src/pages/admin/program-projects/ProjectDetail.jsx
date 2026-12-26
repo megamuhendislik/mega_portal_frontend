@@ -8,7 +8,8 @@ import {
 import { formatIstanbulDate } from '../../../utils/dateUtils';
 import { Thread } from './Proposal';
 import ProjectCover from './ProjectCover';
-import { byId, initials, labels, progressFor } from './board';
+import { byId, initials, labels, progressFor, projectScreens } from './board';
+import { ProjectGallery } from './ProjectScreen';
 import './ProjectDetail.css';
 
 const taskStatus = { TODO: 'Sırada', DOING: 'Yapılıyor', DONE: 'Tamamlandı' };
@@ -309,7 +310,7 @@ function ProjectActions({ item, data, apply, edit }) {
             {item.authorized && webLink(item.app_url)
                 ? <Button type="primary" href={item.app_url} target="_blank" rel="noopener noreferrer" icon={<ExternalLink size={16} />}>Uygulamayı aç</Button>
                 : item.authorized
-                    ? <span className="ppd-note">Uygulama bağlantısı henüz eklenmedi.</span>
+                    ? !item.program_name && <span className="ppd-note">Uygulama bağlantısı henüz eklenmedi.</span>
                     : data.me && <Button type="primary" icon={<KeyRound size={16} />} disabled={pending} onClick={request('ACCESS')}>
                         {pending ? 'Erişim talebin bekliyor' : 'Erişim talep et'}
                     </Button>}
@@ -370,6 +371,7 @@ function Team({ team, data, select, edit, item, apply }) {
 
 export function ProjectDetail({ item, data, run, edit, select, apply }) {
     const conversation = useRef(null);
+    const screens = projectScreens(data, item.id);
     const team = byId(data.teams, item.team);
     const internal = data.admin || item.private;
     const { total, done, percent } = progressFor(item, data.progress);
@@ -433,6 +435,10 @@ export function ProjectDetail({ item, data, run, edit, select, apply }) {
             children: applications.map(entry => <ApplicationRow key={entry.id} item={entry} data={data} run={run} select={select} />),
         },
     ].filter(Boolean);
+    if (item.status === 'DONE' && !total && releases.length) {
+        const releaseIndex = sections.findIndex(section => section.key === 'releases');
+        sections.unshift(...sections.splice(releaseIndex, 1));
+    }
     return <section className="ppd">
         <div className="ppd-overview">
             <div>
@@ -440,7 +446,7 @@ export function ProjectDetail({ item, data, run, edit, select, apply }) {
                 <p className="ppd-purpose">{item.purpose}</p>
                 <div className="ppd-actions ppd-summary">
                     <span className="ppd-pill" data-state={item.status}>{item.status === 'DONE' && <Check size={14} />}{labels[item.status]}</span>
-                    {item.program_name && <span className="ppd-note">{item.program_name}</span>}
+                    {item.program_name && <span className="ppd-note">Bağlı program · {item.program_name}</span>}
                     {item.due_date && <span className="ppd-note"><CalendarDays size={14} /> Hedef {formatIstanbulDate(item.due_date)}</span>}
                     {data.admin && <span className="ppd-note">Öncelik {item.priority}</span>}
                     <span className="ppd-note">{item.published
@@ -448,7 +454,8 @@ export function ProjectDetail({ item, data, run, edit, select, apply }) {
                         : data.company ? 'Ekibe özel' : 'Yalnızca yöneticiler'}</span>
                 </div>
             </div>
-            <div className="ppd-drawing"><ProjectCover id={item.id} title={item.title}/></div>
+            {screens.length ? <ProjectGallery screens={screens} title={item.title}/> :
+                <div className="ppd-drawing"><ProjectCover id={item.id} title={item.title}/></div>}
             {total > 0 && <div className="ppd-metrics">
                 <div className="ppd-spread"><b>{done} / {total} görev tamamlandı</b><strong>%{percent}</strong></div>
                 <progress aria-label="Tamamlanan görevler" value={done} max={total} />

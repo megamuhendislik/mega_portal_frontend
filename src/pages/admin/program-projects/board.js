@@ -7,6 +7,13 @@ export const noteId = (kind, id) => 'pp-board-' + kind + '-' + id;
 export const byId = (items, id) => items.find(x => x.id === id);
 export const nameOf = (data, id) => byId(data.people, id)?.name || 'Pasif üye';
 export const initials = name => name.split(/\s+/).slice(0, 2).map(x => x[0]).join('').toLocaleUpperCase('tr-TR');
+
+// Otomatik önizlemeye yalnızca kapak için ayrılmış proje ekleri girer.
+export function projectScreens(data, projectId) {
+    if (data.admin !== true) return [];
+    return data.messages.filter(m => m.project === projectId && !m.proposal && m.category === 'COMMENT'
+        && Number.isSafeInteger(m.id) && m.id > 0 && /^proje-ekrani-[a-z0-9-]+\.png$/i.test(m.filename));
+}
 export function progressFor(project, progress) {
     const { total = 0, done = 0 } = progress[project.id] || {};
     return { total, done, percent: total ? Math.round(done * 100 / total) : null };

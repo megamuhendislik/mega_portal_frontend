@@ -54,6 +54,40 @@
 }
 .ppd-overview { align-items: center; row-gap: 16px; margin-bottom: 26px; }
 .ppd-drawing { grid-column: 2; grid-row: 1; }
+.ppd-photo {
+    position: relative;
+    display: grid;
+    width: 100%;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #f5f8fa;
+    box-shadow: 0 0 0 1px #dbe4ed, 0 3px 8px #243c5314;
+    cursor: zoom-in;
+}
+.ppd-photo img, .ppd-photo .pp-screen-placeholder { width: 100%; aspect-ratio: 1.7; object-fit: contain; }
+.ppd-photo > span:last-child {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    font-size: 12px;
+    color: white;
+    padding: 5px 9px;
+    background: #12283ce6;
+    border-radius: 6px;
+}
+.ppd-viewer > img, .ppd-viewer > .pp-screen-placeholder {
+    width: 100%;
+    height: min(72dvh, 960px, max(200px, 60vw));
+    object-fit: contain;
+    background: #f3f6fa;
+    border-radius: 8px;
+}
+.ppd-viewer > div { display: flex; align-items: center; justify-content: center; text-align: center; margin-top: 12px; gap: 12px; }
+.ppd-viewer button { padding: 8px; border: 1px solid #cedae6; border-radius: 10px; cursor: pointer; }
+.ppd-viewer button:hover { background: #edf4ff; }
 .ppd-drawing .pp-cover {
     display: grid;
     place-items: center;

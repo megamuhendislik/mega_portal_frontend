@@ -4,7 +4,8 @@ import {
     MessageCircle, Plus, Search, SearchX, ThumbsUp, UsersRound, X,
 } from 'lucide-react';
 import { formatIstanbulDate } from '../../../utils/dateUtils';
-import { byId, initials, labels, matching, nameOf, noteId, orderProjects, progressFor, proposalKinds } from './board';
+import { byId, initials, labels, matching, nameOf, noteId, orderProjects, progressFor, projectScreens, proposalKinds } from './board';
+import { ProjectScreen } from './ProjectScreen';
 import { Sketch } from './BoardDrawings';
 import '@fontsource-variable/caveat';
 import './Whiteboard.css';
@@ -34,9 +35,11 @@ function Signature({data, ids = [], teamName}) {
     </span>;
 }
 
-function ProjectNote({item, data}) {
+function ProjectNote({item, data, list}) {
     const {total, done, percent} = progressFor(item, data.progress);
     const team = byId(data.teams, item.team);
+    const screens = list ? [] : projectScreens(data, item.id);
+    const release = item.status === 'DONE' && data.releases?.find(r => r.project === item.id && r.technical_approval);
     const Icon = statusIcons[item.status] || CircleDashed;
     return <>
         <span className="pp-note-head">
@@ -46,13 +49,17 @@ function ProjectNote({item, data}) {
             </time>}
         </span>
         <strong>{item.title}</strong>
+        {!!screens.length && <span className="pp-snapshot" aria-hidden="true">
+            <ProjectScreen key={screens[0].id} file={screens[0]}/>
+        </span>}
         <Signature data={data} ids={team?.members} teamName={team?.name || 'Ekip atanmadı'}/>
         <span className="pp-note-extra">
             {total ? <>
                 <span>{done}/{total} görev</span>
                 <progress value={done} max={total} aria-label="Tamamlanan görevler"/>
                 <span>%{percent}</span>
-            </> : 'Henüz görev yok'}
+            </> : release ? <><span>Sürüm {release.version}</span>{!!team?.members.length &&
+                <span>· {team.members.length} kişi</span>}</> : 'Henüz görev yok'}
         </span>
     </>;
 }
@@ -77,7 +84,7 @@ function ProposalNote({item, data, replies}) {
     </>;
 }
 
-function Lane({kind, data, items, edit, select, reset, headerRef, messageCounts}) {
+function Lane({kind, data, items, edit, select, reset, headerRef, messageCounts, list}) {
     const {title, action, hint} = lanes[kind];
     const Note = kind === 'projects' ? ProjectNote : ProposalNote;
     const empty = !data[kind].length;
@@ -100,7 +107,7 @@ function Lane({kind, data, items, edit, select, reset, headerRef, messageCounts}
         </button> : items.length ? <div className="pp-notes">
             {items.map(item => <button type="button" key={item.id} className="pp-paper pp-note"
                 data-status={item.status} id={noteId(kind, item.id)} onClick={() => select(kind, item.id)}>
-                <Note item={item} data={data} replies={messageCounts?.get(item.id) || 0}/>
+                <Note item={item} data={data} list={list} replies={messageCounts?.get(item.id) || 0}/>
             </button>)}
         </div> : <div className="pp-no-notes">
             <SearchX size={24}/>Eşleşen {kind === 'projects' ? 'proje' : 'öneri'} yok.
@@ -156,8 +163,8 @@ export default function Whiteboard({data, edit, select, filters = {}, setFilters
                 <button type="button" className="pp-clear" onClick={() => setFilters({})}><X size={14}/>Sıfırla</button>
             </div>}
         </header>
-        <div className="pp-whiteboard" data-list={!!filters.list}>
-            <Lane {...common} kind="projects" items={projects}/>
+        <div className="pp-whiteboard" data-list={!!filters.list} data-showcase={!data.proposals.length && data.projects.length >= 3}>
+            <Lane {...common} kind="projects" items={projects} list={filters.list}/>
             <Lane {...common} kind="proposals" items={proposals} headerRef={proposalHeading} messageCounts={messageCounts}/>
         </div>
     </>;
