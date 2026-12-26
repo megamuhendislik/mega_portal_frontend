@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button, ConfigProvider, Drawer, Dropdown, Modal, Select, message } from 'antd';
 import {
@@ -173,12 +173,20 @@ export default function ProgramProjects() {
         };
     }, [reload]);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (kind === 'board' && lastNote.current) {
-            const note = document.getElementById(lastNote.current);
+            const { anchor, top } = lastNote.current;
+            const note = document.getElementById(anchor);
             lastNote.current = null;
             if (note) {
-                note.scrollIntoView({block: 'nearest', behavior: 'instant'});
+                const main = heading.current?.closest('main');
+                main?.scrollTo({top, behavior: 'instant'});
+                const viewport = main?.getBoundingClientRect();
+                const rect = note.getBoundingClientRect();
+                // Boyut veya sıralama değişmişse kaybolan kartı tekrar görünür yap.
+                if (!viewport || rect.bottom <= viewport.top || rect.top >= viewport.bottom) {
+                    note.scrollIntoView({block: 'nearest', behavior: 'instant'});
+                }
                 note.focus({preventScroll: true});
                 return;
             }
@@ -188,7 +196,9 @@ export default function ProgramProjects() {
     }, [kind, id]);
 
     function select(type, itemId = null) {
-        if (kind === 'board' && itemId) lastNote.current = noteId(type, itemId);
+        if (kind === 'board' && itemId) {
+            lastNote.current = {anchor:noteId(type, itemId), top:heading.current?.closest('main')?.scrollTop || 0};
+        }
         setParams(type === 'board' ? {} : {bolum: type, ...(itemId && {id: itemId})}, {replace: !!drawer});
     }
     const edit = (type, item = null) => setEditor({kind:type, item});

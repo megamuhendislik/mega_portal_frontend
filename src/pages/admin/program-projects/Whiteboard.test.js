@@ -25,10 +25,16 @@ test('Atölye panosu', async t => {
     const { default: Whiteboard } = await vite.ssrLoadModule('/src/pages/admin/program-projects/Whiteboard.jsx');
     const render = (filters, entries = data) => renderToStaticMarkup(createElement(Whiteboard, {data: entries, filters}));
 
-    await t.test('Kartta ekip adı yer alır, açıklama detaya kalır ve kalemlik görünmez', () => {
-        const html = render({}, {...data, teams:[{id:3, name:'Saha kontrol ekibi', members:[9]}]});
+    await t.test('Kart, ekip adı ve üyelerin tam adlarıyla birlikte proje özetini gösterir', () => {
+        const entry = {...data, people:[...data.people,{id:10,name:'Özlem Çelik'}],
+            teams:[{id:3, name:'Saha kontrol ekibi', members:[9,10]}]};
+        const html = render({}, entry);
         assert.match(html, /Saha kontrol ekibi/);
-        assert.doesNotMatch(html, /Detayda görünen uzun amaç|pp-tray|pp-tabs/);
+        assert.match(html, /Özlem Çelik/);
+        assert.match(html, /2 kişi/);
+        assert.match(html, /Detayda görünen uzun amaç/);
+        assert.match(render({list:true}, entry), /Özlem Çelik/);
+        assert.doesNotMatch(html, /pp-paper|pp-tray|pp-tabs/);
         assert.match(render({search:'uzun amaç'}), /Üretim takibi/);
     });
 
@@ -77,8 +83,8 @@ test('Atölye panosu', async t => {
     });
     await t.test('Boş panoda iki ayrı oluşturma seçeneği bulunur', () => {
         const html = render({}, {...data, projects: [], proposals: []});
-        assert.match(html, /aria-label="Yeni proje"/);
-        assert.match(html, /aria-label="Yeni öneri"/);
+        assert.match(html, /Yeni proje<\/button>/);
+        assert.match(html, /Yeni öneri<\/button>/);
         assert.doesNotMatch(html, /pp-notes|Panoda ara/);
     });
     await t.test('Özel erişim olmayan önerinin yazar ve mesajları görünmez', () => {

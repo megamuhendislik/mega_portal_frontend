@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Modal } from 'antd';
-import { ChevronLeft, ChevronRight, Expand } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Expand, Shrink, ZoomIn } from 'lucide-react';
 import api from '../../../services/api';
 
 // Her okuma oturumla yapılır. Ekleri herkese açık dosya yoluna veya kalıcı önbelleğe koyma.
@@ -29,23 +29,37 @@ export function ProjectScreen({ file }) {
 
 export function ProjectGallery({ screens, title }) {
     const [index, setIndex] = useState(null);
+    const [actualSize, setActualSize] = useState(false);
     const current = screens[index];
-    const move = delta => setIndex(i => (i + delta + screens.length) % screens.length);
+    function show(next) {
+        setIndex(next);
+        setActualSize(false);
+    }
+    const move = delta => show((index + delta + screens.length) % screens.length);
     return <>
-        <button type="button" className="ppd-photo" onClick={() => setIndex(0)}
+        <button type="button" className="ppd-photo" onClick={() => show(0)}
             aria-label={title + ' görsellerini büyüt'}>
             <ProjectScreen key={screens[0].id} file={screens[0]}/>
             <span><Expand size={15}/>{screens.length} görsel</span>
         </button>
-        {current && <Modal open centered title={title} width="min(94vw, 1480px)" footer={null}
+        {current && <Modal open centered title={title} width="min(96vw, 1480px)" footer={null}
             onCancel={() => setIndex(null)}>
             <div className="ppd-viewer">
-                <ProjectScreen key={current.id} file={current}/>
-                <div>
-                    {screens.length > 1 && <button aria-label="Önceki görsel" onClick={() => move(-1)}><ChevronLeft/></button>}
-                    <p aria-live="polite">{index + 1} / {screens.length} · {current.body || 'Proje ekranı'}</p>
-                    {screens.length > 1 && <button aria-label="Sonraki görsel" onClick={() => move(1)}><ChevronRight/></button>}
+                <div key={current.id} className="ppd-viewport" data-actual={actualSize}
+                    role="region" aria-label={title + ' ekranı'} tabIndex={actualSize ? 0 : undefined}>
+                    <ProjectScreen file={current}/>
                 </div>
+                <div className="ppd-controls">
+                    <button type="button" onClick={() => setActualSize(value => !value)}>
+                        {actualSize ? <><Shrink size={17}/> Ekrana sığdır</> : <><ZoomIn size={17}/> Gerçek boyut</>}
+                    </button>
+                    {screens.length > 1 && <div>
+                        <button type="button" aria-label="Önceki görsel" onClick={() => move(-1)}><ChevronLeft size={18}/></button>
+                        <span>{index + 1} / {screens.length}</span>
+                        <button type="button" aria-label="Sonraki görsel" onClick={() => move(1)}><ChevronRight size={18}/></button>
+                    </div>}
+                </div>
+                <p aria-live="polite">{current.body || 'Proje ekranı'}</p>
             </div>
         </Modal>}
     </>;

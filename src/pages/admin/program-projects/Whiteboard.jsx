@@ -1,19 +1,17 @@
 import { useMemo, useRef } from 'react';
 import {
-    ArrowDown, CalendarDays, CheckCircle2, CircleDashed, CirclePause, CodeXml, FlaskConical, Folder,
-    MessageCircle, Plus, Search, SearchX, ThumbsUp, UsersRound, X,
+    ArrowDown, ArrowUpRight, CalendarDays, CheckCircle2, CircleDashed, CirclePause, CodeXml, FlaskConical, Folder,
+    GitBranch, Images, Lightbulb, MessageCircle, Plus, Search, SearchX, ThumbsUp, UsersRound, X,
 } from 'lucide-react';
 import { formatIstanbulDate } from '../../../utils/dateUtils';
 import { byId, initials, labels, matching, nameOf, noteId, orderProjects, progressFor, projectScreens, proposalKinds } from './board';
 import { ProjectScreen } from './ProjectScreen';
-import { Sketch } from './BoardDrawings';
-import '@fontsource-variable/caveat';
 import './Whiteboard.css';
 
 const lanes = {
     projects: {
         title: 'Projeler', action: 'Yeni proje',
-        hint: 'Mevcut bir uygulamayı veya yeni bir projeyi doğrudan panoya ekle.',
+        hint: 'Mevcut bir uygulamayı veya yeni bir projeyi panoya ekle.',
     },
     proposals: {
         title: 'Öneriler', action: 'Yeni öneri',
@@ -23,15 +21,24 @@ const lanes = {
 const statusIcons = { PLANNED: CircleDashed, ACTIVE: CodeXml, TESTING: FlaskConical, DONE: CheckCircle2, PAUSED: CirclePause };
 const resolved = new Set(['DONE', 'ACCEPTED', 'DECLINED']);
 
-function Signature({data, ids = [], teamName}) {
-    const names = ids.map(id => nameOf(data, id));
-    return <span className={teamName ? 'pp-project-team' : 'pp-signature'} title={names.join(', ') || teamName}>
-        <span className="pp-faces" aria-hidden="true">
-            {names.slice(0, 2).map((name, i) => <span key={ids[i]}>{initials(name)}</span>)}
-            {names.length > 2 && <span>+{names.length - 2}</span>}
-            {!names.length && <UsersRound size={15}/>}
+function CardTeam({team, data}) {
+    const members = team?.members || [];
+    return <span className="pp-project-team">
+        <span className="pp-team-name">
+            <UsersRound size={16} aria-hidden="true"/>
+            <b>{team?.name || 'Ekip atanmadı'}</b>
+            {team && <span>{members.length} kişi</span>}
         </span>
-        {teamName ? <span><small>Ekip</small><b>{teamName}</b></span> : <span>{names.join(', ')}</span>}
+        {!!members.length && <span className="pp-team-people">
+            {members.slice(0, 6).map(id => {
+                const name = nameOf(data, id);
+                return <span key={id}>
+                    <span className="pp-initials" aria-hidden="true">{initials(name)}</span>
+                    <span>{name}</span>
+                </span>;
+            })}
+            {members.length > 6 && <span>+{members.length - 6} kişi daha</span>}
+        </span>}
     </span>;
 }
 
@@ -42,25 +49,28 @@ function ProjectNote({item, data, list}) {
     const release = item.status === 'DONE' && data.releases?.find(r => r.project === item.id && r.technical_approval);
     const Icon = statusIcons[item.status] || CircleDashed;
     return <>
+        {!!screens.length && <span className="pp-snapshot" aria-hidden="true">
+            <ProjectScreen key={screens[0].id} file={screens[0]}/>
+            <span className="pp-screen-count"><Images size={14}/>{screens.length}</span>
+        </span>}
         <span className="pp-note-head">
             <b><Icon size={15}/>{labels[item.status]}</b>
+            {release && <span><GitBranch size={14}/>Sürüm {release.version}</span>}
             {item.due_date && <time dateTime={item.due_date} title="Hedef tarih">
                 <CalendarDays size={13}/>{formatIstanbulDate(item.due_date)}
             </time>}
+            <ArrowUpRight className="pp-open" size={18} aria-hidden="true"/>
         </span>
         <strong>{item.title}</strong>
-        {!!screens.length && <span className="pp-snapshot" aria-hidden="true">
-            <ProjectScreen key={screens[0].id} file={screens[0]}/>
-        </span>}
-        <Signature data={data} ids={team?.members} teamName={team?.name || 'Ekip atanmadı'}/>
-        <span className="pp-note-extra">
+        {item.purpose && <span className="pp-note-body">{item.purpose}</span>}
+        {(!!total || !release) && <span className="pp-note-extra">
             {total ? <>
                 <span>{done}/{total} görev</span>
                 <progress value={done} max={total} aria-label="Tamamlanan görevler"/>
                 <span>%{percent}</span>
-            </> : release ? <><span>Sürüm {release.version}</span>{!!team?.members.length &&
-                <span>· {team.members.length} kişi</span>}</> : 'Henüz görev yok'}
-        </span>
+            </> : 'Henüz görev yok'}
+        </span>}
+        <CardTeam team={team} data={data}/>
     </>;
 }
 
@@ -75,7 +85,8 @@ function ProposalNote({item, data, replies}) {
         <span className="pp-note-body">{item.description}</span>
         {project && <span className="pp-note-extra"><Folder size={14}/><span>{project.title}</span></span>}
         <span className="pp-note-foot">
-            {item.private && !!item.authors?.length && <Signature data={data} ids={item.authors}/>}
+            {item.private && !!item.authors?.length &&
+                <span className="pp-signature">{item.authors.map(id => nameOf(data, id)).join(', ')}</span>}
             <span className="pp-note-reactions">
                 <span title="Destek" aria-label={item.supports + ' destek'}><ThumbsUp size={14}/>{item.supports}</span>
                 {item.private && <span title="Mesajlar" aria-label={replies + ' mesaj'}><MessageCircle size={14}/>{replies}</span>}
@@ -85,27 +96,31 @@ function ProposalNote({item, data, replies}) {
 }
 
 function Lane({kind, data, items, edit, select, reset, headerRef, messageCounts, list}) {
-    const {title, action, hint} = lanes[kind];
+    const {title, hint} = lanes[kind];
     const Note = kind === 'projects' ? ProjectNote : ProposalNote;
     const empty = !data[kind].length;
-    const create = () => edit(kind);
     const heading = 'pp-board-' + kind;
     return <section className="pp-lane" data-lane={kind} aria-labelledby={heading}>
         <header ref={headerRef} tabIndex={-1}>
             <h2 id={heading}>{title}</h2>
-            {!empty && <>
-                <span className="pp-count">{items.length}</span>
-                <button type="button" className="pp-add" onClick={create}><Plus size={16}/>{action}</button>
-            </>}
+            <span className="pp-count">{items.length}</span>
+            {kind === 'projects' && <div className="pp-create">
+                <button type="button" className="pp-alt" onClick={() => edit('proposals')}>
+                    <Lightbulb size={16}/>{lanes.proposals.action}
+                </button>
+                <button type="button" className="pp-main" onClick={() => edit('projects')}>
+                    <Plus size={17}/>{lanes.projects.action}
+                </button>
+            </div>}
         </header>
-        {empty ? <button type="button" className="pp-paper pp-invite" aria-label={action}
-            aria-describedby={heading + '-hint'} onClick={create}>
-            <Sketch project={kind === 'projects'}/>
-            <span id={heading + '-hint'}>{kind === 'projects' && !data.admin
+        {empty ? <div className="pp-invite">
+            <span>{kind === 'projects' && !data.admin
                 ? 'Projenin adını ve amacını yaz. Ekibin otomatik oluşturulur.' : hint}</span>
-            <span className="pp-add"><Plus size={18}/>{action}</span>
-        </button> : items.length ? <div className="pp-notes">
-            {items.map(item => <button type="button" key={item.id} className="pp-paper pp-note"
+            <button type="button" className="pp-clear" onClick={() => edit(kind)}>
+                <Plus size={15}/>{kind === 'projects' ? 'İlk projeyi ekle' : 'İlk öneriyi yaz'}
+            </button>
+        </div> : items.length ? <div className="pp-notes">
+            {items.map(item => <button type="button" key={item.id} className="pp-note"
                 data-status={item.status} id={noteId(kind, item.id)} onClick={() => select(kind, item.id)}>
                 <Note item={item} data={data} list={list} replies={messageCounts?.get(item.id) || 0}/>
             </button>)}
@@ -146,13 +161,13 @@ export default function Whiteboard({data, edit, select, filters = {}, setFilters
                     proposals: resolved.has(proposalStatus) ? '' : proposalStatus})}>
                 <span aria-hidden="true"/>Sonuçlananları gizle
             </button>
-            {projects.length > 0 && <button type="button" className="pp-board-jump"
+            {!!data.proposals.length && <button type="button" className="pp-board-jump"
                 onClick={() => {
                     const target = proposalHeading.current;
                     target.focus({preventScroll:true});
                     target.scrollIntoView({block:'start', behavior:'instant'});
                 }}>
-                Öneriler <ArrowDown size={14}/>
+                Öneriler ({proposals.length}) <ArrowDown size={14}/>
             </button>}
             </>}
             {controls}
@@ -163,7 +178,7 @@ export default function Whiteboard({data, edit, select, filters = {}, setFilters
                 <button type="button" className="pp-clear" onClick={() => setFilters({})}><X size={14}/>Sıfırla</button>
             </div>}
         </header>
-        <div className="pp-whiteboard" data-list={!!filters.list} data-showcase={!data.proposals.length && data.projects.length >= 3}>
+        <div className="pp-whiteboard" data-list={!!filters.list}>
             <Lane {...common} kind="projects" items={projects} list={filters.list}/>
             <Lane {...common} kind="proposals" items={proposals} headerRef={proposalHeading} messageCounts={messageCounts}/>
         </div>

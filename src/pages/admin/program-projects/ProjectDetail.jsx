@@ -338,13 +338,13 @@ function Team({ team, data, select, edit, item, apply }) {
     }
     return <aside className="ppd-team">
         <div className="ppd-spread">
-            <h3><Users size={17} /> Geliştiren ekip</h3>
+            <h3><Users size={18} /> Geliştiren ekip{team && <span>{team.members.length}</span>}</h3>
             {data.admin && <Button type="text" size="small" icon={<Pencil size={15} />} aria-label="Proje ekibini düzenle"
                 onClick={() => team ? edit('teams', team) : edit('projects', item)} />}
         </div>
         {team ? <>
             <button className="ppd-link" onClick={() => select('teams', team.id)}>{team.name}</button>
-            {team.members.map(id => {
+            <div className="ppd-roster">{team.members.map(id => {
                 const name = person(data, id);
                 const role = team.roles?.[id];
                 return <div className="ppd-member" key={id}>
@@ -355,7 +355,7 @@ function Team({ team, data, select, edit, item, apply }) {
                         {completed.has(id) && <div className="ppd-credit"><CircleCheck size={13} /> {completed.get(id)} görev tamamladı</div>}
                     </div>
                 </div>;
-            })}
+            })}</div>
             {!team.members.length && <p className="ppd-note">Ekibe henüz üye atanmadı.</p>}
         </> : <p className="ppd-note">Ekip henüz belirlenmedi.</p>}
         {data.me && !team?.members.includes(data.me) && <Button className="ppd-join" block icon={<UserPlus size={16} />}
@@ -379,6 +379,7 @@ export function ProjectDetail({ item, data, run, edit, select, apply }) {
     const proposalIds = new Set(proposals.map(p => p.id));
     const updates = data.messages.filter(m => m.project === item.id && m.category === 'UPDATE');
     const releases = data.releases.filter(entry => entry.project === item.id && (internal || entry.technical_approval));
+    const currentRelease = item.status === 'DONE' && releases.find(entry => entry.technical_approval);
     const applications = data.applications.filter(entry => (data.admin || data.me === entry.applicant)
         && (entry.project === item.id || proposalIds.has(entry.proposal)));
     function showConversation() {
@@ -446,6 +447,7 @@ export function ProjectDetail({ item, data, run, edit, select, apply }) {
                 <p className="ppd-purpose">{item.purpose}</p>
                 <div className="ppd-actions ppd-summary">
                     <span className="ppd-pill" data-state={item.status}>{item.status === 'DONE' && <Check size={14} />}{labels[item.status]}</span>
+                    {currentRelease && <span className="ppd-version"><GitBranch size={14}/>Sürüm {currentRelease.version}</span>}
                     {item.program_name && <span className="ppd-note">Bağlı program · {item.program_name}</span>}
                     {item.due_date && <span className="ppd-note"><CalendarDays size={14} /> Hedef {formatIstanbulDate(item.due_date)}</span>}
                     {data.admin && <span className="ppd-note">Öncelik {item.priority}</span>}
@@ -463,6 +465,7 @@ export function ProjectDetail({ item, data, run, edit, select, apply }) {
             <ProjectActions {...{ item, data, apply, edit }} />
         </div>
         <div className="ppd-grid">
+            <Team {...{ team, data, item, select, edit, apply }} />
             <div className="ppd-workspace">
                 {sections.map(({ key, label, icon: Icon, count, children }, index) =>
                     <details className="ppd-group" key={key} ref={key === 'conversation' ? conversation : null} open={index === 0}>
@@ -476,7 +479,6 @@ export function ProjectDetail({ item, data, run, edit, select, apply }) {
                     </details>
                 )}
             </div>
-            <Team {...{ team, data, item, select, edit, apply }} />
         </div>
     </section>;
 }
