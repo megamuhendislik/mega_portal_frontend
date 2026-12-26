@@ -23,7 +23,7 @@ const statusIcons = { PLANNED: CircleDashed, ACTIVE: CodeXml, TESTING: FlaskConi
 const resolved = new Set(['DONE', 'ACCEPTED', 'DECLINED']);
 
 function CardTeam({team, data, project}) {
-    const members = team?.members || [];
+    const members = project.member_order ?? team?.members ?? [];
     const departments = departmentNames(data, project);
     return <span className="pp-project-team">
         {!!departments.length && <span className="pp-card-departments">
@@ -36,7 +36,7 @@ function CardTeam({team, data, project}) {
             {team && <span>{members.length} kişi</span>}
         </span>
         {!!members.length && <span className="pp-team-people">
-            {members.slice(0, 6).map(id => {
+            {members.map(id => {
                 const name = nameOf(data, id);
                 const roles = memberRoles(team, id);
                 return <span key={id}>
@@ -44,7 +44,6 @@ function CardTeam({team, data, project}) {
                     <span>{name}{roles && <small>{roles}</small>}</span>
                 </span>;
             })}
-            {members.length > 6 && <span>+{members.length - 6} kişi daha</span>}
         </span>}
     </span>;
 }

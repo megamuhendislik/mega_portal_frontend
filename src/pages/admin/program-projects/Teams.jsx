@@ -12,10 +12,9 @@ function TeamCard({ data, item }) {
         </span>
         <span className="pp-summary"><strong>{item.name}</strong><span>{project?.title || 'Proje atanmadı'}</span></span>
         <span className="pp-roster">
-            {item.members.slice(0, 4).map(id => <span className="pp-row" key={id}>
+            {item.members.map(id => <span className="pp-row" key={id}>
                 {nameOf(data, id)}<small>{memberRoles(item, id) || 'Ekip üyesi'}</small>
             </span>)}
-            {item.members.length > 4 && <small>+{item.members.length - 4} kişi daha</small>}
             {!item.members.length && <small>Henüz üye yok</small>}
         </span>
     </>;

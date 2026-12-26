@@ -18,6 +18,7 @@ React 19, Vite, Ant Design ve Tailwind. Kullanıcıya görünen metinler Türkç
 
 ## Davranışı koru
 
+- Mega Atölye kartı, liste görünümü ve proje detayı API'nin `member_order` sırasını eksiksiz gösterir. Doğukan ve Mehmet'ten yalnızca biri üyeyse son kişi odur. İkisi de üyeyse son iki sıradadır. Atölye yöneticisi proje içinden diğer üyeleri ve son iki kişiyi kendi grupları içinde sıralayabilir. Üyelik ve yetki formlarını bu işlem için kullanma. [Sıralama testleri](src/pages/admin/program-projects/memberOrder.test.js) ile doğrula.
 - API tabanı `VITE_API_URL` içinde `/api` içerir. Ortak istemcinin 401 kuyruğunu, kalıcı ve geçici oturumu, sekmeler arası çıkışı koru. Yetki sunucuda da denetlenir.
 - İstanbul tarihleri için [dateUtils](src/utils/dateUtils.js), görünür sekmede yenileme için [useSmartPolling](src/hooks/useSmartPolling.js) kullan. Dönem sınırlarını [API'den](src/utils/fiscalPeriods.js) al.
 - Dosya silmeden önce dinamik importları, [yardım metnindeki](src/data/helpContent.js) görsel yollarını ve JSX testlerini ara. SSR test sunucusu [test-utils](src/test-utils/createSsrTestServer.js) altındadır.

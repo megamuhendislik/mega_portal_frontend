@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
 import { Button, Dropdown, Input, Modal } from 'antd';
 import {
-    BadgeCheck, BookOpen, Bug, Building2, CalendarDays, Check, ChevronDown, Circle, CircleCheck,
+    ArrowDown, ArrowDownUp, ArrowUp, BadgeCheck, BookOpen, Bug, Building2, CalendarDays, Check, ChevronDown, Circle, CircleCheck,
     ChevronRight, CircleDashed, CircleDot, ClipboardList, ExternalLink, GitBranch, Inbox, KeyRound, LayoutPanelTop, ListChecks,
-    FileInput, FileOutput, LifeBuoy, Lightbulb, LockKeyhole, MessageSquareText, MessagesSquare, Pencil, Plus, RotateCcw, Search, UserPlus, Users,
+    FileInput, FileOutput, LifeBuoy, Lightbulb, LockKeyhole, MessageSquareText, MessagesSquare, Pencil, Pin, Plus, RotateCcw, Search, UserPlus, Users,
 } from 'lucide-react';
 import { formatIstanbulDate } from '../../../utils/dateUtils';
 import { Thread } from './Proposal';
@@ -397,7 +397,55 @@ function ProjectActions({ item, data, apply, edit, comment }) {
     </div>;
 }
 
-function Team({ team, data, select, edit, item, apply, internal }) {
+function MemberOrderEditor({ item, team, data, run, onClose }) {
+    const [initial] = useState(item);
+    const [order, setOrder] = useState(initial.member_order);
+    const [announcement, setAnnouncement] = useState('');
+    const boundary = order.length - initial.last_member_count;
+    const stale = initial.team !== item.team || initial.last_member_count !== item.last_member_count
+        || initial.member_order.length !== item.member_order.length
+        || initial.member_order.some((id, i) => id !== item.member_order[i]);
+    const changed = order.some((id, i) => id !== initial.member_order[i]);
+    const canMove = (from, to) => !stale && to >= 0 && to < order.length && (from < boundary) === (to < boundary);
+    function move(from, to) {
+        if (!canMove(from, to)) return;
+        const next = [...order];
+        [next[from], next[to]] = [next[to], next[from]];
+        setOrder(next);
+        setAnnouncement(person(data, next[to]) + ' ' + (to + 1) + '. sıraya taşındı.');
+    }
+    const save = () => run('post', '/program-projects/' + item.id + '/member-order/', {
+        team: initial.team, member_order: order, expected_order: initial.member_order,
+    }, 'Ekip sırası kaydedildi.');
+    return <Editor title="Ekip sırasını düzenle" submitLabel="Sırayı kaydet" onSave={save}
+        disabled={!changed || stale} onClose={onClose}>
+        <p className="ppd-note"><b>{item.title}</b> projesindeki görünüm sırasını değiştir. Üyelikler ve roller korunur.</p>
+        {stale ? <p className="ppd-error" role="alert">Ekip veya sıralama değişti. Güncel liste için pencereyi yeniden aç.</p> : <>
+            <ol className="ppd-order" aria-label="Çalışan sırası">
+                {order.map((id, i) => {
+                    const name = person(data, id);
+                    return <li key={id} data-last={i >= boundary}>
+                        <span className="ppd-rank" aria-hidden="true">{i + 1}</span>
+                        <div><b>{name}</b><div className="ppd-note">{memberRoles(team, id) || 'Ekip üyesi'}</div></div>
+                        <Button htmlType="button" aria-label={name + ' adlı kişiyi yukarı taşı'}
+                            icon={<ArrowUp size={16}/>} disabled={!canMove(i, i - 1)} onClick={() => move(i, i - 1)}/>
+                        <Button htmlType="button" aria-label={name + ' adlı kişiyi aşağı taşı'}
+                            icon={<ArrowDown size={16}/>} disabled={!canMove(i, i + 1)} onClick={() => move(i, i + 1)}/>
+                    </li>;
+                })}
+            </ol>
+            <span className="sr-only" role="status">{announcement}</span>
+            {initial.last_member_count > 0 && <p className="ppd-order-rule"><Pin size={15} aria-hidden="true"/>
+                {initial.last_member_count === 1 ? 'İşaretli kişi her zaman en sonda görünür.'
+                    : 'Son iki kişi yalnızca kendi aralarında yer değiştirebilir.'}</p>}
+        </>}
+    </Editor>;
+}
+
+function Team({ team, data, select, edit, item, apply, internal, run }) {
+    const [ordering, setOrdering] = useState(false);
+    const canOrder = data.admin && Array.isArray(item.member_order) && Number.isInteger(item.last_member_count)
+        && (item.last_member_count > 1 || item.member_order.length - item.last_member_count > 1);
     const joining = hasPendingJoin(data, { project: item.id });
     const applied = joining || data.applications.some(entry => entry.applicant === data.me && entry.kind === 'JOIN'
         && entry.project === item.id);
@@ -420,7 +468,7 @@ function Team({ team, data, select, edit, item, apply, internal }) {
             <div className="ppd-paper ppd-team-sheet">
                 {team ? <>
                     <button className="ppd-link" onClick={() => select('teams', team.id)}>{team.name}<ChevronRight size={16} aria-hidden="true"/></button>
-                    <div className="ppd-roster">{team.members.map(id => {
+                    <div className="ppd-roster">{(item.member_order ?? team.members).map(id => {
                         const name = person(data, id);
                         return <div className="ppd-member" key={id}>
                             <span className="ppd-avatar" aria-hidden="true">{initials(name)}</span>
@@ -432,6 +480,9 @@ function Team({ team, data, select, edit, item, apply, internal }) {
                         </div>;
                     })}</div>
                     {!team.members.length && <p className="ppd-note">Ekibe henüz üye atanmadı.</p>}
+                    {canOrder && <button type="button" className="ppd-link ppd-order-open" aria-haspopup="dialog"
+                        onClick={() => setOrdering(true)}><ArrowDownUp size={15} aria-hidden="true"/>Sırayı düzenle</button>}
+                    {canOrder && ordering && <MemberOrderEditor {...{ item, team, data, run }} onClose={() => setOrdering(false)}/>}
                 </> : <p className="ppd-note">Ekip henüz belirlenmedi.</p>}
                 {data.me && !team?.members.includes(data.me) && <>
                     <Button className="ppd-join" block icon={<UserPlus size={16} />}
@@ -590,7 +641,7 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
                     </div>}
                 </div>
             </div>
-            <Team {...{ team, data, item, select, edit, apply, internal }} />
+            <Team {...{ team, data, item, select, edit, apply, internal, run }} />
             {editVersion && versionMode && <VersionEditor {...{ item, version, run }} reset={versionMode === 'reset'}
                 onClose={() => setVersionMode(null)}/>}
             {internal ? <div className="ppd-workspace">

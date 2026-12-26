@@ -281,6 +281,8 @@
     color: #364e69;
 }
 .pp-team-people > span { min-width: 0; }
+/* Tek sayıda üye varsa son iki kişi aynı alt satırda kalır. */
+.pp-team-people > span:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
 .pp-team-people small { display: block; margin-top: 2px; font-size: 11.5px; color: #465f76; }
 .pp-initials {
     display: grid;
