@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@ant-design/icons": "^6.1.0",
+    "@fontsource-variable/caveat": "^6.0.0",
     "@heroicons/react": "^2.2.0",
     "@vitejs/plugin-react": "^5.1.1",
     "antd": "^6.2.1",

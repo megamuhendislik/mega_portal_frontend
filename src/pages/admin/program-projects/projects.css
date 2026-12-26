@@ -254,14 +254,21 @@
     .pp-list .pp-pill, .pp-list .pp-due { justify-self: end; }
     .pp-go { display: none; }
 }
+@container workshop (max-width: 925px) {
+    .pp-access { display: none; }
+}
 @container workshop (max-width: 830px) {
     .pp-tools { gap: 8px; }
     .pp-tools .pp-status { min-width: 40px; padding: 8px 11px; }
     .pp-status span, .pp-status svg:last-of-type { display: none; }
-    .pp-access { display: none; }
     .pp-search { flex-basis: 155px; }
     .pp-main, .pp-alt { padding-inline: 12px; gap: 5px; }
     .pp-create { gap: 7px; }
+}
+@container workshop (max-width: 740px) {
+    .pp-tabs { gap: 12px; }
+    .pp-tabs button { font-size: 13px; gap: 5px; }
+    .pp-tabs button svg { display: none; }
 }
 @container workshop (max-width: 650px) {
     .pp-gallery { grid-template-columns: minmax(0, 1fr); }
@@ -269,9 +276,8 @@
     .pp-headtools { width: 100%; order: -1; margin: 0 0 9px; }
     .pp-access { display: flex; margin-right: auto; padding: 0; font-size: 12px; border: 0; }
     .pp-tabs { justify-content: space-between; width: 100%; gap: 5px; }
-    .pp-tabs button { font-size: 13px; padding-bottom: 12px; gap: 5px; }
-    .pp-tabs button span { font-size: 11px; padding: 0 4px; }
-    .pp-tabs button svg { display: none; }
+    .pp-tabs button { padding-bottom: 12px; }
+    .pp-tabs button span { display: none; }
     .pp-tools { margin-bottom: 15px; }
     .pp-search { min-height: 42px; flex-basis: 100%; max-width: 100%; }
     .pp-search input { font-size: 16px; }
@@ -297,7 +303,8 @@
     .pp-pane { padding: 14px; }
 }
 @container workshop (max-width: 365px) {
-    .pp-tabs button span { display: none; }
+    .pp-tabs { overflow-x: auto; gap: 8px; }
+    .pp-tabs button { font-size: 12px; flex-shrink: 0; margin-bottom: 0; }
     .pp-create button { padding-inline: 9px; }
     .pp-create .pp-alt svg { display: none; }
     .pp-create .pp-main svg { width: 16px; }

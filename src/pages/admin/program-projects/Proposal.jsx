@@ -6,10 +6,9 @@ import {
 } from 'lucide-react';
 import api from '../../../services/api';
 import { formatIstanbulDate, formatIstanbulTime } from '../../../utils/dateUtils';
-import { initials, labels } from './board';
+import { initials, labels, proposalKinds as kinds } from './board';
 import './Proposal.css';
 
-const kinds = { NEW: 'Yeni proje', IMPROVE: 'Geliştirme', REVISION: 'Revizyon' };
 const kindDetails = {
     NEW: [Lightbulb, 'Yeni bir araç veya uygulama öner.'],
     IMPROVE: [Sparkles, 'Bir projeye yeni bir özellik ekle.'],
@@ -152,7 +151,7 @@ export function ProposalEditor({ item, data, run, onClose }) {
             setPending(false);
         }
     }
-    return <Modal title={<div className="ppq-title"><Lightbulb size={22}/>{editing ? 'Öneriyi düzenle' : 'Fikir öner'}</div>}
+    return <Modal title={<div className="ppq-title"><Lightbulb size={22}/>{editing ? 'Öneriyi düzenle' : 'Yeni öneri'}</div>}
         open centered width={650} closable={!pending} keyboard={!pending} mask={{ closable: false }}
         onCancel={() => onClose()} footer={<div className="ppq-footer ppq">
             {error && <p id={formId + '-error'} role="alert">{error}</p>}
@@ -207,7 +206,7 @@ export function ProposalEditor({ item, data, run, onClose }) {
                     {!editing && <Attachment file={file} setFile={setFile} disabled={pending}/>}
                     <p className="ppq-tip"><LockKeyhole size={15}/>{data.company
                         ? 'Paylaşım onaylanırsa başlık ve sorun açıklaması şirkete görünür. Dosyalar ve yazışmalar özel kalır.'
-                        : 'Şu anda önerileri ve ekleri yalnızca yetkili yöneticiler görebilir.'}</p>
+                        : 'Şu anda önerileri ve ekleri yalnızca yetkili sistem yöneticileri görebilir.'}</p>
                 </>}
             </fieldset>
         </form>
@@ -240,14 +239,14 @@ function Review({ item, data, run }) {
         {!declined && <div className="ppq-sharing">
             <span>{data.company
                 ? item.published ? 'Şirkete açık' : 'Özel öneri'
-                : item.published ? 'Pano için seçildi' : 'Yalnızca yöneticiler'}</span>
+                : item.published ? 'Şirket panosu için seçildi' : 'Yalnızca sistem yöneticileri'}</span>
             <button className="ppq-btn" disabled={busy} onClick={() => update({
                 published: !item.published, ...(item.status === 'NEW' && { status: 'REVIEW' }),
-            }, item.published ? 'Öneri panodan kaldırıldı.' : 'Öneri paylaşım için onaylandı.')}>
+            }, item.published ? 'Şirket panosu seçimi kaldırıldı.' : 'Öneri şirket panosu için seçildi.')}>
                 {item.published ? <EyeOff size={15}/> : <Eye size={15}/>}
                 {data.company
                     ? item.published ? 'Paylaşımı kapat' : 'Ön incelemeyi geç ve paylaş'
-                    : item.published ? 'Panodan çıkar' : 'Panoya seç'}
+                    : item.published ? 'Seçimi kaldır' : 'Şirket panosu için seç'}
             </button>
         </div>}
         <PeoplePicker people={data.people} ids={reviewers} onChange={setReviewers} disabled={busy}

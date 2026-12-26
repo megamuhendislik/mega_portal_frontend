@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button, ConfigProvider, Modal, Select, message } from 'antd';
 import {
-    ArrowLeft, FolderKanban, Inbox, Lightbulb, LockKeyhole, RefreshCw, Settings2, ShieldAlert, UsersRound,
+    ArrowLeft, FolderKanban, Inbox, Lightbulb, LockKeyhole, Presentation, RefreshCw, Settings2, ShieldAlert, UsersRound,
 } from 'lucide-react';
 import api from '../../../services/api';
 import { useAuth } from '../../../context/AuthContext';
@@ -10,7 +10,8 @@ import Editor from './Editor';
 import Gallery, { TeamDetail } from './Gallery';
 import { ApplicationEditor, Applications, ProjectDetail } from './ProjectDetail';
 import { ProposalDetail, ProposalEditor } from './Proposal';
-import { byId, nameOf } from './board';
+import Whiteboard from './Whiteboard';
+import { byId, nameOf, noteId } from './board';
 import './projects.css';
 
 const theme = {
@@ -22,8 +23,9 @@ const theme = {
 };
 
 const tabs = {
+    board: { label: 'Pano', icon: Presentation },
     projects: { label: 'Projeler', icon: FolderKanban, detail: ProjectDetail },
-    proposals: { label: 'Fikirler', icon: Lightbulb, detail: ProposalDetail },
+    proposals: { label: 'Öneriler', icon: Lightbulb, detail: ProposalDetail },
     teams: { label: 'Ekipler', icon: UsersRound, detail: TeamDetail },
     applications: { label: 'Başvurular', icon: Inbox },
 };
@@ -81,14 +83,17 @@ export default function ProgramProjects() {
     const [error, setError] = useState('');
     const [params, setParams] = useSearchParams();
     const section = params.get('bolum');
-    const kind = Object.hasOwn(tabs, section) ? section : 'projects';
     const id = Number(params.get('id')) || null;
+    // Eski ?id=… bağlantıları proje detayını açmaya devam eder.
+    const kind = Object.hasOwn(tabs, section) ? section : id ? 'projects' : 'board';
+    const fromBoard = !!id && params.get('kaynak') === 'pano';
     const [filters, setFilters] = useState({});
     const [refreshing, setRefreshing] = useState(false);
     const [editor, setEditor] = useState(null);
     const [notice, context] = message.useMessage();
     const currentLoad = useRef(null);
     const heading = useRef(null);
+    const lastNote = useRef(null);
     const reload = useCallback(async () => {
         currentLoad.current?.abort();
         const controller = new AbortController();
@@ -120,15 +125,27 @@ export default function ProgramProjects() {
     }, [reload]);
 
     useEffect(() => {
+        if (kind === 'board' && lastNote.current) {
+            const note = document.getElementById(lastNote.current);
+            lastNote.current = null;
+            if (note) {
+                note.scrollIntoView({block: 'nearest', behavior: 'instant'});
+                note.focus({preventScroll: true});
+                return;
+            }
+        }
         heading.current?.scrollIntoView({block: 'start', behavior: 'instant'});
         heading.current?.focus({preventScroll: true});
     }, [kind, id]);
 
     function select(tab, itemId = null) {
         if (tab === kind && itemId === id) return;
+        if (kind === 'board' && itemId) lastNote.current = noteId(tab, itemId);
+        if (tab !== 'board' && !itemId) lastNote.current = null;
         setParams({
-            ...(tab !== 'projects' && {bolum: tab}),
+            ...(tab !== 'board' && {bolum: tab}),
             ...(itemId && {id: itemId}),
+            ...(itemId && (kind === 'board' || fromBoard) && {kaynak: 'pano'}),
         });
     }
     const edit = (type, item = null) => setEditor({kind:type, item});
@@ -158,9 +175,14 @@ export default function ProgramProjects() {
         close();
     }
 
-    const item = data && byId(data[kind], id);
     const Detail = tabs[kind].detail;
+    const item = data && Detail && byId(data[kind], id);
     const props = {data, run, select, edit, apply};
+    const activeTab = item && fromBoard ? 'board' : kind;
+    const filterProps = {
+        filters: filters[kind] || {},
+        setFilters: value => setFilters(prev => ({...prev, [kind]: value})),
+    };
     return <ConfigProvider theme={theme}>
     <div className="pp" ref={heading} tabIndex={-1}>
         {context}
@@ -171,8 +193,8 @@ export default function ProgramProjects() {
                 <nav aria-label="Atölye bölümleri" className="pp-tabs">
                     {Object.entries(tabs).map(([key, {icon: Icon, label}]) => {
                         const count = key === 'applications'
-                            ? data.applications.filter(a => a.status === 'PENDING').length : data[key].length;
-                        return <button key={key} aria-current={key === kind ? 'page' : undefined}
+                            ? data.applications.filter(a => a.status === 'PENDING').length : data[key]?.length;
+                        return <button key={key} aria-current={key === activeTab ? 'page' : undefined}
                             onClick={() => select(key)}>
                             <Icon size={18}/>{label}
                             {count > 0 && <span aria-label={key === 'applications' ? count + ' bekleyen başvuru' : undefined}>
@@ -190,11 +212,13 @@ export default function ProgramProjects() {
                 </div>
             </header>
             {item && Detail ? <div className="pp-pane">
-                <button className="pp-return" onClick={() => select(kind)}><ArrowLeft size={16}/>{tabs[kind].label}</button>
+                <button className="pp-return" onClick={() => select(activeTab)}>
+                    <ArrowLeft size={16}/>{fromBoard ? 'Panoya dön' : tabs[kind].label}
+                </button>
                 <Detail key={kind + item.id} {...props} item={item}/>
             </div> : kind === 'applications' ? <div className="pp-pane"><Applications {...props}/></div>
-                : <Gallery {...props} kind={kind} filters={filters[kind] || {}}
-                    setFilters={value => setFilters(prev => ({...prev, [kind]: value}))}/> }
+                : kind === 'board' ? <Whiteboard {...props} {...filterProps}/>
+                    : <Gallery {...props} kind={kind} {...filterProps}/> }
             {editor?.kind === 'panel' && <Panel data={data} run={run} onClose={close}/>}
             {editor?.kind === 'proposals' && <ProposalEditor {...props} item={editor.item}
                 onClose={record => {close(); if (record) select('proposals', record.id);}}/>}

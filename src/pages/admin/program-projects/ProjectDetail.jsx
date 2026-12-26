@@ -318,7 +318,7 @@ function ProjectActions({ item, data, apply, edit }) {
         </>}
         <Dropdown menu={{ items }} trigger={['click']} autoFocus>
             <Button icon={<Lightbulb size={16} />} aria-haspopup="menu">
-                {ready && data.me ? 'Fikir ve destek' : 'Fikir öner'} <ChevronDown size={14} />
+                {ready && data.me ? 'Öneri ve destek' : 'Yeni öneri'} <ChevronDown size={14} />
             </Button>
         </Dropdown>
         {data.admin && <Button type="text" onClick={() => edit('projects', item)} icon={<Pencil size={15} />}>Projeyi düzenle</Button>}
@@ -401,10 +401,10 @@ export function ProjectDetail({ item, data, run, edit, select, apply }) {
             children: <Releases {...{ item, data, run }} />,
         },
         {
-            key: 'proposals', label: 'Fikirler', icon: <Lightbulb size={16} />,
+            key: 'proposals', label: 'Öneriler', icon: <Lightbulb size={16} />,
             children: <>
                 <div className="ppd-spread">
-                    <h3>Fikirler ve revizyonlar</h3>
+                    <h3>Öneriler ve revizyonlar</h3>
                     <Button onClick={() => edit('proposals', { project: item.id, kind: 'IMPROVE' })}
                         icon={<Plus size={16}/>}>Geliştirme öner</Button>
                 </div>

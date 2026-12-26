@@ -2,6 +2,8 @@ export const labels = {
     PLANNED: 'Planlandı', ACTIVE: 'Geliştiriliyor', TESTING: 'Testte', DONE: 'Hazır', PAUSED: 'Beklemede',
     NEW: 'Yeni', REVIEW: 'İncelemede', ACCEPTED: 'Kabul edildi', DECLINED: 'Reddedildi',
 };
+export const proposalKinds = { NEW: 'Yeni proje', IMPROVE: 'Geliştirme', REVISION: 'Revizyon' };
+export const noteId = (kind, id) => 'pp-board-' + kind + '-' + id;
 export const byId = (items, id) => items.find(x => x.id === id);
 export const nameOf = (data, id) => byId(data.people, id)?.name || 'Pasif üye';
 export const initials = name => name.split(/\s+/).slice(0, 2).map(x => x[0]).join('').toLocaleUpperCase('tr-TR');

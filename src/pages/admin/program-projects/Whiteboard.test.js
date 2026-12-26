@@ -1,0 +1,68 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createSsrTestServer } from '../../../test-utils/createSsrTestServer.js';
+
+const data = {
+    admin: true, company: false, teams: [], people: [{id: 9, name: 'İpek Kaya'}],
+    projects: [
+        { id: 1, title: 'Üretim takibi', status: 'ACTIVE' },
+        { id: 2, title: 'Teklif defteri', status: 'DONE' },
+    ],
+    progress: { 1: { done: 2, total: 3 } },
+    proposals: [
+        { id: 1, title: 'Vardiya notu', project: 1, status: 'REVIEW', kind: 'REVISION', private: true, authors: [9], supports: 3 },
+        { id: 2, title: 'Teklif özeti', project: 2, status: 'ACCEPTED', kind: 'NEW', supports: 0 },
+        { id: 3, title: 'Eski fikir', status: 'DECLINED', kind: 'NEW', supports: 0 },
+    ],
+    messages: [{ proposal: 1 }, { project: 1 }, { proposal: 1 }],
+};
+
+test('Atölye panosu', async t => {
+    const vite = await createSsrTestServer();
+    t.after(() => vite.close());
+    const { default: Whiteboard } = await vite.ssrLoadModule('/src/pages/admin/program-projects/Whiteboard.jsx');
+    const render = (filters, entries = data) => renderToStaticMarkup(createElement(Whiteboard, {data: entries, filters}));
+
+    await t.test('Proje ve öneri aynı kimlikle ayrı açılır, ekip ve ilerleme uydurulmaz', () => {
+        const html = render();
+        assert.match(html, /id="pp-board-projects-1"/);
+        assert.match(html, /id="pp-board-proposals-1"/);
+        assert.match(html, /2\/3 görev/);
+        assert.match(html, /%67/);
+        assert.match(html, /Ekip atanmadı/);
+        assert.match(html, /Henüz görev yok/);
+        assert.match(html, /İpek Kaya/);
+        assert.match(html, /2 mesaj/);
+        assert.match(html, /3 destek/);
+        assert.equal(html.match(/Üretim takibi/g).length, 2);
+        assert.doesNotMatch(html, /öneriden oluşturuldu/i);
+    });
+    await t.test('Açık işler görünümünde hazır proje ile karara bağlanan öneriler gizlenir', () => {
+        const html = render({openOnly: true});
+        assert.doesNotMatch(html, /Teklif defteri|Teklif özeti|Eski fikir/);
+        assert.match(html, /Vardiya notu/);
+        assert.match(html, /Üretim takibi/);
+        assert.match(html, /1 proje, 1 öneri/);
+    });
+    await t.test('Ortak arama bağlı projeyi bulur, filtrelenmiş liste veri yokmuş gibi görünmez', () => {
+        const html = render({search: 'ÜRETİM'});
+        assert.match(html, /Vardiya notu/);
+        assert.doesNotMatch(html, /Teklif defteri/);
+        const absent = render({search: 'Geçersiz'});
+        assert.match(absent, /Filtreleri temizle/);
+        assert.doesNotMatch(absent, /pp-invite/);
+    });
+    await t.test('Boş panoda iki ayrı oluşturma seçeneği bulunur', () => {
+        const html = render({}, {...data, projects: [], proposals: []});
+        assert.match(html, /aria-label="Yeni proje"/);
+        assert.match(html, /aria-label="Yeni öneri"/);
+        assert.doesNotMatch(html, /pp-notes|Panoda ara/);
+    });
+    await t.test('Özel erişim olmayan önerinin yazar ve mesajları görünmez', () => {
+        const html = render({}, {...data, proposals:[{...data.proposals[0],private:false}]});
+        assert.doesNotMatch(html, /İpek Kaya|2 mesaj/);
+        assert.match(html, /Vardiya notu/);
+    });
+});

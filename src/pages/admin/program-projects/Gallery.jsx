@@ -5,7 +5,7 @@ import {
     SearchX, SlidersHorizontal, ThumbsUp, UsersRound, UserPlus, X,
 } from 'lucide-react';
 import { formatIstanbulDate } from '../../../utils/dateUtils';
-import { byId, initials, labels, matching, nameOf, orderProjects, progressFor } from './board';
+import { byId, initials, labels, matching, nameOf, orderProjects, progressFor, proposalKinds } from './board';
 import ProjectCover from './ProjectCover';
 
 const statuses = {
@@ -13,8 +13,7 @@ const statuses = {
     proposals: ['NEW', 'REVIEW', 'ACCEPTED', 'DECLINED'],
 };
 const sortLabels = { priority: 'Öncelik sırası', name: 'Proje adı', due: 'En yakın hedef tarihi', progress: 'En yüksek ilerleme' };
-const ideas = {NEW: 'Yeni proje', IMPROVE: 'Geliştirme', REVISION: 'Revizyon'};
-const searchLabels = {projects: 'Proje, ekip veya kişi ara', proposals: 'Fikir, proje veya kişi ara', teams: 'Ekip, kişi veya rol ara'};
+const searchLabels = {projects: 'Proje, ekip veya kişi ara', proposals: 'Öneri, proje veya kişi ara', teams: 'Ekip, kişi veya rol ara'};
 
 function People({ data, team }) {
     const ids = team?.members || [];
@@ -59,7 +58,7 @@ function IdeaCard({ data, item }) {
     const replies = data.messages.filter(m => m.proposal === item.id);
     return <>
         <span className="pp-row">
-            <span className="pp-kind"><Lightbulb size={17}/>{ideas[item.kind]}</span>
+            <span className="pp-kind"><Lightbulb size={17}/>{proposalKinds[item.kind]}</span>
             <span className="pp-pill">{labels[item.status]}</span>
         </span>
         <span className="pp-summary"><strong>{item.title}</strong><span>{item.description}</span></span>
@@ -68,7 +67,7 @@ function IdeaCard({ data, item }) {
         <span className="pp-row pp-meta">
             <span><ThumbsUp size={15}/>{item.supports} destek</span>
             {item.private && <span><MessageCircle size={15}/>{replies.length} mesaj</span>}
-            <span>{item.published ? data.company ? 'Paylaşıldı' : 'Panoya seçildi' : <><LockKeyhole size={14}/>Özel</>}</span>
+            <span>{item.published ? data.company ? 'Paylaşıldı' : 'Şirket panosu için seçildi' : <><LockKeyhole size={14}/>Özel</>}</span>
         </span>
     </>;
 }
@@ -171,11 +170,11 @@ export default function Gallery({kind, data, edit, select, filters, setFilters})
     const canCreate = data.admin || kind === 'proposals';
     const create = <button className="pp-main" onClick={() => edit(kind)}>
         {kind === 'proposals' ? <Lightbulb size={17}/> : <Plus size={18}/>}
-        {{teams:'Yeni ekip', projects:'Yeni proje', proposals:'Fikir öner'}[kind]}
+        {{teams:'Yeni ekip', projects:'Yeni proje', proposals:'Yeni öneri'}[kind]}
     </button>;
     const showFilters = data[kind].length > 0;
     const suggest = kind === 'projects' && <button className={data.admin ? 'pp-alt' : 'pp-main'} onClick={() => edit('proposals')}>
-        <Lightbulb size={17}/>Fikir öner</button>;
+        <Lightbulb size={17}/>Yeni öneri</button>;
     const filtered = !!(status || search.trim() || order && order !== 'priority');
     if (!showFilters) return <div className="pp-empty" role="status">
         <ProjectCover id={kind === 'projects' ? 3 : kind === 'teams' ? 4 : 1}/>
