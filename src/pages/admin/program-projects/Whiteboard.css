@@ -74,10 +74,12 @@
     font-weight: 620;
     padding-inline: 7px;
 }
-.pp-whiteboard[data-list=false], .ppd-board {
+.pp-whiteboard[data-list=false] {
     --marker: 'Caveat Variable', 'Segoe Print', cursive;
     --brush: #9fcaff;
     --ink-pen: #2759ae;
+}
+.pp-whiteboard[data-list=false], .ppd-board {
     --sheet: #e0efff;
     --tape: #8bbcf1;
     padding: clamp(20px, 2.1cqw, 32px);
@@ -85,14 +87,14 @@
     border-color: #c4d0dd;
     box-shadow: inset 0 0 0 4px #f1f5f9, inset 0 0 0 5px #d2dce6, inset 0 5px 14px #1b385418, 0 3px 6px #1b385409;
 }
-.pp-whiteboard [data-lane=proposals], .ppd-team {
+.pp-whiteboard [data-lane=proposals] {
     --brush: #ffdc76;
     --ink-pen: #955713;
     --sheet: #fff2ba;
     --tape: #efbf58;
 }
 .pp-whiteboard[data-list=false] .pp-lane > header { gap: 14px; margin-bottom: 28px; }
-.pp-whiteboard[data-list=false] h2, .ppd-board .ppd-heading {
+.pp-whiteboard[data-list=false] h2 {
     position: relative;
     isolation: isolate;
     font: 700 34px/1.12 var(--marker);
@@ -100,7 +102,7 @@
     letter-spacing: 0;
     transform: rotate(-1.5deg);
 }
-.pp-whiteboard[data-list=false] h2::before, .ppd-heading::before {
+.pp-whiteboard[data-list=false] h2::before {
     content: '';
     position: absolute;
     z-index: -1;
@@ -109,7 +111,7 @@
     background: var(--brush);
     clip-path: polygon(1% 16%, 53% 6%, 100% 11%, 98% 51%, 54% 56%, 0 77%, 2% 47%, 0 30%);
 }
-.pp-whiteboard[data-list=false] .pp-count, .ppd-board .pp-count {
+.pp-whiteboard[data-list=false] .pp-count {
     font: 650 20px/1.2 var(--marker);
     color: var(--ink-pen);
     border: 1.5px solid currentColor;
@@ -180,14 +182,14 @@
 .pp-note[data-status=REVIEW] { --sheet: #ffe7d6; --tape: #f2ae87; }
 :is(.pp-note, .ppd-overview):is([data-status=DONE], [data-status=ACCEPTED]) { --sheet: #daf5e9; --tape: #83cfb1; }
 :is(.pp-note, .ppd-overview):is([data-status=PAUSED], [data-status=DECLINED]) { --sheet: #edf1f6; --tape: #a9b6c8; }
-.pp-whiteboard[data-list=false] :is(.pp-note, .pp-invite, .pp-idea-prompt), .ppd-paper {
+.pp-whiteboard[data-list=false] :is(.pp-note, .pp-invite, .pp-idea-prompt) {
     position: relative;
     background: linear-gradient(160deg, #ffffff45, transparent 48%, #10254005), var(--sheet);
     border: 1px solid #1b39510e;
     border-radius: 4px 4px 16px 4px;
     box-shadow: inset 0 1px #ffffff63, 0 1px 2px #243c5714, 1px 5px 8px -4px #23364e36;
 }
-.pp-whiteboard[data-list=false] :is(.pp-note, .pp-invite, .pp-idea-prompt)::before, .ppd-paper::before {
+.pp-whiteboard[data-list=false] :is(.pp-note, .pp-invite, .pp-idea-prompt)::before {
     content: '';
     position: absolute;
     width: clamp(74px, 30%, 112px);
@@ -200,8 +202,8 @@
     opacity: .72;
     clip-path: polygon(0 0,100% 0,98% 17%,100% 34%,98% 51%,100% 66%,98% 82%,100% 100%,0 100%,2% 82%,0 66%,2% 51%,0 34%,2% 17%);
 }
-.pp-whiteboard[data-list=false] .pp-note:nth-child(even)::before, .ppd-team-sheet::before { transform: translateX(-50%) rotate(3deg); }
-.pp-whiteboard[data-list=false] :is(.pp-note, .pp-invite, .pp-idea-prompt)::after, .ppd-paper::after {
+.pp-whiteboard[data-list=false] .pp-note:nth-child(even)::before { transform: translateX(-50%) rotate(3deg); }
+.pp-whiteboard[data-list=false] :is(.pp-note, .pp-invite, .pp-idea-prompt)::after {
     content: '';
     position: absolute;
     bottom: -1px;
@@ -387,7 +389,7 @@
 @container workshop (max-width: 694px) {
     .pp-whiteboard[data-list=true] { padding: 0; border: 0; background: transparent; }
     .pp-whiteboard[data-list=false], .ppd-board { margin-inline: -9px; padding: 16px 13px 22px; }
-    .pp-whiteboard[data-list=false] h2, .ppd-board .ppd-heading { font-size: 30px; }
+    .pp-whiteboard[data-list=false] h2 { font-size: 30px; }
     .pp-whiteboard[data-list=false] .pp-lane > header { gap: 13px; margin-bottom: 24px; }
     .pp-whiteboard[data-list=false] .pp-notes { row-gap: 28px; }
     .pp-notes { grid-template-columns: minmax(0, 1fr); }

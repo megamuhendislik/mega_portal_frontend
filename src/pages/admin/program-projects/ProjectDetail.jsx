@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Button, Dropdown, Input, Modal } from 'antd';
 import {
     BadgeCheck, BookOpen, Bug, Building2, CalendarDays, Check, ChevronDown, Circle, CircleCheck,
-    CircleDashed, CircleDot, ClipboardList, ExternalLink, GitBranch, Inbox, KeyRound,
+    ChevronRight, CircleDashed, CircleDot, ClipboardList, ExternalLink, GitBranch, Inbox, KeyRound, LayoutPanelTop, ListChecks,
     FileInput, FileOutput, LifeBuoy, Lightbulb, LockKeyhole, MessageSquareText, MessagesSquare, Pencil, Plus, Search, UserPlus, Users,
 } from 'lucide-react';
 import { formatIstanbulDate } from '../../../utils/dateUtils';
@@ -342,14 +342,14 @@ function Team({ team, data, select, edit, item, apply }) {
     return <aside className="ppd-team">
         <div className="ppd-team-inner">
             <div className="ppd-lane-header">
-                <h3 className="ppd-heading">Geliştiren ekip</h3>
+                <h3 className="ppd-heading"><Users size={20} aria-hidden="true"/>Geliştiren ekip</h3>
                 {team && <span className="pp-count" aria-label={team.members.length + ' kişi'}>{team.members.length}</span>}
                 {data.admin && <Button type="text" size="small" icon={<Pencil size={15} />} aria-label="Proje ekibini düzenle"
                     onClick={() => team ? edit('teams', team) : edit('projects', item)} />}
             </div>
             <div className="ppd-paper ppd-team-sheet">
                 {team ? <>
-                    <button className="ppd-link" onClick={() => select('teams', team.id)}><Users size={17}/>{team.name}</button>
+                    <button className="ppd-link" onClick={() => select('teams', team.id)}>{team.name}<ChevronRight size={16} aria-hidden="true"/></button>
                     <div className="ppd-roster">{team.members.map(id => {
                         const name = person(data, id);
                         return <div className="ppd-member" key={id}>
@@ -459,7 +459,7 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
         <div className="ppd-board">
             <div className="ppd-intro">
                 <div className="ppd-lane-header">
-                    <span className="ppd-heading">Proje özeti</span>
+                    <span className="ppd-heading"><LayoutPanelTop size={20} aria-hidden="true"/>Proje özeti</span>
                     <span className="ppd-note ppd-visibility">
                         {!item.published && <LockKeyhole size={14} aria-hidden="true"/>}
                         {item.published
@@ -507,7 +507,7 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
             <Team {...{ team, data, item, select, edit, apply }} />
             <div className="ppd-workspace">
                 <ProjectRemarks key={item.id} {...{ item, data, run, canRead, comment }} />
-                <h3 className="ppd-heading ppd-activity-title">Proje takibi</h3>
+                <h3 className="ppd-heading ppd-activity-title"><ListChecks size={20} aria-hidden="true"/>Proje takibi</h3>
                 {sections.map(({ key, label, icon: Icon, count, children }, index) =>
                     <details className="ppd-group" key={key} ref={key === 'conversation' ? conversation : null} open={index === 0}>
                         <summary>
