@@ -25,6 +25,14 @@ test('Atölye panosu', async t => {
     const { default: Whiteboard } = await vite.ssrLoadModule('/src/pages/admin/program-projects/Whiteboard.jsx');
     const render = (filters, entries = data) => renderToStaticMarkup(createElement(Whiteboard, {data: entries, filters}));
 
+    await t.test('Kart ve liste başlıklarında simgeler dekoratiftir ve sayaçlar filtreyi izler', () => {
+        for (const list of [false, true]) {
+            const html = render({list, openOnly: true});
+            const headings = [...html.matchAll(/<h2[^>]*><svg[^>]*aria-hidden="true".*?<\/svg>([^<]+)<\/h2><span class="pp-count">(\d+)<\/span>/g)];
+            assert.deepEqual(headings.map(match => match.slice(1)), [['Projeler', '1'], ['Öneriler', '1']]);
+        }
+    });
+
     await t.test('Kart, ekip adı ve üyelerin tam adlarıyla birlikte proje özetini gösterir', () => {
         const entry = {...data, people:[...data.people,{id:10,name:'Özlem Çelik'}],
             teams:[{id:3, name:'Saha kontrol ekibi', members:[9,10]}]};

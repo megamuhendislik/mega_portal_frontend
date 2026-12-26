@@ -62,23 +62,6 @@
 .pp-lane { min-width: 0; }
 .pp-lane > header { gap: 10px; flex-wrap: wrap; margin-bottom: 17px; scroll-margin-top: 16px; }
 .pp-lane > header:focus { outline: none; }
-.pp-lane h2 { font: 650 22px/1.35 Inter, system-ui, sans-serif; letter-spacing: -.035em; }
-.pp-count {
-    background: #e0e8f3;
-    border-radius: 7px;
-    min-width: 26px;
-    text-align: center;
-    color: #405976;
-    font-size: 13px;
-    line-height: 24px;
-    font-weight: 620;
-    padding-inline: 7px;
-}
-.pp-whiteboard[data-list=false] {
-    --marker: 'Caveat Variable', 'Segoe Print', cursive;
-    --brush: #9fcaff;
-    --ink-pen: #2759ae;
-}
 .pp-whiteboard[data-list=false], .ppd-board {
     --sheet: #e0efff;
     --tape: #8bbcf1;
@@ -88,38 +71,10 @@
     box-shadow: inset 0 0 0 4px #f1f5f9, inset 0 0 0 5px #d2dce6, inset 0 5px 14px #1b385418, 0 3px 6px #1b385409;
 }
 .pp-whiteboard [data-lane=proposals] {
-    --brush: #ffdc76;
-    --ink-pen: #955713;
     --sheet: #fff2ba;
     --tape: #efbf58;
 }
-.pp-whiteboard[data-list=false] .pp-lane > header { gap: 14px; margin-bottom: 28px; }
-.pp-whiteboard[data-list=false] h2 {
-    position: relative;
-    isolation: isolate;
-    font: 700 34px/1.12 var(--marker);
-    color: #172e50;
-    letter-spacing: 0;
-    transform: rotate(-1.5deg);
-}
-.pp-whiteboard[data-list=false] h2::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: auto -4px -4px;
-    height: .39em;
-    background: var(--brush);
-    clip-path: polygon(1% 16%, 53% 6%, 100% 11%, 98% 51%, 54% 56%, 0 77%, 2% 47%, 0 30%);
-}
-.pp-whiteboard[data-list=false] .pp-count {
-    font: 650 20px/1.2 var(--marker);
-    color: var(--ink-pen);
-    border: 1.5px solid currentColor;
-    background: white;
-    border-radius: 51% 46% 50% 43%;
-    transform: rotate(-4deg);
-    min-width: 29px;
-}
+.pp-whiteboard[data-list=false] .pp-lane > header { margin-bottom: 24px; }
 .pp-create { margin-left: auto; gap: 10px; }
 .pp-create button { min-height: 38px; border-radius: 9px; }
 .pp-create .pp-main { box-shadow: 0 2px 4px #153a7921; }
@@ -225,6 +180,7 @@
 .pp-whiteboard[data-list=false] :is(.pp-project-team, .pp-note-foot) { border-top: 1px dashed #24446142; }
 .pp-whiteboard[data-list=false] .pp-initials { box-shadow: 0 0 0 1.5px #ffffffbd; }
 .pp-whiteboard[data-list=false] .pp-invite {
+    --ink-pen: #2759ae;
     width: min(100%, 375px);
     flex-direction: column;
     padding: 24px 22px 18px;
@@ -389,11 +345,8 @@
 @container workshop (max-width: 694px) {
     .pp-whiteboard[data-list=true] { padding: 0; border: 0; background: transparent; }
     .pp-whiteboard[data-list=false], .ppd-board { margin-inline: -9px; padding: 16px 13px 22px; }
-    .pp-whiteboard[data-list=false] h2 { font-size: 30px; }
-    .pp-whiteboard[data-list=false] .pp-lane > header { gap: 13px; margin-bottom: 24px; }
     .pp-whiteboard[data-list=false] .pp-notes { row-gap: 28px; }
     .pp-notes { grid-template-columns: minmax(0, 1fr); }
-    .pp-lane h2 { font-size: 20px; }
     .pp-lane > header { gap: 8px; margin-bottom: 13px; }
     .pp-board-tools { gap: 4px 10px; margin-bottom: 12px; }
     .pp-filter select { font-size: 12.5px; padding-inline: 30px 23px; }

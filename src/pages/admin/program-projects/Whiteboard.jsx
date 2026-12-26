@@ -7,16 +7,15 @@ import { formatIstanbulDate } from '../../../utils/dateUtils';
 import { byId, departmentNames, initials, labels, matching, memberRoles, nameOf, noteId, orderProjects, progressFor, projectScreens, proposalKinds } from './board';
 import BoardFilters from './BoardFilters';
 import { ProjectScreen } from './ProjectScreen';
-import '@fontsource-variable/caveat';
 import './Whiteboard.css';
 
 const lanes = {
     projects: {
-        title: 'Projeler', action: 'Yeni proje',
+        title: 'Projeler', icon: Folder, action: 'Yeni proje',
         hint: 'Mevcut bir uygulamayı veya yeni bir projeyi panoya ekle.',
     },
     proposals: {
-        title: 'Öneriler', action: 'Yeni fikir ekle',
+        title: 'Öneriler', icon: Lightbulb, action: 'Yeni fikir ekle',
         hint: 'Yeni bir proje öner veya kullandığın bir uygulama için geliştirme iste.',
     },
 };
@@ -110,14 +109,14 @@ function NewIdeaButton({edit}) {
 }
 
 function Lane({kind, data, items, edit, select, reset, headerRef, messageCounts, list}) {
-    const {title, hint} = lanes[kind];
+    const {title, icon: Icon, hint} = lanes[kind];
     const projects = kind === 'projects';
     const Note = projects ? ProjectNote : ProposalNote;
     const empty = !data[kind].length;
     const heading = 'pp-board-' + kind;
     return <section className="pp-lane" data-lane={kind} aria-labelledby={heading}>
         <header ref={headerRef} tabIndex={-1}>
-            <h2 id={heading}>{title}</h2>
+            <h2 id={heading} className="pp-section-heading"><Icon size={20} aria-hidden="true"/>{title}</h2>
             <span className="pp-count">{items.length}</span>
             {projects && <div className="pp-create">
                 <button type="button" className="pp-main" onClick={() => edit('projects')}>

@@ -342,7 +342,7 @@ function Team({ team, data, select, edit, item, apply }) {
     return <aside className="ppd-team">
         <div className="ppd-team-inner">
             <div className="ppd-lane-header">
-                <h3 className="ppd-heading"><Users size={20} aria-hidden="true"/>Geliştiren ekip</h3>
+                <h3 className="pp-section-heading"><Users size={20} aria-hidden="true"/>Geliştiren ekip</h3>
                 {team && <span className="pp-count" aria-label={team.members.length + ' kişi'}>{team.members.length}</span>}
                 {data.admin && <Button type="text" size="small" icon={<Pencil size={15} />} aria-label="Proje ekibini düzenle"
                     onClick={() => team ? edit('teams', team) : edit('projects', item)} />}
@@ -459,7 +459,7 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
         <div className="ppd-board">
             <div className="ppd-intro">
                 <div className="ppd-lane-header">
-                    <span className="ppd-heading"><LayoutPanelTop size={20} aria-hidden="true"/>Proje özeti</span>
+                    <span className="pp-section-heading"><LayoutPanelTop size={20} aria-hidden="true"/>Proje özeti</span>
                     <span className="ppd-note ppd-visibility">
                         {!item.published && <LockKeyhole size={14} aria-hidden="true"/>}
                         {item.published
@@ -507,7 +507,7 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
             <Team {...{ team, data, item, select, edit, apply }} />
             <div className="ppd-workspace">
                 <ProjectRemarks key={item.id} {...{ item, data, run, canRead, comment }} />
-                <h3 className="ppd-heading ppd-activity-title"><ListChecks size={20} aria-hidden="true"/>Proje takibi</h3>
+                <h3 className="pp-section-heading ppd-activity-title"><ListChecks size={20} aria-hidden="true"/>Proje takibi</h3>
                 {sections.map(({ key, label, icon: Icon, count, children }, index) =>
                     <details className="ppd-group" key={key} ref={key === 'conversation' ? conversation : null} open={index === 0}>
                         <summary>
