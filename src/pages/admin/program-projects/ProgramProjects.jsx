@@ -32,7 +32,7 @@ function BoardMenu({data, edit, select, reload, refreshing, filters, setFilters}
     const pending = data.applications.filter(a => a.status === 'PENDING').length;
     const items = [
         {key:'projects', label:'Yeni proje', icon:<FolderPlus size={17}/>, onClick:() => edit('projects')},
-        {key:'proposals', label:'Yeni öneri', icon:<Lightbulb size={17}/>, onClick:() => edit('proposals')},
+        {key:'proposals', label:'Yeni fikir ekle', icon:<Lightbulb size={17}/>, onClick:() => edit('proposals')},
         {type:'divider'},
         {key:'teams', label:'Ekipler (' + data.teams.length + ')', icon:<UsersRound size={17}/>, onClick:() => select('teams')},
         {key:'applications', label:pending ? 'Başvurular (' + pending + ' bekliyor)' : 'Başvurular',

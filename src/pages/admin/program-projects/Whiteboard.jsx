@@ -16,8 +16,8 @@ const lanes = {
         hint: 'Mevcut bir uygulamayı veya yeni bir projeyi panoya ekle.',
     },
     proposals: {
-        title: 'Öneriler', action: 'Yeni öneri',
-        hint: 'Yeni bir proje, geliştirme veya revizyon fikrini incelemeye gönder.',
+        title: 'Öneriler', action: 'Yeni fikir ekle',
+        hint: 'Yeni bir proje öner veya kullandığın bir uygulama için geliştirme iste.',
     },
 };
 const statusIcons = { PLANNED: CircleDashed, ACTIVE: CodeXml, TESTING: FlaskConical, DONE: CheckCircle2, PAUSED: CirclePause };
@@ -102,39 +102,48 @@ function ProposalNote({item, data, replies}) {
     </>;
 }
 
+function NewIdeaButton({edit}) {
+    return <button type="button" className="pp-alt pp-new-idea" onClick={() => edit('proposals')}>
+        <Lightbulb size={16} aria-hidden="true"/>{lanes.proposals.action}
+    </button>;
+}
+
 function Lane({kind, data, items, edit, select, reset, headerRef, messageCounts, list}) {
     const {title, hint} = lanes[kind];
-    const Note = kind === 'projects' ? ProjectNote : ProposalNote;
-    const InviteIcon = kind === 'projects' ? Folder : Lightbulb;
+    const projects = kind === 'projects';
+    const Note = projects ? ProjectNote : ProposalNote;
     const empty = !data[kind].length;
     const heading = 'pp-board-' + kind;
     return <section className="pp-lane" data-lane={kind} aria-labelledby={heading}>
         <header ref={headerRef} tabIndex={-1}>
             <h2 id={heading}>{title}</h2>
             <span className="pp-count">{items.length}</span>
-            {kind === 'projects' && <div className="pp-create">
-                <button type="button" className="pp-alt" onClick={() => edit('proposals')}>
-                    <Lightbulb size={16}/>{lanes.proposals.action}
-                </button>
+            {projects && <div className="pp-create">
                 <button type="button" className="pp-main" onClick={() => edit('projects')}>
                     <Plus size={17}/>{lanes.projects.action}
                 </button>
+                <NewIdeaButton edit={edit}/>
             </div>}
         </header>
-        {empty ? <div className="pp-invite">
-            {!list && <InviteIcon size={30} strokeWidth={1.6} aria-hidden="true"/>}
-            <span>{kind === 'projects' && !data.admin
-                ? 'Projenin adını ve amacını yaz. Ekibin otomatik oluşturulur.' : hint}</span>
-            <button type="button" className="pp-clear" onClick={() => edit(kind)}>
-                <Plus size={15}/>{kind === 'projects' ? 'İlk projeyi ekle' : 'İlk öneriyi yaz'}
+        {!projects && <div className="pp-idea-prompt">
+            <span>{hint}</span>
+            <NewIdeaButton edit={edit}/>
+        </div>}
+        {empty && projects && <div className="pp-invite">
+            {!list && <Folder size={30} strokeWidth={1.6} aria-hidden="true"/>}
+            <span>{data.admin ? hint : 'Projenin adını ve amacını yaz. Ekibin otomatik oluşturulur.'}</span>
+            <button type="button" className="pp-clear" onClick={() => edit('projects')}>
+                <Plus size={15}/>İlk projeyi ekle
             </button>
-        </div> : items.length ? <div className="pp-notes">
+        </div>}
+        {!!items.length && <div className="pp-notes">
             {items.map(item => <button type="button" key={item.id} className="pp-note"
                 data-status={item.status} id={noteId(kind, item.id)} onClick={() => select(kind, item.id)}>
                 <Note item={item} data={data} list={list} replies={messageCounts?.get(item.id) || 0}/>
             </button>)}
-        </div> : <div className="pp-no-notes">
-            <SearchX size={24}/>Eşleşen {kind === 'projects' ? 'proje' : 'öneri'} yok.
+        </div>}
+        {!empty && !items.length && <div className="pp-no-notes">
+            <SearchX size={24}/>Eşleşen {projects ? 'proje' : 'öneri'} yok.
             <button type="button" className="pp-clear" onClick={reset}>Filtreleri temizle</button>
         </div>}
     </section>;

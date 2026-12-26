@@ -99,8 +99,19 @@ test('Atölye panosu', async t => {
     await t.test('Boş panoda iki ayrı oluşturma seçeneği bulunur', () => {
         const html = render({}, {...data, projects: [], proposals: []});
         assert.match(html, /Yeni proje<\/button>/);
-        assert.match(html, /Yeni öneri<\/button>/);
+        assert.match(html, /Yeni fikir ekle/);
         assert.doesNotMatch(html, /pp-notes|Panoda ara/);
+    });
+    await t.test('Yan sütun boşken, doluyken ve filtreleme sırasında fikir eklenebilir', () => {
+        for (const html of [render({}), render({list:true}), render({search:'Yok'}), render({}, {...data, proposals:[]})]) {
+            const [projects, proposals] = html.split('data-lane="proposals"');
+            assert.match(projects, /Yeni fikir ekle/);
+            assert.equal(proposals.match(/Yeni fikir ekle/g)?.length, 1);
+            assert.doesNotMatch(proposals, /İlk öneriyi yaz/);
+            if (proposals.includes('pp-board-proposals-1')) {
+                assert.ok(proposals.indexOf('Yeni fikir ekle') < proposals.indexOf('pp-board-proposals-1'));
+            }
+        }
     });
     await t.test('Özel erişim olmayan önerinin yazar ve mesajları görünmez', () => {
         const html = render({}, {...data, proposals:[{...data.proposals[0],private:false}]});

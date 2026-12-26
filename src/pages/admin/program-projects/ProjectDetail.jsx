@@ -3,12 +3,13 @@ import { Button, Dropdown, Input, Modal } from 'antd';
 import {
     BadgeCheck, BookOpen, Bug, Building2, CalendarDays, Check, ChevronDown, Circle, CircleCheck,
     CircleDashed, CircleDot, ClipboardList, ExternalLink, GitBranch, Inbox, KeyRound,
-    LifeBuoy, Lightbulb, MessagesSquare, Pencil, Plus, Search, UserPlus, Users,
+    FileInput, FileOutput, LifeBuoy, Lightbulb, MessageSquareText, MessagesSquare, Pencil, Plus, Search, UserPlus, Users,
 } from 'lucide-react';
 import { formatIstanbulDate } from '../../../utils/dateUtils';
 import { Thread } from './Proposal';
 import ProjectCover from './ProjectCover';
-import { byId, departmentNames, initials, labels, progressFor, projectScreens } from './board';
+import { byId, departmentNames, initials, isThreadMessage, labels, progressFor, projectScreens } from './board';
+import ProjectRemarks from './ProjectRemarks';
 import { ProjectGallery } from './ProjectScreen';
 import './ProjectDetail.css';
 
@@ -291,7 +292,7 @@ function hasPending(data, item, kind) {
         (entry.project === item.id || byId(data.proposals, entry.proposal)?.project === item.id));
 }
 
-function ProjectActions({ item, data, apply, edit }) {
+function ProjectActions({ item, data, apply, edit, comment }) {
     const ready = item.status === 'DONE';
     const pending = hasPending(data, item, 'ACCESS');
     const request = kind => () => apply({ project: item.id, kind });
@@ -316,6 +317,7 @@ function ProjectActions({ item, data, apply, edit }) {
                     </Button>}
             {webLink(item.guide_url) && <Button href={item.guide_url} target="_blank" rel="noopener noreferrer" icon={<BookOpen size={16} />}>Kullanım kılavuzu</Button>}
         </>}
+        <Button icon={<MessageSquareText size={16} />} onClick={() => comment.current?.focus()}>Yorum yap</Button>
         <Dropdown menu={{ items }} trigger={['click']} autoFocus>
             <Button icon={<Lightbulb size={16} />} aria-haspopup="menu">
                 {ready && data.me ? 'Öneri ve destek' : 'Yeni öneri'} <ChevronDown size={14} />
@@ -371,6 +373,9 @@ function Team({ team, data, select, edit, item, apply }) {
 
 export function ProjectDetail({ item, data, run, edit, select, apply }) {
     const conversation = useRef(null);
+    const comment = useRef(null);
+    const canRead = data.admin === true || item.can_read_remarks === true;
+    const inputs = canRead && item.inputs;
     const screens = projectScreens(data, item.id);
     const departments = departmentNames(data, item);
     const team = byId(data.teams, item.team);
@@ -429,7 +434,7 @@ export function ProjectDetail({ item, data, run, edit, select, apply }) {
         },
         internal && {
             key: 'conversation', label: 'Görüşmeler', icon: MessagesSquare,
-            count: data.messages.filter(m => m.project === item.id || proposalIds.has(m.proposal)).length,
+            count: data.messages.filter(m => isThreadMessage(m) && (m.project === item.id || proposalIds.has(m.proposal))).length,
             children: <Thread project={item.id} data={data} run={run} />,
         },
         applications.length > 0 && {
@@ -449,7 +454,18 @@ export function ProjectDetail({ item, data, run, edit, select, apply }) {
                     <Building2 size={16} aria-hidden="true"/>
                     <span><span className="sr-only">İlgili departmanlar </span>{departments.join(' · ')}</span>
                 </p>}
+                <h3>Ne yapar?</h3>
                 <p className="ppd-purpose">{item.purpose}</p>
+                {(inputs || item.outputs) && <dl className="ppd-flow">
+                    {inputs && <div>
+                        <dt><FileInput size={16} aria-hidden="true"/>Girdiler</dt>
+                        <dd>{inputs}</dd>
+                    </div>}
+                    {item.outputs && <div>
+                        <dt><FileOutput size={16} aria-hidden="true"/>Çıktılar</dt>
+                        <dd>{item.outputs}</dd>
+                    </div>}
+                </dl>}
                 <div className="ppd-actions ppd-summary">
                     <span className="ppd-pill" data-state={item.status}>{item.status === 'DONE' && <Check size={14} />}{labels[item.status]}</span>
                     {currentRelease && <span className="ppd-version"><GitBranch size={14}/>Sürüm {currentRelease.version}</span>}
@@ -467,11 +483,12 @@ export function ProjectDetail({ item, data, run, edit, select, apply }) {
                 <div className="ppd-spread"><b>{done} / {total} görev tamamlandı</b><strong>%{percent}</strong></div>
                 <progress aria-label="Tamamlanan görevler" value={done} max={total} />
             </div>}
-            <ProjectActions {...{ item, data, apply, edit }} />
+            <ProjectActions {...{ item, data, apply, edit, comment }} />
         </div>
         <div className="ppd-grid">
             <Team {...{ team, data, item, select, edit, apply }} />
             <div className="ppd-workspace">
+                <ProjectRemarks key={item.id} {...{ item, data, run, canRead, comment }} />
                 {sections.map(({ key, label, icon: Icon, count, children }, index) =>
                     <details className="ppd-group" key={key} ref={key === 'conversation' ? conversation : null} open={index === 0}>
                         <summary>

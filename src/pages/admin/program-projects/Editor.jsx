@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import {
     Building2, Check, ChevronDown, CircleCheck, CircleDashed, CirclePause, CodeXml, FlaskConical,
-    Link2, LoaderCircle, LockKeyhole, Minus, Plus, Search, Users, X,
+    FileInput, Link2, LoaderCircle, LockKeyhole, Minus, Plus, Search, Users, X,
 } from 'lucide-react';
 import { labels } from './board';
 import ProjectCover from './ProjectCover';
@@ -188,6 +188,24 @@ function ProjectFields({ item, data, ids, onChange, program, onProgramChange, on
     </>;
     return <>
         {basic}
+        <details className="pp-edit-group">
+            <summary>
+                <FileInput size={17} aria-hidden="true"/>Girdiler ve çıktılar
+                <ChevronDown size={17} aria-hidden="true"/>
+            </summary>
+            <fieldset className="pp-edit-access">
+                <label>Girdiler
+                    <textarea name="inputs" rows={2} maxLength={1500} defaultValue={item?.inputs || ''}
+                        placeholder="Örn. Yol güzergâhı ve sayısal yükseklik modeli"/>
+                    <small>Girdileri yalnızca proje yorumlarını okuma yetkisi olanlar görebilir.</small>
+                </label>
+                <label>Çıktılar
+                    <textarea name="outputs" rows={2} maxLength={1500} defaultValue={item?.outputs || ''}
+                        placeholder="Örn. Her menfez için havza sınırı ve akış kolları"/>
+                    <small>Çıktıları projeyi açabilen herkes görebilir.</small>
+                </label>
+            </fieldset>
+        </details>
         <ProjectStatus status={item?.status}/>
         {Array.isArray(data.departments) && <DepartmentPicker departments={data.departments}
             ids={departments ?? item?.departments ?? []} onChange={onDepartmentsChange}/>}

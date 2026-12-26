@@ -5,6 +5,7 @@ export const labels = {
 export const proposalKinds = { NEW: 'Yeni proje', IMPROVE: 'Geliştirme', REVISION: 'Revizyon' };
 export const noteId = (kind, id) => 'pp-board-' + kind + '-' + id;
 export const byId = (items, id) => items.find(x => x.id === id);
+export const isThreadMessage = message => ['COMMENT', 'FEEDBACK', 'THANKS', 'UPDATE'].includes(message.category);
 export const nameOf = (data, id) => byId(data.people, id)?.name || 'Pasif üye';
 export function departmentNames(data, project) {
     return (project?.departments || []).map(id => byId(data.departments || [], id)?.name || 'Pasif departman');

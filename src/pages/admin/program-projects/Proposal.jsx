@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import api from '../../../services/api';
 import { formatIstanbulDate, formatIstanbulTime } from '../../../utils/dateUtils';
-import { initials, labels, proposalKinds as kinds } from './board';
+import { initials, isThreadMessage, labels, proposalKinds as kinds } from './board';
 import './Proposal.css';
 
 const kindDetails = {
@@ -368,8 +368,8 @@ function DownloadFile({ message }) {
 
 export function Thread({ project, proposal, data, run }) {
     const related = new Map(data.proposals.filter(p => p.project === project).map(p => [p.id, p.title]));
-    const messages = data.messages.filter(m => proposal ? m.proposal === proposal :
-        m.project === project || related.has(m.proposal));
+    const messages = data.messages.filter(m => isThreadMessage(m) && (proposal ? m.proposal === proposal :
+        m.project === project || related.has(m.proposal)));
     return <section className="ppq ppq-thread">
         <h3><LockKeyhole size={17}/>{project ? 'Ekip görüşmeleri' : 'Özel görüşme'}<span>{messages.length}</span></h3>
         <Composer key={project ? 'project-' + project : 'proposal-' + proposal} {...{ project, proposal, data, run }}/>

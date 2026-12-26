@@ -127,6 +127,18 @@
 .ppd-version { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: #274568; }
 .ppd-summary { column-gap: 14px; margin-top: 13px; }
 .ppd-purpose { max-width: 78ch; font-size: 15px; }
+.ppd-flow {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+    gap: 10px;
+    margin: 14px 0 0;
+    font-size: 14px;
+}
+.ppd-flow > div { padding: 12px 14px; border-radius: 10px; background: #f2f6fc; }
+.ppd-flow dt { display: flex; align-items: center; gap: 7px; color: #345986; font-weight: 650; }
+.ppd-flow > div:last-child { background: #eff8f6; }
+.ppd-flow > div:last-child dt { color: #1d695b; }
+.ppd-flow dd, .ppd-remark-list p { margin: 5px 0 0; color: #354761; white-space: pre-wrap; line-height: 1.55; }
 .ppd-metrics { grid-column: 2; grid-row: 2; font-size: 13px; font-variant-numeric: tabular-nums; }
 .ppd-metrics strong { color: var(--ppd-accent); font-size: 16px; }
 .ppd-metrics progress {
@@ -147,6 +159,35 @@
 .ppd-project-actions .ant-btn-text { color: var(--ppd-muted); }
 
 .ppd-workspace { min-width: 0; }
+.ppd-remarks {
+    padding: clamp(12px, 2cqi, 19px);
+    margin-bottom: 14px;
+    border: 1px solid var(--ppd-line);
+    border-radius: 12px;
+}
+.ppd-remarks h3 svg { color: var(--ppd-accent); }
+.ppd-remarks textarea {
+    display: block;
+    width: 100%;
+    margin: 12px 0;
+    padding: 10px 12px;
+    border: 1px solid #ccd8e6;
+    border-radius: 9px;
+    resize: vertical;
+    font: inherit;
+    font-size: max(15px, 1rem);
+    line-height: 1.5;
+    scroll-margin-block: 120px;
+}
+.ppd-remarks textarea:focus { outline: 3px solid #dbe8ff; border-color: var(--ppd-accent); }
+.ppd-remarks textarea::placeholder { color: var(--ppd-muted); }
+.ppd-remarks .ppd-spread .ppd-note { flex: 1 1 235px; }
+.ppd-remarks .ppd-spread svg { margin-right: 5px; }
+.ppd-remarks .ant-btn { margin-left: auto; }
+.ppd-remark-list { max-height: 390px; overflow-y: auto; margin-top: 18px; }
+.ppd-remark-list article { display: flex; gap: 10px; padding: 12px 0; border-top: 1px solid var(--ppd-line); }
+.ppd-remark-list h3 { margin-bottom: 9px; }
+.ppd-remark-list article > div { min-width: 0; }
 .ppd-group {
     --group-inset: clamp(12px, 2cqi, 19px);
     border: 1px solid var(--ppd-line);

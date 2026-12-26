@@ -19,6 +19,9 @@ test('Admin panosunda proje formu şirket paylaşımını göstermez ve teknik o
                 ['PLANNED', 'ACTIVE', 'TESTING', 'PAUSED']);
         }
         assert.match(render({ id: 2, status: 'DONE' }), /value="DONE"/);
+        const description = render({ id: 2, inputs: 'Güzergâh', outputs: 'Havza & akış' });
+        assert.match(description, /name="inputs"[^>]*>Güzergâh</);
+        assert.match(description, /name="outputs"[^>]*>Havza &amp; akış</);
         const employee = renderToStaticMarkup(createElement(Editor, {
             kind: 'projects', data: {...data, admin:false, company:true},
         }));
