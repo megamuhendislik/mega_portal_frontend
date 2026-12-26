@@ -22,7 +22,7 @@ import {
     Utensils,
     UserCog,
     Package,
-    PanelsTopLeft,
+    Layers3,
     Contact,
     MessageSquare,
     Coffee,
@@ -188,7 +188,7 @@ const MainLayout = () => {
         { path: '/admin/system-health', label: 'Sistem Sağlığı', icon: Shield, permission: 'PAGE_SYSTEM_HEALTH' },
         { path: '/system-data-management', label: 'Veri Yönetimi', icon: Database, permission: 'PAGE_DATA_MANAGEMENT' },
         { path: '/debug/attendance', label: 'Debug', icon: Database, permission: 'PAGE_DEBUG' },
-        { path: '/admin/program-projects', label: 'Program Projeleri', icon: PanelsTopLeft, permission: 'SYSTEM_FULL_ACCESS', projectBoard: true },
+        { path: '/admin/program-projects', label: 'Mega Atölye', icon: Layers3, permission: 'SYSTEM_FULL_ACCESS', projectBoard: true },
         { path: '/program-management', label: 'Program Yönetimi', icon: Package, permission: 'PAGE_PROGRAM_MANAGEMENT' },
         { path: '/procurement', label: 'Tedarik Talepleri', icon: ShoppingCart, permission: 'PAGE_PROCUREMENT' },
         { path: '/help', label: 'Yardım', icon: BookOpen, permission: null },
@@ -216,6 +216,9 @@ const MainLayout = () => {
         const permissions = Array.isArray(item.permission) ? item.permission : [item.permission];
         return permissions.some(p => hasPermission(p));
     });
+
+    const currentPage = filteredNavItems.find(item => item.path === location.pathname);
+    const workshop = currentPage?.projectBoard;
 
     return (
         <div className="flex h-screen bg-[#F8FAFC] font-sans overflow-hidden">
@@ -432,25 +435,28 @@ const MainLayout = () => {
                                 <Menu size={22} />
                             </button>
                         )}
-                        <h1 className="text-lg md:text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-slate-800 to-slate-600 tracking-tight truncate">
-                            {filteredNavItems.find(i => i.path === location.pathname)?.label || 'Mega Portal'}
+                        {workshop && <Layers3 size={26} className="hidden xl:block shrink-0 text-blue-600" aria-hidden="true" />}
+                        <h1 className={clsx("font-bold bg-clip-text text-transparent bg-gradient-to-r from-slate-800 to-slate-600 tracking-tight",
+                            workshop ? "text-base max-[365px]:text-sm sm:text-xl xl:text-2xl leading-tight mr-1" : "text-lg md:text-2xl truncate")}>
+                            {currentPage?.label || 'Mega Portal'}
                         </h1>
                     </div>
 
-                    <div className="flex items-center gap-2 md:gap-6 shrink-0">
+                    <div className={clsx("flex items-center gap-2 shrink-0", workshop ? "max-[410px]:gap-1 xl:gap-6" : "md:gap-6")}>
                         {/* Search (Desktop) */}
-                        <div className="hidden md:flex items-center bg-slate-100/50 hover:bg-white border border-slate-200/60 focus-within:border-blue-400/50 rounded-full px-4 py-2.5 w-64 transition-all duration-300 focus-within:ring-4 focus-within:ring-blue-500/10 focus-within:shadow-md">
+                        {!workshop && <div className="hidden md:flex items-center bg-slate-100/50 hover:bg-white border border-slate-200/60 focus-within:border-blue-400/50 rounded-full px-4 py-2.5 w-64 transition-all duration-300 focus-within:ring-4 focus-within:ring-blue-500/10 focus-within:shadow-md">
                             <Search size={18} className="text-slate-400 group-focus-within:text-blue-500 transition-colors" />
                             <input
                                 type="text"
                                 placeholder="Arama yap..."
                                 className="bg-transparent border-none focus:ring-0 text-sm ml-2 w-full text-slate-700 placeholder-slate-400 outline-none"
                             />
-                        </div>
+                        </div>}
 
                         {/* Shift Button — CARDLESS_CLOCK yetkisi */}
                         {hasPermission('CARDLESS_CLOCK') && (
                             <button
+                                aria-label={isShiftActive ? 'Mesaiyi Bitir' : 'Mesai Başlat'}
                                 onClick={handleShiftToggle}
                                 disabled={shiftLoading}
                                 className={clsx(
@@ -462,7 +468,7 @@ const MainLayout = () => {
                                 )}
                             >
                                 <Clock size={16} className={clsx("shrink-0", shiftLoading && "animate-spin")} />
-                                <span className="hidden sm:inline whitespace-nowrap">{shiftLoading ? 'İşleniyor...' : (isShiftActive ? 'Mesaiyi Bitir' : 'Mesai Başlat')}</span>
+                                <span className={clsx("hidden whitespace-nowrap", workshop ? "lg:inline" : "sm:inline")}>{shiftLoading ? 'İşleniyor...' : (isShiftActive ? 'Mesaiyi Bitir' : 'Mesai Başlat')}</span>
                             </button>
                         )}
 
@@ -481,8 +487,8 @@ const MainLayout = () => {
                                             ? "bg-amber-50 text-amber-600 border-amber-200"
                                             : "bg-blue-50 text-blue-600 border-blue-200"
                                 )}>
-                                    <Coffee size={14} className="shrink-0" />
-                                    <span>Mola: {used}/{allowed} dk</span>
+                                    <Coffee size={14} className={clsx("shrink-0", workshop && "max-[365px]:hidden")} />
+                                    <span><span className={workshop ? 'sr-only sm:not-sr-only' : ''}>Mola: </span>{used}/{allowed} dk</span>
                                     {isOver && <AlertTriangle size={14} className="shrink-0" />}
                                 </div>
                             );
@@ -494,7 +500,7 @@ const MainLayout = () => {
 
                         {/* Profile Dropdown Trigger */}
                         <Link to="/profile" className="flex items-center gap-3 pl-1 md:pl-2 group shrink-0">
-                            <div className="text-right hidden md:block">
+                            <div className={clsx("text-right hidden", workshop ? "xl:block" : "md:block")}>
                                 <div className="text-sm font-bold text-slate-800 group-hover:text-blue-600 transition-colors">
                                     {user?.first_name ? `${user.first_name} ${user.last_name}` : (user?.username || 'Kullanıcı')}
                                 </div>

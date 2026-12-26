@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { matching, progressFor, initials } from './board.js';
+import { matching, progressFor, initials, orderProjects } from './board.js';
 
 const data = {
     projects: [{ id: 2, team: 4, title: 'İş takibi', status: 'ACTIVE' }, {id: 3, status: 'DONE'}],
@@ -14,10 +14,24 @@ test('Türkçe aramada kişiler, ekipler, roller ve proje bağlantıları', () =
     }
     assert.equal(matching(data, 'teams', 'iş takibi')[0].id, 4);
     assert.equal(matching(data, 'proposals', 'ece')[0].id, 1);
+    assert.equal(matching(data, 'proposals', 'üretim')[0].id, 1);
     assert.deepEqual(matching(data, 'projects', 'ışık', 'DONE'), []);
     assert.equal(initials('ipek ışık'), 'İI');
 });
 test('İlerleme oranı görev sayısından hesaplanır, boş projeye tahmin atanmaz', () => {
     assert.equal(progressFor(data.projects[0], {}).percent, null);
     assert.equal(progressFor(data.projects[0], {2:{total:3,done:2}}).percent, 67);
+});
+test('Proje sıralaması Türkçe adları karşılaştırır ve eksik tarih veya ilerlemeyi sona alır', () => {
+    const projects = [
+        { id: 1, title: 'İmalat 2' },
+        { id: 2, title: 'Işık', due_date: '2027-02-01' },
+        { id: 3, title: 'İmalat 1', due_date: '2027-01-01' },
+    ];
+    const progress = { 2: { total: 1, done: 0 }, 3: { total: 5, done: 3 } };
+    const ids = key => orderProjects(projects, key, progress).map(p => p.id);
+    assert.deepEqual(ids('name'), [2, 3, 1]);
+    assert.deepEqual(ids('due'), [3, 2, 1]);
+    assert.deepEqual(ids('progress'), [3, 2, 1]);
+    assert.deepEqual(ids('priority'), [1, 2, 3]);
 });

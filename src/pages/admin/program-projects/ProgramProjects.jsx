@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Modal, Select, message } from 'antd';
+import { useSearchParams } from 'react-router-dom';
+import { Button, ConfigProvider, Modal, Select, message } from 'antd';
 import {
-    ArrowLeft, FolderKanban, Inbox, Lightbulb, LockKeyhole, RefreshCw, ShieldCheck, UsersRound,
+    ArrowLeft, FolderKanban, Inbox, Lightbulb, LockKeyhole, RefreshCw, Settings2, ShieldAlert, UsersRound,
 } from 'lucide-react';
 import api from '../../../services/api';
 import Editor from './Editor';
@@ -10,6 +11,14 @@ import { ApplicationEditor, Applications, ProjectDetail } from './ProjectDetail'
 import { ProposalDetail, ProposalEditor } from './Proposal';
 import { byId, nameOf } from './board';
 import './projects.css';
+
+const theme = {
+    token: {
+        colorPrimary: '#2459dc', colorText: '#172840', colorBorder: '#d5deea',
+        borderRadius: 9, controlHeight: 38, fontFamily: 'Inter, system-ui, sans-serif',
+    },
+    components: { Modal: { borderRadiusLG: 18 } },
+};
 
 const tabs = {
     projects: { label: 'Projeler', icon: FolderKanban, detail: ProjectDetail },
@@ -41,15 +50,16 @@ function Panel({data, run, onClose}) {
         } catch (e) { setError(e.message); }
         finally { setBusy(false); }
     }
-    return <Modal open title="Proje yöneticileri" onCancel={onClose} onOk={submit} okText="İki yöneticiyi kaydet"
+    return <Modal open title="Proje yöneticileri" onCancel={busy ? undefined : onClose} onOk={submit} okText="Yöneticileri kaydet" centered closable={!busy} mask={{closable:!busy}}
         cancelText="Vazgeç" okButtonProps={{disabled:!choices.some(p => p.id === second)}} confirmLoading={busy}>
         <div className="pp-panel">
-            <p>Tüm projelerde önerileri ve teknik yayınları bu iki hesap değerlendirecek. İkisi de sistem yöneticisi olmalı. Bu seçim diğer yöneticilerin proje yönetim yetkisini kaldırır.</p>
-            <strong>1 · {nameOf(data, data.me)} (sen)</strong>
-            <label htmlFor="pp-second">2 · İkinci yönetici</label>
+            <p>Fikir değerlendirme ve sürüm onayını seninle birlikte yürütecek bir sistem yöneticisi seç.</p>
+            <strong>{nameOf(data, data.me)} (sen)</strong>
+            <label htmlFor="pp-second">İkinci yönetici</label>
             <Select id="pp-second" loading={!candidates} value={choices.some(p => p.id === second) ? second : undefined} showSearch={{optionFilterProp:'label'}} placeholder="Ad veya departman ara"
                 onChange={id => { setError(''); setSecond(id); }}
                 options={choices.map(p => ({label:p.name + ' · ' + p.department, value:p.id}))}/>
+            <p className="pp-caution"><ShieldAlert size={18}/>Kaydettiğinde diğer yöneticiler bu alana erişemeyecek.</p>
             {candidates && !choices.length && <p>İkinci bir aktif sistem yöneticisi bulunamadı.</p>}
             {error && <p role="alert">{error}</p>}
         </div>
@@ -67,8 +77,12 @@ function explainError(e) {
 export default function ProgramProjects() {
     const [data, setData] = useState(null);
     const [error, setError] = useState('');
-    const [kind, setKind] = useState('projects');
-    const [id, setId] = useState(null);
+    const [params, setParams] = useSearchParams();
+    const section = params.get('bolum');
+    const kind = Object.hasOwn(tabs, section) ? section : 'projects';
+    const id = Number(params.get('id')) || null;
+    const [filters, setFilters] = useState({});
+    const [refreshing, setRefreshing] = useState(false);
     const [editor, setEditor] = useState(null);
     const [notice, context] = message.useMessage();
     const currentLoad = useRef(null);
@@ -77,6 +91,7 @@ export default function ProgramProjects() {
         currentLoad.current?.abort();
         const controller = new AbortController();
         currentLoad.current = controller;
+        setRefreshing(true);
         try {
             const response = await api.get('/program-projects/', {signal: controller.signal});
             if (!controller.signal.aborted) { setData(response.data); setError(''); }
@@ -85,6 +100,8 @@ export default function ProgramProjects() {
                 if (e.response?.status === 403) {setData(null); setEditor(null);}
                 setError(e.response?.status === 403 ? 'Proje panosuna erişimin yok.' : 'Pano güncellenemedi.');
             }
+        } finally {
+            if (!controller.signal.aborted) setRefreshing(false);
         }
     }, []);
     useEffect(() => {
@@ -98,10 +115,17 @@ export default function ProgramProjects() {
         };
     }, [reload]);
 
+    useEffect(() => {
+        heading.current?.scrollIntoView({block: 'start', behavior: 'instant'});
+        heading.current?.focus({preventScroll: true});
+    }, [kind, id]);
+
     function select(tab, itemId = null) {
-        setKind(tab);
-        setId(itemId);
-        heading.current?.scrollIntoView({block: 'start'});
+        if (tab === kind && itemId === id) return;
+        setParams({
+            ...(tab !== 'projects' && {bolum: tab}),
+            ...(itemId && {id: itemId}),
+        });
     }
     const edit = (type, item = null) => setEditor({kind:type, item});
     const apply = item => edit('applications', item);
@@ -132,42 +156,46 @@ export default function ProgramProjects() {
     const item = data && byId(data[kind], id);
     const Detail = tabs[kind].detail;
     const props = {data, run, select, edit, apply};
-    return <div className="pp" ref={heading}>
+    return <ConfigProvider theme={theme}>
+    <div className="pp" ref={heading} tabIndex={-1}>
         {context}
-        <header className="pp-heading">
-            <div>
-                <div className="pp-kicker"><FolderKanban size={16}/> Yazılım projeleri
-                    {data && !data.company && <span><LockKeyhole size={13}/>Yalnızca admin</span>}</div>
-                <h1>Proje panosu</h1>
-            </div>
-            <div className="pp-headtools">
-                {data?.admin && data.me && <button className="pp-alt" onClick={() => edit('panel')}>
-                    <ShieldCheck size={17}/>{data.panel.length ? 'Proje yöneticileri' : 'İki yönetici seç'}
-                </button>}
-                {data && <button className="pp-alt" aria-label="Panoyu yenile" title="Panoyu yenile" onClick={reload}><RefreshCw size={16}/></button>}
-                {data && kind !== 'proposals' && <button className="pp-main" onClick={() => edit('proposals')}>
-                    <Lightbulb size={17}/>Fikir öner</button>}
-            </div>
-        </header>
-        {error && <div className="pp-fail" role="alert">{error}<Button onClick={reload}>Tekrar dene</Button></div>}
-        {!data && !error && <div className="pp-empty" role="status">Projeler yükleniyor…</div>}
+        {error && <div className="pp-fail" role="alert">{error}<Button onClick={reload} loading={refreshing}>Tekrar dene</Button></div>}
+        {!data && !error && <div className="pp-empty" role="status">Atölye yükleniyor…</div>}
         {data && <>
-            <nav aria-label="Proje bölümleri" className="pp-tabs">{Object.entries(tabs).map(([key, {icon: Icon, label}]) =>
-                <button key={key} aria-current={key===kind?'page':undefined} onClick={() => select(key)}>
-                    <Icon size={17}/>{label}
-                    <span>{key==='applications' ? data.applications.filter(a => a.status==='PENDING').length : data[key].length}</span>
-                </button>)}
-            </nav>
+            <header className="pp-heading">
+                <nav aria-label="Atölye bölümleri" className="pp-tabs">
+                    {Object.entries(tabs).map(([key, {icon: Icon, label}]) => {
+                        const count = key === 'applications'
+                            ? data.applications.filter(a => a.status === 'PENDING').length : data[key].length;
+                        return <button key={key} aria-current={key === kind ? 'page' : undefined}
+                            onClick={() => select(key)}>
+                            <Icon size={18}/>{label}
+                            {count > 0 && <span aria-label={key === 'applications' ? count + ' bekleyen başvuru' : undefined}>
+                                {count}
+                            </span>}
+                        </button>;
+                    })}
+                </nav>
+                <div className="pp-headtools">
+                    {!data.company && <span className="pp-access"><LockKeyhole size={14}/>Yalnızca yöneticiler</span>}
+                    {data.admin && !!data.me && <button className="pp-icon" aria-label="Proje yöneticileri"
+                        title="Proje yöneticilerini seç" onClick={() => edit('panel')}><Settings2 size={18}/></button>}
+                    <button className="pp-icon" aria-label="Panoyu yenile" title="Panoyu yenile"
+                        disabled={refreshing} onClick={reload}><RefreshCw size={16}/></button>
+                </div>
+            </header>
             {item && Detail ? <div className="pp-pane">
                 <button className="pp-return" onClick={() => select(kind)}><ArrowLeft size={16}/>{tabs[kind].label}</button>
                 <Detail key={kind + item.id} {...props} item={item}/>
             </div> : kind === 'applications' ? <div className="pp-pane"><Applications {...props}/></div>
-                : <Gallery key={kind} {...props} kind={kind}/>}
+                : <Gallery {...props} kind={kind} filters={filters[kind] || {}}
+                    setFilters={value => setFilters(prev => ({...prev, [kind]: value}))}/> }
             {editor?.kind === 'panel' && <Panel data={data} run={run} onClose={close}/>}
             {editor?.kind === 'proposals' && <ProposalEditor {...props} item={editor.item}
                 onClose={record => {close(); if (record) select('proposals', record.id);}}/>}
             {editor?.kind === 'applications' && <ApplicationEditor {...props} item={editor.item} onClose={close}/>}
             {['teams','projects'].includes(editor?.kind) && <Editor {...editor} data={data} onClose={close} onSave={save}/>}
         </>}
-    </div>;
+    </div>
+    </ConfigProvider>;
 }

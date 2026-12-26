@@ -1,25 +1,35 @@
 import { useState } from 'react';
-import { Button, Input, Modal, Tabs } from 'antd';
+import { Button, Dropdown, Input, Modal, Tabs } from 'antd';
 import {
-    BadgeCheck, BookOpen, Bug, CalendarDays, Check, CircleCheck, ClipboardList, ExternalLink,
-    GitBranch, KeyRound, LifeBuoy, Lightbulb, MessagesSquare, Pencil, Plus, UserPlus, Users,
+    BadgeCheck, BookOpen, Bug, CalendarDays, Check, ChevronDown, Circle, CircleCheck,
+    CircleDashed, CircleDot, ClipboardList, ExternalLink, GitBranch, Inbox, KeyRound,
+    LifeBuoy, Lightbulb, MessagesSquare, Pencil, Plus, Search, UserPlus, Users,
 } from 'lucide-react';
 import { formatIstanbulDate } from '../../../utils/dateUtils';
 import { Thread } from './Proposal';
+import ProjectCover from './ProjectCover';
+import { byId, initials, labels, progressFor } from './board';
 import './ProjectDetail.css';
 
 const taskStatus = { TODO: 'Sırada', DOING: 'Yapılıyor', DONE: 'Tamamlandı' };
-const projectStatus = { PLANNED: 'Planlandı', ACTIVE: 'Geliştiriliyor', TESTING: 'Testte', DONE: 'Hazır', PAUSED: 'Beklemede' };
+const taskIcons = { TODO: Circle, DOING: CircleDot, DONE: CircleCheck };
 const requests = {
     JOIN: ['Ekibe katılma', 'Nasıl katkı sağlamak istersin?', 'Başvurun iletildi. Katkı teklifin için teşekkürler!'],
     ACCESS: ['Uygulamaya erişim', 'Uygulamayı hangi iş için kullanacaksın?', 'Erişim talebin iletildi.'],
     SUPPORT: ['Destek talebi', 'Nerede yardıma ihtiyacın var?', 'Talebin iletildi. Yanıtı başvurularında görebilirsin.'],
     BUG: ['Hata bildirimi', 'Hangi adımlarda ne oldu? Ne olmasını bekliyordun?', 'Bildirimin iletildi. Uygulamayı iyileştirmemize yardımcı oldun.'],
 };
-const byId = (items, id) => items.find(entry => entry.id === id);
 const person = (data, id) => byId(data.people, id)?.name || 'Eski üye';
 const webLink = url => /^https?:\/\//i.test(url || '');
 const inProject = id => entry => entry.project === id;
+
+function EmptySection({ icon: Icon, title, children }) {
+    return <div className="ppd-empty">
+        <Icon aria-hidden="true" size={28} strokeWidth={1.6} />
+        <b>{title}</b>
+        {children}
+    </div>;
+}
 
 function Editor({ title, children, onSave, onClose, submitLabel, disabled }) {
     const [saving, setSaving] = useState(false);
@@ -39,7 +49,7 @@ function Editor({ title, children, onSave, onClose, submitLabel, disabled }) {
             setSaving(false);
         }
     }
-    return <Modal open title={title} onCancel={saving ? undefined : onClose} footer={null} closable={!saving}>
+    return <Modal open title={title} onCancel={saving ? undefined : onClose} footer={null} closable={!saving} centered>
         <form onSubmit={submit} className="ppd-form" onChange={() => setError('')}>
             <fieldset disabled={saving}>{children}</fieldset>
             {error && <p className="ppd-error" role="alert">{error}</p>}
@@ -60,14 +70,14 @@ function TaskEditor({ task, item, data, team, run, onClose }) {
             : run('post', '/program-tasks/', { ...payload, project: item.id }, 'Görev ekip üyesine atandı.');
     };
     return <Editor title={task?.id ? 'Görevi düzenle' : 'Görev ata'} submitLabel={task?.id ? 'Kaydet' : 'Görev ata'} onSave={save} onClose={onClose}>
-        <label>Yapılacak iş<Input name="title" required maxLength={200} defaultValue={task?.title} /></label>
+        <label>Yapılacak iş<Input name="title" required maxLength={200} placeholder="Örn. Mobilde kayıt formunu test et" defaultValue={task?.title} /></label>
         <label>Sorumlu kişi
             <select name="assignee" defaultValue={task?.assignee || ''} required>
                 <option value="">Ekip üyesi seç</option>
                 {members.map(p => <option value={p.id} key={p.id}>{p.name}</option>)}
             </select>
         </label>
-        <label>Hedef tarih<Input type="date" name="due_date" defaultValue={task?.due_date} /></label>
+        <label>Hedef tarih (isteğe bağlı)<Input type="date" name="due_date" defaultValue={task?.due_date} /></label>
     </Editor>;
 }
 
@@ -86,12 +96,13 @@ function TaskRow({ task, data, run, edit }) {
             setSaving(false);
         }
     }
-    return <div className="ppd-task">
+    const Icon = taskIcons[task.status] || CircleDashed;
+    return <div className="ppd-task" data-state={task.status}>
         <div className="ppd-task-text">
-            {task.status === 'DONE' && <CircleCheck size={17} />}
+            <Icon size={17} aria-hidden="true" />
             <div><b>{task.title}</b>
-                <div className="ppd-note">{person(data, task.assignee)}
-                    {task.due_date && ' · ' + formatIstanbulDate(task.due_date)}</div>
+                <div className="ppd-actions ppd-note">{person(data, task.assignee)}
+                    {task.due_date && <span><CalendarDays size={13} /> {formatIstanbulDate(task.due_date)}</span>}</div>
             </div>
         </div>
         <div className="ppd-actions">
@@ -110,17 +121,24 @@ function Tasks({ item, data, run, edit, team }) {
     const [task, setTask] = useState(null);
     const tasks = data.tasks.filter(inProject(item.id));
     const canAssign = team && data.people.some(p => team.members.includes(p.id));
+    const action = data.admin && (canAssign
+        ? <Button type="primary" onClick={() => setTask({})} icon={<Plus size={16} />}>Görev ata</Button>
+        : <Button onClick={() => team ? edit('teams', team) : edit('projects', item)}
+            icon={<UserPlus size={16} />}>{team ? 'Üye ekle' : 'Ekip seç'}</Button>);
     return <>
-        <div className="ppd-spread">
-            <h3>Görev dağılımı</h3>
-            {data.admin && (canAssign
-                ? <Button type="primary" onClick={() => setTask({})} icon={<Plus size={15} />}>Görev ata</Button>
-                : <Button onClick={() => team ? edit('teams', team) : edit('projects', item)}>{team ? 'Üye ekle' : 'Ekip seç'}</Button>)}
-        </div>
-        {!tasks.length && <p className="ppd-note">{canAssign ? 'Bu projeye henüz görev eklenmedi.' : 'Görev atamak için projeye aktif bir ekip üyesi eklenmeli.'}</p>}
-        {['DOING', 'TODO', 'DONE'].map(status => tasks.filter(t => t.status === status).map(t =>
-            <TaskRow key={t.id} task={t} data={data} run={run} edit={canAssign && setTask} />))}
-        {task && <TaskEditor {...{ task, item, data, team, run }} onClose={() => setTask(null)} />}
+        {tasks.length > 0 ? <>
+            <div className="ppd-spread">
+                <h3>Görev dağılımı</h3>
+                {action}
+            </div>
+            {['DOING', 'TODO', 'DONE'].map(status => tasks.filter(t => t.status === status).map(t =>
+                <TaskRow key={t.id} task={t} data={data} run={run} edit={canAssign && setTask} />))}
+        </> : <EmptySection icon={ClipboardList} title="Henüz görev yok">
+            {data.admin && <p>{canAssign ? 'İlk görevi bir ekip üyesine ata.' : team
+                ? 'Görev atamadan önce ekibe bir üye ekle.' : 'Görev atamadan önce projeye bir ekip seç.'}</p>}
+            {action}
+        </EmptySection>}
+        {task && canAssign && <TaskEditor {...{ task, item, data, team, run }} onClose={() => setTask(null)} />}
     </>;
 }
 
@@ -137,7 +155,9 @@ function Releases({ item, data, run }) {
             <h3>Sürüm geçmişi</h3>
             {data.admin && <Button type="primary" icon={<Plus size={15} />} onClick={() => { setApproved(false); setDraft({}); }}>Sürüm ekle</Button>}
         </div>
-        {!releases.length && <p className="ppd-note">Henüz sürüm kaydı yok.</p>}
+        {!releases.length && <EmptySection icon={GitBranch} title="Henüz sürüm yok">
+            {data.admin && <p>İlk test sürümünü buraya ekleyebilir, kontrollerden sonra teknik onay verebilirsin.</p>}
+        </EmptySection>}
         {releases.map(release => <article className="ppd-entry" key={release.id}>
             <div className="ppd-actions">
                 <b>{release.version}</b>
@@ -163,11 +183,15 @@ function Releases({ item, data, run }) {
     </>;
 }
 
-function ApplicationRow({ item, data, select, run }) {
-    const [deciding, setDeciding] = useState(false);
+function applicationSource(data, item) {
     const proposal = byId(data.proposals, item.proposal);
     const project = byId(data.projects, item.project || proposal?.project);
-    const source = item.proposal ? proposal : project;
+    return { project, source: item.proposal ? proposal : project };
+}
+
+function ApplicationRow({ item, data, select, run }) {
+    const [deciding, setDeciding] = useState(false);
+    const { source, project } = applicationSource(data, item);
     const canAccept = item.kind !== 'JOIN' || !!project;
     const resolved = item.kind === 'SUPPORT' || item.kind === 'BUG';
     const decision = resolved ? 'Çözüldü' : 'Kabul edildi';
@@ -175,22 +199,25 @@ function ApplicationRow({ item, data, select, run }) {
         status, feedback: feedback.trim(),
         ...(role && status === 'ACCEPTED' ? { role: role.trim() } : {}),
     }, status === 'DECLINED' ? 'Kararın kaydedildi.' : item.kind === 'JOIN' ? 'Ekibe yeni bir üye katıldı!' : 'Başvuru sonuçlandırıldı.');
-    return <article className="ppd-entry">
+    return <article className="ppd-entry ppd-request">
         <div className="ppd-spread">
-            <div>
-                <div className="ppd-actions">
-                    <b>{requests[item.kind][0]}</b>
-                    <span className="ppd-pill" data-ok={item.status === 'ACCEPTED'}>
-                        {{ PENDING: 'Yanıt bekliyor', ACCEPTED: decision, DECLINED: 'Reddedildi' }[item.status]}
-                    </span>
+            <div className="ppd-request-owner">
+                <span className="ppd-avatar" aria-hidden="true">{initials(person(data, item.applicant))}</span>
+                <div>
+                    <div className="ppd-actions">
+                        <b>{requests[item.kind][0]}</b>
+                        <span className="ppd-pill" data-state={item.status}>
+                            {{ PENDING: 'Yanıt bekliyor', ACCEPTED: decision, DECLINED: 'Reddedildi' }[item.status]}
+                        </span>
+                    </div>
+                    <div className="ppd-actions ppd-note">{person(data, item.applicant)} <time dateTime={item.created_at}>{formatIstanbulDate(item.created_at)}</time></div>
                 </div>
-                <div className="ppd-note">{person(data, item.applicant)} · {formatIstanbulDate(item.created_at)}</div>
             </div>
             {data.admin && item.status === 'PENDING' && <Button onClick={() => setDeciding(true)}>Değerlendir</Button>}
         </div>
         {source && <button className="ppd-link" onClick={() => select(item.proposal ? 'proposals' : 'projects', source.id)}>{source.title}</button>}
         <p>{item.message}</p>
-        {item.role && <p>Projedeki rolü · {item.role}</p>}
+        {item.role && <p><b>Projedeki rolü</b> {item.role}</p>}
         {item.feedback && <div className="ppd-feedback"><b>Yönetici yanıtı</b><p>{item.feedback}</p></div>}
         {item.status === 'ACCEPTED' && item.kind === 'JOIN' && project && <button className="ppd-link" onClick={() => select('projects', project.id)}>
             <BadgeCheck size={16} /> {project.title} ekibini gör
@@ -215,17 +242,32 @@ function ApplicationRow({ item, data, select, run }) {
 
 export function Applications({ data, run, select }) {
     const [filter, setFilter] = useState('ALL');
+    const [search, setSearch] = useState('');
+    const term = search.trim().toLocaleLowerCase('tr-TR');
     const entries = data.applications.filter(item => data.admin || item.applicant === data.me);
-    const matching = entries.filter(item => filter === 'ALL' || item.status === filter);
+    const matching = entries.filter(item => {
+        if (filter !== 'ALL' && item.status !== filter) return false;
+        if (!term) return true;
+        const { project, source } = applicationSource(data, item);
+        const text = [person(data, item.applicant), requests[item.kind][0], source?.title, project?.title, item.message];
+        return text.join(' ').toLocaleLowerCase('tr-TR').includes(term);
+    }).sort((a, b) => Number(b.status === 'PENDING') - Number(a.status === 'PENDING'));
     return <section className="ppd ppd-requests">
         <div className="ppd-spread">
-            <h3>{data.admin ? 'Başvurular ve destek talepleri' : 'Başvurularım'}</h3>
-            <select aria-label="Başvuru durumuna göre filtrele" value={filter} onChange={event => setFilter(event.target.value)}>
-                <option value="ALL">Tüm durumlar</option><option value="PENDING">Yanıt bekleyenler</option>
-                <option value="ACCEPTED">Olumlu sonuçlananlar</option><option value="DECLINED">Reddedilenler</option>
-            </select>
+            <h2>{data.admin ? 'Başvurular ve destek talepleri' : 'Başvurularım'}</h2>
+            {entries.length > 0 && <div className="ppd-actions ppd-request-filters">
+                <Input prefix={<Search size={16} />} placeholder="Kişi, proje veya talep ara" aria-label="Başvurularda ara"
+                    value={search} onChange={event => setSearch(event.target.value)} allowClear />
+                <select aria-label="Başvuru durumuna göre filtrele" value={filter} onChange={event => setFilter(event.target.value)}>
+                    <option value="ALL">Tüm durumlar</option><option value="PENDING">Yanıt bekleyenler</option>
+                    <option value="ACCEPTED">Olumlu sonuçlananlar</option><option value="DECLINED">Reddedilenler</option>
+                </select>
+            </div>}
         </div>
-        {!matching.length && <p className="ppd-note">{entries.length ? 'Bu durumda başvuru yok.' : 'Henüz bir başvuru yok.'}</p>}
+        {!matching.length && <EmptySection icon={Inbox} title={entries.length ? 'Eşleşen başvuru bulunamadı' : 'Henüz başvuru yok'}>
+            {entries.length ? <Button onClick={() => { setSearch(''); setFilter('ALL'); }}>Filtreleri temizle</Button>
+                : <p>Ekibe katılma, erişim ve destek talepleriyle hata bildirimlerini burada takip edebilirsin.</p>}
+        </EmptySection>}
         {matching.map(item => <ApplicationRow {...{ item, data, select, run }} key={item.id} />)}
     </section>;
 }
@@ -243,38 +285,49 @@ export function ApplicationEditor({ item, data, run, onClose }) {
     </Editor>;
 }
 
-function ProjectActions({ item, data, team, apply, edit }) {
-    const pending = kind => data.applications.some(entry =>
+function hasPending(data, item, kind) {
+    return data.applications.some(entry =>
         entry.applicant === data.me && entry.status === 'PENDING' && entry.kind === kind &&
         (entry.project === item.id || byId(data.proposals, entry.proposal)?.project === item.id));
-    const action = kind => () => apply({ project: item.id, kind });
-    return <div className="ppd-project-actions">
-        <div className="ppd-actions">
-            <Button icon={<Lightbulb size={16} />} onClick={() => edit('proposals', { project: item.id, kind: 'IMPROVE' })}>Geliştirme öner</Button>
-            <Button icon={<Pencil size={15} />} onClick={() => edit('proposals', { project: item.id, kind: 'REVISION' })}>Revizyon iste</Button>
-            {data.me && !team?.members.includes(data.me) && <Button icon={<UserPlus size={16} />} disabled={pending('JOIN')} onClick={action('JOIN')}>
-                {pending('JOIN') ? 'Katılım başvurun bekliyor' : 'Ekibe katıl'}
-            </Button>}
-        </div>
-        {item.status === 'DONE' && <div className="ppd-actions ppd-launch">
+}
+
+function ProjectActions({ item, data, apply, edit }) {
+    const ready = item.status === 'DONE';
+    const pending = hasPending(data, item, 'ACCESS');
+    const request = kind => () => apply({ project: item.id, kind });
+    const suggest = kind => () => edit('proposals', { project: item.id, kind });
+    const items = [
+        { key: 'improve', label: 'Geliştirme öner', icon: <Lightbulb size={16} />, onClick: suggest('IMPROVE') },
+        { key: 'revision', label: 'Revizyon iste', icon: <Pencil size={16} />, onClick: suggest('REVISION') },
+    ];
+    if (ready && data.me) items.push(
+        { type: 'divider' },
+        { key: 'support', label: 'Destek iste', icon: <LifeBuoy size={16} />, onClick: request('SUPPORT') },
+        { key: 'bug', label: 'Hata bildir', icon: <Bug size={16} />, onClick: request('BUG') },
+    );
+    return <div className="ppd-actions ppd-project-actions">
+        {ready && <>
             {item.authorized && webLink(item.app_url)
                 ? <Button type="primary" href={item.app_url} target="_blank" rel="noopener noreferrer" icon={<ExternalLink size={16} />}>Uygulamayı aç</Button>
                 : item.authorized
                     ? <span className="ppd-note">Uygulama bağlantısı henüz eklenmedi.</span>
-                    : data.me && <Button type="primary" icon={<KeyRound size={16} />} disabled={pending('ACCESS')} onClick={action('ACCESS')}>
-                        {pending('ACCESS') ? 'Erişim talebin bekliyor' : 'Erişim talep et'}
+                    : data.me && <Button type="primary" icon={<KeyRound size={16} />} disabled={pending} onClick={request('ACCESS')}>
+                        {pending ? 'Erişim talebin bekliyor' : 'Erişim talep et'}
                     </Button>}
             {webLink(item.guide_url) && <Button href={item.guide_url} target="_blank" rel="noopener noreferrer" icon={<BookOpen size={16} />}>Kullanım kılavuzu</Button>}
-            {data.me && <>
-                <Button icon={<LifeBuoy size={16} />} onClick={action('SUPPORT')}>Destek iste</Button>
-                <Button icon={<Bug size={16} />} onClick={action('BUG')}>Hata bildir</Button>
-            </>}
-        </div>}
+        </>}
+        <Dropdown menu={{ items }} trigger={['click']} autoFocus>
+            <Button icon={<Lightbulb size={16} />} aria-haspopup="menu">
+                {ready && data.me ? 'Fikir ve destek' : 'Fikir öner'} <ChevronDown size={14} />
+            </Button>
+        </Dropdown>
+        {data.admin && <Button type="text" onClick={() => edit('projects', item)} icon={<Pencil size={15} />}>Projeyi düzenle</Button>}
     </div>;
 }
 
-function Team({ team, data, select, edit, item }) {
+function Team({ team, data, select, edit, item, apply }) {
     const internal = data.admin || item.private;
+    const joining = hasPending(data, item, 'JOIN');
     const completed = new Map();
     if (internal) {
         for (const task of data.tasks) {
@@ -295,7 +348,7 @@ function Team({ team, data, select, edit, item }) {
                 const name = person(data, id);
                 const role = team.roles?.[id];
                 return <div className="ppd-member" key={id}>
-                    <span aria-hidden="true">{name.split(' ').slice(0, 2).map(part => part[0]).join('')}</span>
+                    <span className="ppd-avatar" aria-hidden="true">{initials(name)}</span>
                     <div><b>{name}</b><div className="ppd-note">
                         {[team.lead === id && 'Ekip lideri', role].filter(Boolean).join(' · ') || 'Ekip üyesi'}
                     </div>
@@ -305,6 +358,10 @@ function Team({ team, data, select, edit, item }) {
             })}
             {!team.members.length && <p className="ppd-note">Ekibe henüz üye atanmadı.</p>}
         </> : <p className="ppd-note">Ekip henüz belirlenmedi.</p>}
+        {data.me && !team?.members.includes(data.me) && <Button className="ppd-join" block icon={<UserPlus size={16} />}
+            disabled={joining} onClick={() => apply({ project: item.id, kind: 'JOIN' })}>
+            {joining ? 'Katılım başvurun bekliyor' : 'Ekibe katıl'}
+        </Button>}
         {internal && data.panel?.length > 0 && <div className="ppd-panel">
             <b>Proje yöneticileri</b>
             {data.panel.map(id => <div key={id} className="ppd-note">{person(data, id)}</div>)}
@@ -313,9 +370,10 @@ function Team({ team, data, select, edit, item }) {
 }
 
 export function ProjectDetail({ item, data, run, edit, select, apply }) {
+    const [section, setSection] = useState('');
     const team = byId(data.teams, item.team);
     const internal = data.admin || item.private;
-    const { total, done } = data.progress[item.id] || { total: 0, done: 0 };
+    const { total, done, percent } = progressFor(item, data.progress);
     const proposals = data.proposals.filter(inProject(item.id));
     const updates = data.messages.filter(m => m.project === item.id && m.category === 'UPDATE');
     const applications = data.applications.filter(entry => (data.admin || data.me === entry.applicant)
@@ -329,9 +387,9 @@ export function ProjectDetail({ item, data, run, edit, select, apply }) {
             key: 'updates', label: 'Gelişmeler', icon: <BadgeCheck size={16} />,
             children: <>
                 <h3>Proje güncellemeleri</h3>
-                {!updates.length && <p className="ppd-note">{data.admin
-                    ? 'Görüşmeler bölümünden şirket panosu için güncelleme paylaşabilirsin.'
-                    : 'Henüz bir güncelleme paylaşılmadı.'}</p>}
+                {!updates.length && <EmptySection icon={BadgeCheck} title="Henüz güncelleme yok">
+                    {data.admin && <Button onClick={() => setSection('conversation')}>Görüşmelere git</Button>}
+                </EmptySection>}
                 {updates.map(entry => <article className="ppd-entry" key={entry.id}>
                     <div className="ppd-note">{entry.author} · {formatIstanbulDate(entry.created_at)}</div>
                     <p>{entry.body}</p>
@@ -343,10 +401,14 @@ export function ProjectDetail({ item, data, run, edit, select, apply }) {
             children: <Releases {...{ item, data, run }} />,
         },
         {
-            key: 'proposals', label: 'Öneriler', icon: <Lightbulb size={16} />,
+            key: 'proposals', label: 'Fikirler', icon: <Lightbulb size={16} />,
             children: <>
-                <h3>Fikirler ve revizyonlar</h3>
-                {!proposals.length && <p className="ppd-note">İlk geliştirme önerisi senden gelebilir.</p>}
+                <div className="ppd-spread">
+                    <h3>Fikirler ve revizyonlar</h3>
+                    <Button onClick={() => edit('proposals', { project: item.id, kind: 'IMPROVE' })}
+                        icon={<Plus size={16}/>}>Geliştirme öner</Button>
+                </div>
+                {!proposals.length && <EmptySection icon={Lightbulb} title="Bu proje için henüz fikir paylaşılmadı" />}
                 {proposals.map(p => <div key={p.id} className="ppd-entry">
                     <button className="ppd-link" onClick={() => select('proposals', p.id)}>{p.title}</button>
                     <div className="ppd-note">{p.kind === 'REVISION' ? 'Revizyon' : p.kind === 'NEW' ? 'Proje fikri' : 'Geliştirme'} · {p.supports} destek</div>
@@ -362,29 +424,39 @@ export function ProjectDetail({ item, data, run, edit, select, apply }) {
             children: applications.map(entry => <ApplicationRow key={entry.id} item={entry} data={data} run={run} select={select} />),
         },
     ].filter(Boolean);
+    const activeKey = sections.some(s => s.key === section) ? section : sections[0].key;
     return <section className="ppd">
-        <div className="ppd-spread">
-            <div className="ppd-actions">
-                <span className="ppd-pill" data-ok={item.status === 'DONE'}>{item.status === 'DONE' && <Check size={14} />}{projectStatus[item.status]}</span>
-                {item.program_name && <span className="ppd-note">{item.program_name}</span>}
-                {item.due_date && <span className="ppd-note"><CalendarDays size={14} /> Hedef {formatIstanbulDate(item.due_date)}</span>}
-                {data.admin && <span className="ppd-note">{item.published
-                    ? data.company ? 'Şirket panosu' : 'Şirket panosu için seçildi'
-                    : 'Ekibe özel'}</span>}
+        <div className="ppd-overview">
+            <div>
+                <div className="ppd-actions ppd-summary">
+                    <span className="ppd-pill" data-state={item.status}>{item.status === 'DONE' && <Check size={14} />}{labels[item.status]}</span>
+                    {item.program_name && <span className="ppd-note">{item.program_name}</span>}
+                    {item.due_date && <span className="ppd-note"><CalendarDays size={14} /> Hedef {formatIstanbulDate(item.due_date)}</span>}
+                    {data.admin && <span className="ppd-note">Öncelik {item.priority}</span>}
+                    {data.admin && <span className="ppd-note">{item.published
+                        ? data.company ? 'Şirket panosu' : 'Şirket panosu için seçildi'
+                        : data.company ? 'Ekibe özel' : 'Yalnızca yöneticiler'}</span>}
+                </div>
+                <h2>{item.title}</h2>
+                <p className="ppd-purpose">{item.purpose}</p>
             </div>
-            {data.admin && <Button onClick={() => edit('projects', item)} icon={<Pencil size={15} />}>Projeyi düzenle</Button>}
+            <div className="ppd-drawing"><ProjectCover id={item.id} title={item.title}/></div>
+            {total > 0 && <div className="ppd-metrics">
+                <div className="ppd-spread"><b>{done} / {total} görev tamamlandı</b><strong>%{percent}</strong></div>
+                <progress aria-label="Tamamlanan görevler" value={done} max={total} />
+            </div>}
+            <ProjectActions {...{ item, data, apply, edit }} />
         </div>
-        <h2>{item.title}</h2>
-        <p className="ppd-purpose">{item.purpose}</p>
-        <div className="ppd-metrics">
-            <div className="ppd-spread"><b>{total ? done + ' / ' + total + ' görev tamamlandı' : 'Henüz görev yok'}</b>
-                {total > 0 && <b>%{Math.round(done * 100 / total)}</b>}</div>
-            <progress aria-label="Tamamlanan görevler" value={done} max={total || 1} />
-        </div>
-        <ProjectActions {...{ item, data, team, apply, edit }} />
         <div className="ppd-grid">
-            <Tabs key={item.id} items={sections} tabBarGutter={20} />
-            <Team {...{ team, data, item, select, edit }} />
+            <div className="ppd-workspace">
+                <select className="ppd-jump" aria-label="Proje bölümü" value={activeKey}
+                    onChange={e => setSection(e.target.value)}>
+                    {sections.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
+                </select>
+                <Tabs key={item.id} items={sections} activeKey={activeKey} onChange={setSection}
+                    tabBarGutter={18} more={{ trigger: 'click' }} locale={{ dropdownAriaLabel: 'Diğer proje bölümleri' }} />
+            </div>
+            <Team {...{ team, data, item, select, edit, apply }} />
         </div>
     </section>;
 }

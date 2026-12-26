@@ -14,11 +14,28 @@ export function matching(data, kind, search, status) {
     return data[kind].filter(record => {
         if (status && status !== record.status) return false;
         if (!term) return true;
-        const team = kind === 'teams' ? record : byId(data.teams, record.team);
         const project = kind === 'teams' ? data.projects.find(p => p.team === record.id) : byId(data.projects, record.project);
+        const team = kind === 'teams' ? record : byId(data.teams, record.team ?? project?.team);
         const values = [record.title, record.purpose, record.description, record.program_name, project?.title, team?.name,
             ...(team?.members || []).map(id => nameOf(data, id)), ...Object.values(team?.roles || {}),
             ...(record.authors || []).map(id => nameOf(data, id))];
         return values.filter(Boolean).join(' ').toLocaleLowerCase('tr-TR').includes(term);
     });
+}
+
+const compareTitles = new Intl.Collator('tr', {numeric: true, sensitivity: 'base'}).compare;
+
+// İlk görünüm API'nin verdiği proje önceliğini ve eşit öncelikte yeni kayıt sırasını korur.
+export function orderProjects(projects, order, progress) {
+    switch (order) {
+        case 'name':
+            return [...projects].sort((a, b) => compareTitles(a.title, b.title));
+        case 'due':
+            return [...projects].sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999'));
+        case 'progress':
+            return [...projects].sort((a, b) =>
+                (progressFor(b, progress).percent ?? -1) - (progressFor(a, progress).percent ?? -1));
+        default:
+            return projects;
+    }
 }
