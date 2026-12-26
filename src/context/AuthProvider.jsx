@@ -129,9 +129,16 @@ export const AuthProvider = ({ children }) => {
         return user.all_permissions.includes(permissionCode);
     }, [user]);
 
+    // Pano erişimi, oturum yenilenmeden önce sunucu tarafından geri alınabilir.
+    const disableProjectBoard = useCallback(() => {
+        setUser(current => current?.program_projects_enabled
+            ? { ...current, program_projects_enabled: false }
+            : current);
+    }, []);
+
     const value = useMemo(() => ({
-        user, login, logout, loading, hasPermission
-    }), [user, loading, login, logout, hasPermission]);
+        user, login, logout, loading, hasPermission, disableProjectBoard
+    }), [user, loading, login, logout, hasPermission, disableProjectBoard]);
 
     return (
         <AuthContext.Provider value={value}>

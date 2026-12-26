@@ -5,6 +5,7 @@ import {
     ArrowLeft, FolderKanban, Inbox, Lightbulb, LockKeyhole, RefreshCw, Settings2, ShieldAlert, UsersRound,
 } from 'lucide-react';
 import api from '../../../services/api';
+import { useAuth } from '../../../context/AuthContext';
 import Editor from './Editor';
 import Gallery, { TeamDetail } from './Gallery';
 import { ApplicationEditor, Applications, ProjectDetail } from './ProjectDetail';
@@ -75,6 +76,7 @@ function explainError(e) {
 }
 
 export default function ProgramProjects() {
+    const { disableProjectBoard } = useAuth();
     const [data, setData] = useState(null);
     const [error, setError] = useState('');
     const [params, setParams] = useSearchParams();
@@ -94,16 +96,18 @@ export default function ProgramProjects() {
         setRefreshing(true);
         try {
             const response = await api.get('/program-projects/', {signal: controller.signal});
-            if (!controller.signal.aborted) { setData(response.data); setError(''); }
+            if (controller.signal.aborted) return;
+            if (response.data?.admin !== true) return disableProjectBoard();
+            setData(response.data);
+            setError('');
         } catch (e) {
-            if (!controller.signal.aborted) {
-                if (e.response?.status === 403) {setData(null); setEditor(null);}
-                setError(e.response?.status === 403 ? 'Proje panosuna erişimin yok.' : 'Pano güncellenemedi.');
-            }
+            if (controller.signal.aborted) return;
+            if ([401, 403].includes(e.response?.status)) return disableProjectBoard();
+            setError('Pano güncellenemedi.');
         } finally {
             if (!controller.signal.aborted) setRefreshing(false);
         }
-    }, []);
+    }, [disableProjectBoard]);
     useEffect(() => {
         const initial = window.setTimeout(reload, 0);
         const refresh = () => { if (document.visibilityState === 'visible') reload(); };
@@ -141,6 +145,7 @@ export default function ProgramProjects() {
             notice.success({ key:'program-action', content:success || 'Kaydedildi.', duration:2 });
             return response.data;
         } catch (err) {
+            if (err.response?.status === 403) await reload();
             throw new Error(explainError(err));
         }
     }
@@ -177,7 +182,7 @@ export default function ProgramProjects() {
                     })}
                 </nav>
                 <div className="pp-headtools">
-                    {!data.company && <span className="pp-access"><LockKeyhole size={14}/>Yalnızca yöneticiler</span>}
+                    {!data.company && <span className="pp-access"><LockKeyhole size={14}/>Yalnızca sistem yöneticileri</span>}
                     {data.admin && !!data.me && <button className="pp-icon" aria-label="Proje yöneticileri"
                         title="Proje yöneticilerini seç" onClick={() => edit('panel')}><Settings2 size={18}/></button>}
                     <button className="pp-icon" aria-label="Panoyu yenile" title="Panoyu yenile"
