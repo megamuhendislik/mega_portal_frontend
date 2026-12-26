@@ -124,6 +124,19 @@ test('Atölye panosu', async t => {
         assert.match(html, /Yeni fikir ekle/);
         assert.doesNotMatch(html, /pp-notes|Panoda ara/);
     });
+    await t.test('Çalışan ve yetkisiz admin fikir sunar, yeni proje açamaz ve ekip dışı görev sayısını göremez', () => {
+        const company = {...data, company:true, admin:false, is_admin:true, proposals:[]};
+        for (const list of [true,false]) {
+            for (const projects of [[], data.projects]) {
+                const html = render({list}, {...company, projects});
+                assert.match(html, /Yeni fikir ekle/);
+                assert.doesNotMatch(html, /Yeni proje|İlk projeyi ekle|otomatik oluşturulur|görev|%67/);
+            }
+            const member = render({list}, {...company, projects:[{...data.projects[0], private:true}]});
+            assert.match(member, /2\/3 görev/);
+            assert.doesNotMatch(member, /Yeni proje/);
+        }
+    });
     await t.test('Yan sütun boşken, doluyken ve filtreleme sırasında fikir eklenebilir', () => {
         for (const html of [render({}), render({list:true}), render({search:'Yok'}), render({}, {...data, proposals:[]})]) {
             const [projects, proposals] = html.split('data-lane="proposals"');

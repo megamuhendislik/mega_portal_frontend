@@ -32,7 +32,7 @@ test('Admin panosunda proje formu şirket paylaşımını göstermez ve teknik o
         const draft = render(null);
         const planned = render({ id: 1, published: true, status: 'PLANNED' });
         for (const html of [draft, planned]) {
-            assert.match(html, /Yalnızca sistem yöneticileri görebilir/);
+            assert.match(html, /Yalnızca Atölye yöneticileri görebilir/);
             assert.doesNotMatch(html, /name="published"|value="DONE"/);
             assert.deepEqual([...html.matchAll(/name="status"[^>]*value="([A-Z]+)"/g)].map(m => m[1]),
                 ['PLANNED', 'ACTIVE', 'TESTING', 'PAUSED']);
@@ -41,11 +41,12 @@ test('Admin panosunda proje formu şirket paylaşımını göstermez ve teknik o
         const description = render({ id: 2, inputs: 'Güzergâh', outputs: 'Havza & akış' });
         assert.match(description, /name="inputs"[^>]*>Güzergâh</);
         assert.match(description, /name="outputs"[^>]*>Havza &amp; akış</);
-        const employee = renderToStaticMarkup(createElement(Editor, {
-            kind: 'projects', data: {...data, admin:false, company:true},
-        }));
-        assert.deepEqual([...employee.matchAll(/ name="([^"]+)"/g)].map(m => m[1]), ['title','purpose']);
-        assert.doesNotMatch(employee, /Yalnızca sistem yöneticileri|Şirket panosunda yayımla/);
+        for (const kind of ['projects','teams']) {
+            const employee = renderToStaticMarkup(createElement(Editor, {
+                kind, data: {...data, admin:false, is_admin:true, company:true},
+            }));
+            assert.equal(employee, '');
+        }
     } finally {
         await vite.close();
     }

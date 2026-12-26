@@ -13,7 +13,7 @@ import { Teams, TeamDetail } from './Teams';
 import { ApplicationEditor, Applications, ProjectDetail } from './ProjectDetail';
 import { ProposalDetail, ProposalEditor } from './Proposal';
 import Whiteboard from './Whiteboard';
-import { byId, nameOf, noteId } from './board';
+import { byId, noteId } from './board';
 import './projects.css';
 
 const theme = {
@@ -29,24 +29,25 @@ const panelTitles = { teams: 'Ekipler', applications: 'Başvurular' };
 
 function BoardMenu({data, edit, select, reload, refreshing, filters, setFilters}) {
     const [open, setOpen] = useState(false);
-    const pending = data.applications.filter(a => a.status === 'PENDING').length;
+    const pending = data.applications.filter(a => a.status === 'PENDING' && (data.admin || a.applicant === data.me)).length;
+    const requestsLabel = data.admin ? 'Başvurular' : 'Başvurularım';
     const items = [
-        {key:'projects', label:'Yeni proje', icon:<FolderPlus size={17}/>, onClick:() => edit('projects')},
         {key:'proposals', label:'Yeni fikir ekle', icon:<Lightbulb size={17}/>, onClick:() => edit('proposals')},
         {type:'divider'},
         {key:'teams', label:'Ekipler (' + data.teams.length + ')', icon:<UsersRound size={17}/>, onClick:() => select('teams')},
-        {key:'applications', label:pending ? 'Başvurular (' + pending + ' bekliyor)' : 'Başvurular',
+        {key:'applications', label:pending ? requestsLabel + ' (' + pending + ' bekliyor)' : requestsLabel,
             icon:<Inbox size={17}/>, onClick:() => select('applications')},
     ];
+    if (data.admin) items.unshift({key:'projects', label:'Yeni proje', icon:<FolderPlus size={17}/>, onClick:() => edit('projects')});
     if (data.projects.length || data.proposals.length) {
         items.push({type:'divider'});
         items.push({key:'view', label:filters.list ? 'Kart görünümü' : 'Liste görünümü',
             icon:filters.list ? <LayoutGrid size={17}/> : <List size={17}/>, onClick:() => setFilters({...filters, list:!filters.list})});
     }
     if (data.admin && data.me) items.push({type:'divider'},
-        {key:'panel', label:'Proje yöneticileri', icon:<Settings2 size={17}/>, onClick:() => edit('panel')});
+        {key:'panel', label:'Program Projeleri Yöneticisi', icon:<Settings2 size={17}/>, onClick:() => edit('panel')});
     return <div className="pp-board-menu">
-        {!data.company && <span className="pp-access"><LockKeyhole size={14}/>Yalnızca sistem yöneticileri</span>}
+        {!data.company && <span className="pp-access"><LockKeyhole size={14}/>Yalnızca Atölye yöneticileri</span>}
         <button className="pp-icon" aria-label="Panoyu yenile" title="Panoyu yenile" disabled={refreshing}
             onClick={reload}><RefreshCw size={16}/></button>
         <Dropdown trigger={['click']} open={open} onOpenChange={setOpen} destroyOnHidden
@@ -61,39 +62,53 @@ function BoardMenu({data, edit, select, reload, refreshing, filters, setFilters}
 }
 
 function Panel({data, run, onClose}) {
-    const [second, setSecond] = useState(data.panel.find(id => id !== data.me));
+    const [initial] = useState(data.panel);
+    const [members, setMembers] = useState(() => [...new Set([data.me, ...data.panel])]);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
     const [candidates, setCandidates] = useState(null);
     useEffect(() => {
         const ctrl = new AbortController();
         api.get('/program-projects/panel/', {signal:ctrl.signal}).then(({data: result}) => {
+            if (!Array.isArray(result.candidates)) throw new Error();
             if (!ctrl.signal.aborted) setCandidates(result.candidates);
         }).catch(() => {
-            if (!ctrl.signal.aborted) setError('Yönetici listesi alınamadı. Tekrar dene.');
+            if (!ctrl.signal.aborted) setError('Yönetici listesi alınamadı. Pencereyi kapatıp tekrar dene.');
         });
         return () => ctrl.abort();
     }, []);
-    const choices = data.people.filter(p => p.id !== data.me && candidates?.includes(p.id));
+    const choices = data.people.filter(p => members.includes(p.id) || candidates?.includes(p.id));
+    const stale = initial.length !== data.panel.length || initial.some(id => !data.panel.includes(id));
+    const changed = members.length !== initial.length || members.some(id => !initial.includes(id));
+    const valid = candidates && members.includes(data.me) && members.every(id => candidates.includes(id));
+    const removed = initial.filter(id => !members.includes(id)).length;
     async function submit() {
+        if (busy || stale || !valid || !changed) return;
         setBusy(true);
         try {
-            await run('post', '/program-projects/panel/', {members:[data.me, second]}, 'Tüm projelerin inceleyicileri güncellendi.');
+            await run('post', '/program-projects/panel/', {members, expected_members:initial}, 'Atölye yöneticileri güncellendi.');
             onClose();
         } catch (e) { setError(e.message); }
         finally { setBusy(false); }
     }
-    return <Modal open title="Proje yöneticileri" onCancel={busy ? undefined : onClose} onOk={submit} okText="Yöneticileri kaydet" centered closable={!busy} mask={{closable:!busy}}
-        cancelText="Vazgeç" okButtonProps={{disabled:!choices.some(p => p.id === second)}} confirmLoading={busy}>
+    return <Modal open title="Program Projeleri Yöneticisi" onCancel={busy ? undefined : onClose} onOk={submit} okText="Yöneticileri kaydet" centered closable={!busy} mask={{closable:!busy}}
+        cancelText="Vazgeç" okButtonProps={{disabled:stale || !valid || !changed}} confirmLoading={busy}>
         <div className="pp-panel">
-            <p>Fikir değerlendirme ve sürüm onayını seninle birlikte yürütecek bir sistem yöneticisi seç.</p>
-            <strong>{nameOf(data, data.me)} (sen)</strong>
-            <label htmlFor="pp-second">İkinci yönetici</label>
-            <Select id="pp-second" loading={!candidates} value={choices.some(p => p.id === second) ? second : undefined} showSearch={{optionFilterProp:'label'}} placeholder="Ad veya departman ara"
-                onChange={id => { setError(''); setSecond(id); }}
-                options={choices.map(p => ({label:p.name + ' · ' + p.department, value:p.id}))}/>
-            <p className="pp-caution"><ShieldAlert size={18}/>Kaydettiğinde yalnızca ikiniz projeleri yönetebilir ve önerileri onaylayabilirsiniz.</p>
-            {candidates && !choices.length && <p>İkinci bir aktif sistem yöneticisi bulunamadı.</p>}
+            <p>Bu listedeki kişiler tüm projeleri ve ekipleri yönetebilir, sürümleri onaylayabilir. Yeni öneri ve başvuru bildirimleri yalnızca onlara gider.</p>
+            <label htmlFor="pp-managers">Atölye yöneticileri · {members.length} kişi</label>
+            <Select id="pp-managers" mode="multiple" loading={!candidates && !error} disabled={!candidates || stale || busy}
+                value={members} showSearch={{optionFilterProp:'label'}} placeholder="Ad veya departman ara"
+                notFoundContent="Eşleşen çalışan yok"
+                onChange={ids => { setError(''); setMembers([...new Set([data.me, ...ids])]); }}
+                options={choices.map(p => ({
+                    label:[p.id === data.me ? p.name + ' (sen)' : p.name, p.department].filter(Boolean).join(' · '),
+                    value:p.id, disabled:p.id === data.me,
+                }))}/>
+            <small><LockKeyhole size={14}/>Kendi yetkini kaldıramazsın. Bu seçim diğer portal yetkilerini değiştirmez.</small>
+            {removed > 0 && <p className="pp-caution"><ShieldAlert size={18}/>
+                Kaydettiğinde {removed} kişi yönetim yetkisini kaybeder ve artık yeni başvuru bildirimi almaz.</p>}
+            {candidates && !valid && <p role="alert">Kaydetmeden önce etkin olmayan kişileri listeden çıkar.</p>}
+            {stale && !busy && <p role="alert">Yönetici listesi değişti. Güncel listeyi görmek için pencereyi kapatıp tekrar aç.</p>}
             {error && <p role="alert">{error}</p>}
         </div>
     </Modal>;
@@ -109,6 +124,12 @@ function explainError(e) {
 
 export default function ProgramProjects() {
     const { user, disableProjectBoard } = useAuth();
+    // Oturum veya yönetim yetkisi değiştiğinde eski pano ve açık özel formları taşıma.
+    return <Board key={[user.id, user.program_projects_manager, user.program_projects_company].join('-')}
+        user={user} disableProjectBoard={disableProjectBoard}/>;
+}
+
+function Board({user, disableProjectBoard}) {
     const [data, setData] = useState(null);
     const [error, setError] = useState('');
     const [params, setParams] = useSearchParams();
@@ -132,10 +153,19 @@ export default function ProgramProjects() {
         try {
             const response = await api.get('/program-projects/', {signal: controller.signal});
             if (controller.signal.aborted) return;
+            // Yetki oturum açıkken verilmişse yönetim ekranını güncel profille aç.
+            if (response.data.admin === true && response.data.me === user.id && user.program_projects_manager !== true) {
+                const profile = await api.get('/employees/me/', {signal: controller.signal});
+                if (controller.signal.aborted) return;
+                if (!canReadProjectBoard(profile.data, response.data)) return disableProjectBoard();
+                window.dispatchEvent(new CustomEvent('permissions-refreshed', {detail: profile.data}));
+                return;
+            }
             if (!canReadProjectBoard(user, response.data)) return disableProjectBoard();
             if (!response.data.admin) {
-                setEditor(current => current?.kind === 'teams' || current?.kind === 'panel'
-                    || current?.item?.id ? null : current);
+                setEditor(current => current && (current.kind === 'applications'
+                    || (current.kind === 'proposals' && !current.item?.id)) ? current : null);
+                setFilters(current => current.department ? {...current, department:''} : current);
             }
             setData(response.data);
             setError('');
@@ -202,7 +232,7 @@ export default function ProgramProjects() {
             notice.success({ key:'program-action', content:success || 'Kaydedildi.', duration:2 });
             return response.data;
         } catch (err) {
-            if (err.response?.status === 403) await reload();
+            if ([403,409].includes(err.response?.status)) await reload();
             throw new Error(explainError(err));
         }
     }
@@ -222,7 +252,7 @@ export default function ProgramProjects() {
         <ArrowLeft size={16}/>Panoya dön
     </button>;
     const detail = item && (kind === 'projects'
-        ? <ProjectDetail key={item.id} {...props} item={item} back={back}/>
+        ? <ProjectDetail key={[item.id, data.admin, item.private].join('-')} {...props} item={item} back={back}/>
         : <div className="pp-pane">{back}<Detail key={kind + item.id} {...props} item={item}/></div>);
     return <ConfigProvider theme={theme}>
     <div className="pp" ref={heading} tabIndex={-1}>
@@ -232,17 +262,17 @@ export default function ProgramProjects() {
         {data && <>
             {detail || <Whiteboard {...props} filters={filters} setFilters={setFilters}
                 controls={<BoardMenu {...props} {...{filters, setFilters, refreshing, reload}}/>}/>}
-            {drawer && <Drawer open title={panelTitles[drawer]} size="min(100vw, 575px)"
+            {drawer && <Drawer open title={drawer === 'applications' && !data.admin ? 'Başvurularım' : panelTitles[drawer]} size="min(100vw, 575px)"
                 keyboard={!editor} onClose={() => select('board')}>
                 <div className="pp">
                     {drawer === 'teams' ? <Teams {...props}/> : <Applications {...props}/>}
                 </div>
             </Drawer>}
-            {editor?.kind === 'panel' && <Panel data={data} run={run} onClose={close}/>}
-            {editor?.kind === 'proposals' && <ProposalEditor {...props} item={editor.item}
+            {data.admin && editor?.kind === 'panel' && <Panel data={data} run={run} onClose={close}/>}
+            {editor?.kind === 'proposals' && (data.admin || !editor.item?.id) && <ProposalEditor {...props} item={editor.item}
                 onClose={record => {close(); if (record) select('proposals', record.id);}}/>}
             {editor?.kind === 'applications' && <ApplicationEditor {...props} item={editor.item} onClose={close}/>}
-            {['teams','projects'].includes(editor?.kind) && <Editor {...editor} data={data} onClose={close} onSave={save}/>}
+            {data.admin && ['teams','projects'].includes(editor?.kind) && <Editor {...editor} data={data} onClose={close} onSave={save}/>}
         </>}
     </div>
     </ConfigProvider>;

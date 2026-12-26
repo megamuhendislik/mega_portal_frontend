@@ -218,6 +218,13 @@
 
 .ppd-workspace { min-width: 0; }
 .ppd-activity-title { margin: 0 0 13px; }
+.ppd-latest {
+    --sheet: #f5fbfc;
+    --tape: #8dcac1;
+    padding: 20px clamp(14px, 2cqi, 22px);
+}
+.ppd-latest .ppd-purpose { margin-top: 10px; }
+.ppd-latest p.ppd-note { margin: 0; }
 .ppd-remarks {
     --sheet: #e9f3ff;
     padding: 21px clamp(14px, 2cqi, 22px) 18px;

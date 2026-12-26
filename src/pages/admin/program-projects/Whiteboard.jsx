@@ -58,7 +58,7 @@ function ProjectNote({item, data, list}) {
     return <>
         <span className="pp-note-head">
             <b><Icon size={15}/>{labels[item.status]}</b>
-            {version.label && <span title={item.version_override ? 'Atölye’de elle ayarlandı' : undefined}>
+            {version.label && <span title={data.admin && item.version_override ? 'Atölye’de elle ayarlandı' : undefined}>
                 <GitBranch size={14} aria-hidden="true"/>{version.label}
             </span>}
             {item.due_date && <time dateTime={item.due_date} title="Hedef tarih">
@@ -72,7 +72,7 @@ function ProjectNote({item, data, list}) {
             <span className="pp-screen-count"><Images size={14}/>{screens.length}</span>
         </span>}
         {item.purpose && <span className="pp-note-body">{item.purpose}</span>}
-        {(!!total || item.status !== 'DONE' || !version.label) && <span className="pp-note-extra">
+        {(data.admin || item.private) && (!!total || item.status !== 'DONE' || !version.label) && <span className="pp-note-extra">
             {total ? <>
                 <span>{done}/{total} görev</span>
                 <progress value={done} max={total} aria-label="Tamamlanan görevler"/>
@@ -121,9 +121,9 @@ function Lane({kind, data, items, edit, select, reset, headerRef, messageCounts,
             <h2 id={heading} className="pp-section-heading"><Icon size={20} aria-hidden="true"/>{title}</h2>
             <span className="pp-count">{items.length}</span>
             {projects && <div className="pp-create">
-                <button type="button" className="pp-main" onClick={() => edit('projects')}>
+                {data.admin && <button type="button" className="pp-main" onClick={() => edit('projects')}>
                     <Plus size={17}/>{lanes.projects.action}
-                </button>
+                </button>}
                 <NewIdeaButton edit={edit}/>
             </div>}
         </header>
@@ -133,10 +133,10 @@ function Lane({kind, data, items, edit, select, reset, headerRef, messageCounts,
         </div>}
         {empty && projects && <div className="pp-invite">
             {!list && <Folder size={30} strokeWidth={1.6} aria-hidden="true"/>}
-            <span>{data.admin ? hint : 'Projenin adını ve amacını yaz. Ekibin otomatik oluşturulur.'}</span>
-            <button type="button" className="pp-clear" onClick={() => edit('projects')}>
+            <span>{data.admin ? hint : 'Henüz yayımlanmış proje yok. Yeni bir fikir önererek başlayabilirsin.'}</span>
+            {data.admin && <button type="button" className="pp-clear" onClick={() => edit('projects')}>
                 <Plus size={15}/>İlk projeyi ekle
-            </button>
+            </button>}
         </div>}
         {!!items.length && <div className="pp-notes">
             {items.map(item => <button type="button" key={item.id} className="pp-note"

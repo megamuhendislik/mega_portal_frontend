@@ -58,17 +58,17 @@ const ProtectedRoute = ({ children, requiredPermission, projectBoard = false }) 
     return <Navigate to={loginPathFor(location.pathname + location.search)} replace />;
   }
 
-  if (requiredPermission) {
+  if (projectBoard || requiredPermission) {
     const permissions = Array.isArray(requiredPermission) ? requiredPermission : [requiredPermission];
     const hasAccess = projectBoard
-      ? canOpenProjectBoard(user, hasPermission) : permissions.some(perm => hasPermission(perm));
+      ? canOpenProjectBoard(user) : permissions.some(perm => hasPermission(perm));
 
     if (!hasAccess) {
       return (
         <div className="flex flex-col items-center justify-center h-full p-8 text-center text-slate-500">
           <h2 className="text-xl font-bold text-red-500 mb-2">Erişim Reddedildi</h2>
           <p>Bu sayfayı görüntülemek için gerekli yetkiye sahip değilsiniz.</p>
-          <code className="bg-slate-100 px-2 py-1 rounded mt-2 text-xs">{permissions.join(' veya ')}</code>
+          <code className="bg-slate-100 px-2 py-1 rounded mt-2 text-xs">{projectBoard ? 'Mega Atölye' : permissions.join(' veya ')}</code>
         </div>
       );
     }
@@ -177,7 +177,7 @@ function App() {
             <Route path="debug/attendance" element={<ProtectedRoute requiredPermission="PAGE_DEBUG"><Suspense fallback={<PageLoader />}><AttendanceDebugger /></Suspense></ProtectedRoute>} />
 
             <Route path="admin/program-projects" element={
-              <ProtectedRoute requiredPermission="SYSTEM_FULL_ACCESS" projectBoard>
+              <ProtectedRoute projectBoard>
                 <Suspense fallback={<PageLoader />}><ProgramProjects /></Suspense>
               </ProtectedRoute>
             } />

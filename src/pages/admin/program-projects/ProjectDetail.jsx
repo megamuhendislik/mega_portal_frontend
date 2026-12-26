@@ -9,6 +9,7 @@ import { formatIstanbulDate } from '../../../utils/dateUtils';
 import { Thread } from './Proposal';
 import ProjectCover from './ProjectCover';
 import { byId, departmentNames, initials, isThreadMessage, labels, memberRoles, progressFor, projectScreens, projectVersion, roleNames } from './board';
+import { hasPendingJoin } from './joinRequests';
 import RolePicker from './RolePicker';
 import ProjectRemarks from './ProjectRemarks';
 import { ProjectGallery } from './ProjectScreen';
@@ -141,7 +142,7 @@ function Tasks({ item, data, run, edit, team }) {
                 ? 'Görev atamadan önce ekibe bir üye ekle.' : 'Görev atamadan önce projeye bir ekip seç.'}</p>}
             {action}
         </EmptySection>}
-        {task && canAssign && <TaskEditor {...{ task, item, data, team, run }} onClose={() => setTask(null)} />}
+        {data.admin && task && canAssign && <TaskEditor {...{ task, item, data, team, run }} onClose={() => setTask(null)} />}
     </>;
 }
 
@@ -176,10 +177,36 @@ function VersionEditor({ item, version, run, reset, onClose }) {
     </Editor>;
 }
 
+const versionKey = value => value?.trim().toLowerCase();
+
+function LatestRelease({ version, releases }) {
+    const current = versionKey(version.value);
+    const entry = current && releases.find(r => r.technical_approval === true && versionKey(r.version) === current);
+    return <section className="ppd-workspace" aria-label="Sürüm duyurusu">
+        <h3 className="pp-section-heading ppd-activity-title"><GitBranch size={20} aria-hidden="true"/>Son sürüm notu</h3>
+        <article className="ppd-paper ppd-latest">
+            {entry ? <>
+                <div className="ppd-actions">
+                    <span className="ppd-pill" data-ok="true">{entry.version}</span>
+                    <time className="ppd-note" dateTime={entry.created_at}>{formatIstanbulDate(entry.created_at)}</time>
+                </div>
+                <p className="ppd-purpose">{entry.notes}</p>
+            </> : <p className="ppd-note">{current ? 'Bu sürüm için henüz paylaşım yok.' : 'Henüz bir sürüm notu paylaşılmadı.'}</p>}
+        </article>
+    </section>;
+}
+
 function Releases({ item, data, run, releases, version, editVersion }) {
     const [draft, setDraft] = useState(null);
     const [approved, setApproved] = useState(false);
-    const approvedVersions = new Set(releases.filter(r => r.technical_approval).map(r => r.version.toLowerCase()));
+    const approvedVersions = new Set(releases.filter(r => r.technical_approval).map(r => versionKey(r.version)));
+    const current = versionKey(version.value);
+    const share = () => {
+        const test = releases.find(r => !r.technical_approval && versionKey(r.version) === current);
+        setApproved(false);
+        setDraft({ version: version.value, notes: test?.notes, share: true });
+    };
+    const approving = draft?.id || draft?.share;
     const save = ({ version, notes }) => run('post', '/program-releases/', {
         project: item.id, version: version.trim(), notes: notes.trim(), technical_approval: approved,
     }, approved ? 'Teknik onay kaydedildi. Proje kullanıma hazır!' : 'Test sürümü ekip geçmişine eklendi.');
@@ -190,6 +217,8 @@ function Releases({ item, data, run, releases, version, editVersion }) {
                 <div className="ppd-note">{item.version_override ? 'Elle ayarlandı' : 'Otomatik'} · {automaticVersionText(version, !!item.version_override)}</div>
             </div>
             {editVersion && <div className="ppd-actions">
+                {current && !approvedVersions.has(current) &&
+                    <Button type="primary" icon={<GitBranch size={15}/>} onClick={share}>Sürüm notu paylaş</Button>}
                 {item.version_override && <Button type="link" icon={<RotateCcw size={15}/>} onClick={() => editVersion('reset')}>Otomatiğe dön</Button>}
                 <Button icon={<Pencil size={15}/>} onClick={() => editVersion('manual')}>{item.version_override ? 'Düzenle' : 'Elle ayarla'}</Button>
             </div>}
@@ -208,20 +237,22 @@ function Releases({ item, data, run, releases, version, editVersion }) {
                 <span className="ppd-note">{formatIstanbulDate(release.created_at)}{release.author && ' · ' + person(data, release.author)}</span>
             </div>
             <p>{release.notes}</p>
-            {data.admin && !approvedVersions.has(release.version.toLowerCase()) &&
+            {data.admin && !approvedVersions.has(versionKey(release.version)) &&
                 <button className="ppd-link" onClick={() => { setApproved(false); setDraft(release); }}>
                     <BadgeCheck size={16} /> Teknik onay ver
                 </button>}
         </article>)}
-        {draft && <Editor title={draft.id ? 'Teknik onay' : 'Sürüm ekle'}
-            submitLabel={approved || draft.id ? 'Onayla ve hazır olarak işaretle' : 'Test sürümünü kaydet'}
-            disabled={!!draft.id && !approved} onSave={save} onClose={() => setDraft(null)}>
-            <label>Sürüm numarası<Input name="version" readOnly={!!draft.id} defaultValue={draft.version} placeholder="Örn. 1.2.0" required maxLength={60} /></label>
+        {data.admin && draft && <Editor title={draft.share ? 'Sürüm notu paylaş' : draft.id ? 'Teknik onay' : 'Sürüm ekle'}
+            submitLabel={approved || approving ? 'Onayla ve hazır olarak işaretle' : 'Test sürümünü kaydet'}
+            disabled={!!approving && !approved} onSave={save} onClose={() => setDraft(null)}>
+            <label>Sürüm numarası<Input name="version" readOnly={!!approving} defaultValue={draft.version} placeholder="Örn. 1.2.0" required maxLength={60} /></label>
             <label>Değişiklikler<Input.TextArea name="notes" defaultValue={draft.notes} rows={4} required maxLength={5000} placeholder="Yenilikleri ve düzeltmeleri kısaca anlat." /></label>
             <label className="ppd-check"><input type="checkbox" checked={approved} onChange={event => setApproved(event.target.checked)} />
                 Testleri kontrol ettim ve bu sürümü teknik olarak onaylıyorum.
             </label>
-            <p className="ppd-note">{approved || draft.id ? 'Proje hazır durumuna geçer. Şirket panosunda paylaşılıyorsa bu notlar da görünür.' : 'Test sürümü yalnızca proje ekibi ve yöneticiler tarafından görülür.'}</p>
+            <p className="ppd-note">{approved || approving
+                ? 'Onayla birlikte proje hazır durumuna geçer. Şirket panosunda yalnızca Atölye’de gösterilen sürümün onaylı notu görünür.'
+                : 'Test sürümünü yalnızca proje ekibi ve Program Projeleri Yöneticileri görebilir.'}</p>
         </Editor>}
     </>;
 }
@@ -265,7 +296,7 @@ function ApplicationRow({ item, data, select, run }) {
         {item.status === 'ACCEPTED' && item.kind === 'JOIN' && project && <button className="ppd-link" onClick={() => select('projects', project.id)}>
             <BadgeCheck size={16} /> {project.title} ekibini gör
         </button>}
-        {deciding && <Editor title={requests[item.kind][0]} onClose={() => setDeciding(false)}
+        {data.admin && deciding && item.status === 'PENDING' && <Editor title={requests[item.kind][0]} onClose={() => setDeciding(false)}
             submitLabel="Kararı kaydet" onSave={save}>
             <div><b>{person(data, item.applicant)}</b>{source && <p>{source.title}</p>}</div>
             <p className="ppd-quote">{item.message}</p>
@@ -324,19 +355,16 @@ export function ApplicationEditor({ item, data, run, onClose }) {
     return <Editor title={title} onSave={save} submitLabel="Gönder" onClose={onClose}>
         <b>{source?.title}</b>
         <label>{prompt}<Input.TextArea name="message" rows={4} required maxLength={3000} /></label>
-        <p className="ppd-note">Mesajını proje yöneticileri görebilir. Yanıtları başvurular bölümünden takip edebilirsin.</p>
+        <p className="ppd-note">{item.kind === 'JOIN'
+            ? 'Başvurun Program Projeleri Yöneticilerinin onayına gider. Onaylandığında ekibe katılırsın.'
+            : 'Talebini Program Projeleri Yöneticileri değerlendirecek.'} Sonucu Başvurularım bölümünden takip edebilirsin.</p>
     </Editor>;
-}
-
-function hasPending(data, item, kind) {
-    return data.applications.some(entry =>
-        entry.applicant === data.me && entry.status === 'PENDING' && entry.kind === kind &&
-        (entry.project === item.id || byId(data.proposals, entry.proposal)?.project === item.id));
 }
 
 function ProjectActions({ item, data, apply, edit, comment }) {
     const ready = item.status === 'DONE';
-    const pending = hasPending(data, item, 'ACCESS');
+    const pending = data.applications.some(entry => entry.applicant === data.me && entry.status === 'PENDING'
+        && entry.kind === 'ACCESS' && entry.project === item.id);
     const request = kind => () => apply({ project: item.id, kind });
     const suggest = kind => () => edit('proposals', { project: item.id, kind });
     const items = [
@@ -369,9 +397,10 @@ function ProjectActions({ item, data, apply, edit, comment }) {
     </div>;
 }
 
-function Team({ team, data, select, edit, item, apply }) {
-    const internal = data.admin || item.private;
-    const joining = hasPending(data, item, 'JOIN');
+function Team({ team, data, select, edit, item, apply, internal }) {
+    const joining = hasPendingJoin(data, { project: item.id });
+    const applied = joining || data.applications.some(entry => entry.applicant === data.me && entry.kind === 'JOIN'
+        && entry.project === item.id);
     const completed = new Map();
     if (internal) {
         for (const task of data.tasks) {
@@ -404,12 +433,17 @@ function Team({ team, data, select, edit, item, apply }) {
                     })}</div>
                     {!team.members.length && <p className="ppd-note">Ekibe henüz üye atanmadı.</p>}
                 </> : <p className="ppd-note">Ekip henüz belirlenmedi.</p>}
-                {data.me && !team?.members.includes(data.me) && <Button className="ppd-join" block icon={<UserPlus size={16} />}
-                    disabled={joining} onClick={() => apply({ project: item.id, kind: 'JOIN' })}>
-                    {joining ? 'Katılım başvurun bekliyor' : 'Ekibe katıl'}
-                </Button>}
-                {internal && data.panel?.length > 0 && <div className="ppd-panel">
-                    <b>Proje yöneticileri</b>
+                {data.me && !team?.members.includes(data.me) && <>
+                    <Button className="ppd-join" block icon={<UserPlus size={16} />}
+                        disabled={joining} onClick={() => apply({ project: item.id, kind: 'JOIN' })}>
+                        {joining ? 'Katılım başvurun bekliyor' : 'Ekibe başvur'}
+                    </Button>
+                    {applied
+                        ? <button className="ppd-link" onClick={() => select('applications')}>Başvurularım<ChevronRight size={16} aria-hidden="true"/></button>
+                        : <p className="ppd-note">Başvurun onaylandığında ekibe katılırsın.</p>}
+                </>}
+                {data.admin && data.panel?.length > 0 && <div className="ppd-panel">
+                    <b>Program Projeleri Yöneticileri</b>
                     {data.panel.map(id => <div key={id} className="ppd-note">{person(data, id)}</div>)}
                 </div>}
             </div>
@@ -421,12 +455,12 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
     const conversation = useRef(null);
     const comment = useRef(null);
     const [versionMode, setVersionMode] = useState(null);
-    const canRead = data.admin === true || item.can_read_remarks === true;
+    const internal = data.admin === true || item.private === true;
+    const canRead = data.admin === true || (internal && item.can_read_remarks === true);
     const inputs = canRead && item.inputs;
     const screens = projectScreens(data, item.id);
     const departments = departmentNames(data, item);
     const team = byId(data.teams, item.team);
-    const internal = data.admin || item.private;
     const { total, done, percent } = progressFor(item, data.progress);
     const proposals = data.proposals.filter(inProject(item.id));
     const proposalIds = new Set(proposals.map(p => p.id));
@@ -444,8 +478,8 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
         group.scrollIntoView({ block: 'start', behavior: 'instant' });
     }
 
-    const sections = [
-        internal && {
+    const sections = internal ? [
+        {
             key: 'tasks', label: 'Görevler', icon: ClipboardList, count: total,
             children: <Tasks {...{ item, data, run, edit, team }} />,
         },
@@ -480,7 +514,7 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
                 </div>)}
             </>,
         },
-        internal && {
+        {
             key: 'conversation', label: 'Görüşmeler', icon: MessagesSquare,
             count: data.messages.filter(m => isThreadMessage(m) && (m.project === item.id || proposalIds.has(m.proposal))).length,
             children: <Thread project={item.id} data={data} run={run} />,
@@ -489,15 +523,19 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
             key: 'applications', label: 'Başvurular', icon: UserPlus, count: applications.length,
             children: applications.map(entry => <ApplicationRow key={entry.id} item={entry} data={data} run={run} select={select} />),
         },
-    ].filter(Boolean);
-    if (item.status === 'DONE' && !total && (releases.length || version.label)) {
+    ].filter(Boolean) : [];
+    if (internal && item.status === 'DONE' && !total && (releases.length || version.label)) {
         const releaseIndex = sections.findIndex(section => section.key === 'releases');
         sections.unshift(...sections.splice(releaseIndex, 1));
     }
     return <section className="ppd">
         <div className="ppd-toolbar">
             {back}
-            <ProjectActions {...{ item, data, apply, edit, comment }} />
+            {internal
+                ? <ProjectActions {...{ item, data, apply, edit, comment }} />
+                : <Button type="primary" icon={<Lightbulb size={16} />} onClick={() => edit('proposals', { project: item.id, kind: 'IMPROVE' })}>
+                    Fikir öner
+                </Button>}
         </div>
         <div className="ppd-board">
             <div className="ppd-intro">
@@ -531,7 +569,7 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
                     </div>
                     {screens.length ? <ProjectGallery screens={screens} title={item.title}/> :
                         <div className="ppd-drawing"><ProjectCover id={item.id} title={item.title}/></div>}
-                    {(inputs || item.outputs) && <dl className="ppd-flow">
+                    {internal && (inputs || item.outputs) && <dl className="ppd-flow">
                         {inputs && <div>
                             <dt><FileInput size={16} aria-hidden="true"/>Girdiler</dt>
                             <dd>{inputs}</dd>
@@ -541,21 +579,21 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
                             <dd>{item.outputs}</dd>
                         </div>}
                     </dl>}
-                    {total > 0 && <div className="ppd-metrics">
+                    {internal && total > 0 && <div className="ppd-metrics">
                         <div className="ppd-spread"><b>{done} / {total} görev tamamlandı</b><strong>%{percent}</strong></div>
                         <progress aria-label="Tamamlanan görevler" value={done} max={total} />
                     </div>}
-                    {(item.program_name || item.due_date || data.admin) && <div className="ppd-actions ppd-summary">
+                    {internal && (item.program_name || item.due_date || data.admin) && <div className="ppd-actions ppd-summary">
                         {item.program_name && <span className="ppd-note">Bağlı program · {item.program_name}</span>}
                         {item.due_date && <span className="ppd-note"><CalendarDays size={14} /> Hedef {formatIstanbulDate(item.due_date)}</span>}
                         {data.admin && <span className="ppd-note">Öncelik {item.priority}</span>}
                     </div>}
                 </div>
             </div>
-            <Team {...{ team, data, item, select, edit, apply }} />
+            <Team {...{ team, data, item, select, edit, apply, internal }} />
             {editVersion && versionMode && <VersionEditor {...{ item, version, run }} reset={versionMode === 'reset'}
                 onClose={() => setVersionMode(null)}/>}
-            <div className="ppd-workspace">
+            {internal ? <div className="ppd-workspace">
                 <ProjectRemarks key={item.id} {...{ item, data, run, canRead, comment }} />
                 <h3 className="pp-section-heading ppd-activity-title"><ListChecks size={20} aria-hidden="true"/>Proje takibi</h3>
                 {sections.map(({ key, label, icon: Icon, count, children }, index) =>
@@ -569,7 +607,7 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
                         <div className="ppd-group-body">{children}</div>
                     </details>
                 )}
-            </div>
+            </div> : <LatestRelease version={version} releases={releases} />}
         </div>
     </section>;
 }

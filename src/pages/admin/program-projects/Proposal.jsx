@@ -7,6 +7,7 @@ import {
 import api from '../../../services/api';
 import { formatIstanbulDate, formatIstanbulTime } from '../../../utils/dateUtils';
 import { initials, isThreadMessage, labels, proposalKinds as kinds } from './board';
+import { hasPendingJoin } from './joinRequests';
 import './Proposal.css';
 
 const kindDetails = {
@@ -31,7 +32,7 @@ const checks = {
 };
 const categories = {
     COMMENT: ['Mesaj', MessageCircle], FEEDBACK: ['Geri bildirim', MessagesSquare],
-    THANKS: ['Teşekkür', Heart], UPDATE: ['Şirket güncellemesi', Megaphone],
+    THANKS: ['Teşekkür', Heart], UPDATE: ['Ekip güncellemesi', Megaphone],
 };
 const fileTypes = '.png,.jpg,.jpeg,.webp,.pdf,.doc,.docx,.xls,.xlsx,.mp4,.webm,.mov';
 const proposalUrl = id => id ? `/program-proposals/${id}/` : '/program-proposals/';
@@ -205,8 +206,8 @@ export function ProposalEditor({ item, data, run, onClose }) {
                 {last && <>
                     {!editing && <Attachment file={file} setFile={setFile} disabled={pending}/>}
                     <p className="ppq-tip"><LockKeyhole size={15}/>{data.company
-                        ? 'Paylaşım onaylanırsa başlık ve sorun açıklaması şirkete görünür. Dosyalar ve yazışmalar özel kalır.'
-                        : 'Şu anda önerileri ve ekleri yalnızca yetkili sistem yöneticileri görebilir.'}</p>
+                        ? 'Önerin Atölye yöneticilerinin onayına gider. Paylaşım onaylanırsa başlık ve sorun açıklaması şirkete görünür. Dosyalar ve yazışmalar özel kalır.'
+                        : 'Önerin Atölye yöneticilerinin incelemesine gider.'}</p>
                 </>}
             </fieldset>
         </form>
@@ -239,7 +240,7 @@ function Review({ item, data, run }) {
         {!declined && <div className="ppq-sharing">
             <span>{data.company
                 ? item.published ? 'Şirkete açık' : 'Özel öneri'
-                : item.published ? 'Şirket panosu için seçildi' : 'Yalnızca sistem yöneticileri'}</span>
+                : item.published ? 'Şirket panosu için seçildi' : 'Yalnızca Atölye yöneticileri'}</span>
             <button className="ppq-btn" disabled={busy} onClick={() => update({
                 published: !item.published, ...(item.status === 'NEW' && { status: 'REVIEW' }),
             }, item.published ? 'Şirket panosu seçimi kaldırıldı.' : 'Öneri şirket panosu için seçildi.')}>
@@ -287,6 +288,8 @@ export function ProposalDetail({ item, data, run, edit, select, apply }) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const related = data.projects.find(p => p.id === item.project);
+    const member = related && data.teams.some(team => team.id === related.team && team.members.includes(data.me));
+    const joining = hasPendingJoin(data, {proposal:item.id});
     const canRead = data.admin || item.private;
     const names = ids => (ids || []).map(id => data.people.find(person => person.id === id)?.name || 'Pasif çalışan').join(', ');
     async function support() {
@@ -325,9 +328,10 @@ export function ProposalDetail({ item, data, run, edit, select, apply }) {
                     <button className="ppq-btn" aria-pressed={item.supported} onClick={support} disabled={busy}>
                         <ThumbsUp size={16}/>{item.supported ? 'Desteklediniz' : 'Destek ver'} · {item.supports}
                     </button>
-                    <button className="ppq-btn" onClick={() => apply({ proposal: item.id, kind: 'JOIN' })}>
-                        <UserPlus size={16}/> Ekibe başvur
-                    </button>
+                    {data.me && !member && <button className="ppq-btn" disabled={joining}
+                        onClick={() => apply({ proposal: item.id, kind: 'JOIN' })}>
+                        <UserPlus size={16}/> {joining ? 'Başvurun onay bekliyor' : 'Ekibe başvur'}
+                    </button>}
                 </div>}
                 {error && <p role="alert">{error}</p>}
                 {canRead && !data.admin && item.note && <section className="ppq-note"><h3>Yönetici notu</h3><p>{item.note}</p></section>}
@@ -407,7 +411,7 @@ function Composer({ project, proposal, data, run }) {
         setError('');
         setBusy(true);
         try {
-            await run('post', '/program-messages/', payload, shared ? 'Güncelleme kaydedildi.' : 'Mesajın gönderildi.');
+            await run('post', '/program-messages/', payload, shared ? 'Ekip güncellemesi kaydedildi.' : 'Mesajın gönderildi.');
             setBody('');
             setFile(null);
             setCategory('COMMENT');
@@ -425,9 +429,9 @@ function Composer({ project, proposal, data, run }) {
                     <Icon size={15}/>{label}
                 </button>)}
         </div>
-        {shared && <p className="ppq-public"><Eye size={16}/>Proje yayımlandığında bu metni tüm çalışanlar görebilir.</p>}
+        {shared && <p className="ppq-public"><LockKeyhole size={16}/>Yalnızca proje ekibi ve Atölye yöneticileri görür. Şirketle paylaşmak için güncel sürüme not ekle.</p>}
         <textarea rows={3} maxLength={5000} value={body} aria-label="Mesaj metni" disabled={busy}
-            placeholder={shared ? 'Şirket panosunda görünecek gelişmeyi yaz.' : category === 'THANKS'
+            placeholder={shared ? 'Ekip arkadaşlarınla paylaşacağın gelişmeyi yaz.' : category === 'THANKS'
                 ? 'Kimin hangi katkısı işini kolaylaştırdı?' : 'Mesajını yaz veya dosya ekle.'}
             onChange={e => setBody(e.target.value)}/>
         {error && <p role="alert">{error}</p>}

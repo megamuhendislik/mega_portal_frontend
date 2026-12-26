@@ -11,13 +11,14 @@ test('Proje özeti, yorum ve özel görüşme farklı yetkilere göre gösterili
     const item = { id: 9, title: 'Analiz', status: 'ACTIVE', purpose: 'Alanı belirler.', inputs: 'Özel girdi', outputs: 'Havza' };
     const sample = { project: 9, author: 'Test', created_at: '2026-12-25T12:45:00Z' };
     const data = {
-        company: true, admin: false, me: 1, applications: [], tasks: [], teams: [], proposals: [], releases: [], progress: {},
+        company: true, admin: false, me: 1, applications: [], tasks: [], teams: [], proposals: [], releases: [], progress: {}, people: [],
         messages: [
             { ...sample, id: 1, category: 'REMARK', body: 'İlk yorum' },
             { ...sample, id: 2, category: 'REMARK', body: 'İkinci yorum' },
             { ...sample, id: 3, category: 'REMARK', project: 6, body: 'Başka proje' },
             { ...sample, id: 4, category: 'COMMENT', body: 'Özel görüşme metni' },
             { ...sample, id: 5, category: 'ARCHIVED', body: 'Eski ekran' },
+            { ...sample, id: 6, category: 'UPDATE', body: 'İç durum güncellemesi' },
         ],
     };
     const render = (project, options) => renderToStaticMarkup(createElement(ProjectDetail, {
@@ -30,6 +31,8 @@ test('Proje özeti, yorum ve özel görüşme farklı yetkilere göre gösterili
         const automatic = render(linked, options);
         assert.match(automatic, /Sürüm 1\.10/);
         assert.match(automatic, /Elle ayarla/);
+        assert.match(automatic, /Sürüm notu paylaş/);
+        assert.doesNotMatch(render({...linked, program_version:'1.0.0'}, options), /Sürüm notu paylaş/);
         assert.doesNotMatch(automatic, /Otomatiğe dön/);
         const manual = render({...linked, version_override:'1.4'}, options);
         assert.match(manual, /Sürüm 1\.4/);
@@ -44,17 +47,43 @@ test('Proje özeti, yorum ve özel görüşme farklı yetkilere göre gösterili
         assert.doesNotMatch(viewer, /Elle ayarla<|Otomatiğe dön|Atölye sürümünü düzenle/);
         assert.doesNotMatch(render({}, options), /Elle ayarla|Atölye sürümünü düzenle/);
     });
-    const reader = render({ can_read_remarks: false });
-    assert.match(reader, /Proje özeti/);
-    assert.match(reader, /class="ppd-paper ppd-overview" data-status="ACTIVE"/);
-    assert.match(reader, /Proje takibi/);
-    assert.doesNotMatch(reader, /Projeyi düzenle|Proje ekibini düzenle/);
-    for (const text of ['Ne yapar?', 'Alanı belirler.', 'Havza', 'Yorum yaz', 'Gönder']) assert.ok(reader.includes(text));
-    assert.doesNotMatch(reader, /Özel girdi|İlk yorum|Yorumlar \(|Özel görüşme metni|Eski ekran/);
-    const manager = render({ can_read_remarks: true });
-    assert.match(manager, /Özel girdi/);
-    assert.match(manager, /İkinci yorum.*İlk yorum/s);
-    assert.doesNotMatch(manager, /Özel görüşme metni|Başka proje|Eski ekran/);
+    await t.test('Ekip dışı kullanıcı ve müdür için yalnızca genel bilgiler ve güncel paylaşım görünür', () => {
+        const project = {
+            published:true, private:false, status:'DONE', team: 12, program_name:'Analiz', program_version:'1.4',
+            authorized:true, app_url:'https://example.org/', guide_url:'https://example.org/guide',
+        };
+        const options = {
+            people: [{ id:2, name:'Ada' }], teams:[{ id:12, name:'Test ekibi', members:[2] }],
+            tasks: [{ ...sample, id:1, title:'Ekip görevi', status:'TODO', assignee:2 }],
+            proposals:[{ ...sample, id:1, title:'Özel teklif' }], progress:{ 9:{ total:3, done:2 } },
+            releases: [
+                { ...sample, id:5, version:'1.4', technical_approval:false, notes:'Test notu' },
+                { ...sample, id:4, version:'1.4.0', technical_approval:true, notes:'Eski not' },
+                { ...sample, id:3, version:'1.4', technical_approval:true, notes:'Güncel not' },
+                { ...sample, id:2, version:'1.4', technical_approval:true, notes:'Tekrarlı not' },
+                { ...sample, id:1, project:8, version:'1.4', technical_approval:true, notes:'Diğer proje' },
+            ],
+        };
+        for (const can_read_remarks of [true, false]) {
+            const view = render({ ...project, can_read_remarks }, options);
+            for (const text of ['Proje özeti', 'Ne yapar?', 'Alanı belirler.', 'Test ekibi', 'Ada',
+                'Sürüm 1.4', 'Güncel not', 'Fikir öner', 'Ekibe başvur']) assert.ok(view.includes(text), text);
+            assert.doesNotMatch(view, /Projeyi düzenle|Proje ekibini düzenle|Görüşmeler|Proje takibi|Yorum yap|Yorum yaz|Görevler|görev tamamlandı/);
+            assert.doesNotMatch(view, /Girdiler|Özel girdi|Çıktılar|Havza|İlk yorum|Ekip görevi|Özel görüşme metni|Eski ekran|İç durum güncellemesi/);
+            assert.doesNotMatch(view, /Sürüm geçmişi|Test notu|Eski not|Diğer proje|Tekrarlı not|Özel teklif|example\.org|Sürüm notu paylaş/);
+        }
+        const changed = render({ ...project, version_override:'1.5' }, options);
+        assert.match(changed, /Bu sürüm için henüz paylaşım yok/);
+        assert.doesNotMatch(changed, /Güncel not|Eski not|Test notu/);
+    });
+    await t.test('Katılım durumunda sadece kendi başvurusu dikkate alınır', () => {
+        const attempt = { ...sample, id:5, kind:'JOIN', status:'PENDING', applicant:2, message:'Başkasının mesajı' };
+        const project = { private:false, published:true, can_read_remarks:true };
+        assert.match(render(project, { applications:[attempt] }), /Ekibe başvur/);
+        const view = render(project, { applications:[attempt, { ...attempt, id:6, applicant:1, message:'Katılım isteğim' }] });
+        assert.match(view, /Katılım başvurun bekliyor/);
+        assert.doesNotMatch(view, /Başkasının mesajı|Ekibe başvur|Değerlendir/);
+    });
     const ready = render({ status: 'DONE', team: 12, authorized: true, app_url: 'https://example.org/' }, {
         admin: true, company: false, people: [{ id: 1, name: 'Ada' }],
         teams: [{ id: 12, name: 'Test ekibi', members: [1], roles: { 1: 'Yazılım Geliştirici · Koordinatör' } }],
@@ -68,6 +97,9 @@ test('Proje özeti, yorum ve özel görüşme farklı yetkilere göre gösterili
     for (const html of [render({ private: true, can_read_remarks: true }), render({}, { admin: true, company: false })]) {
         assert.match(html, /Özel görüşme metni/);
         assert.match(html, /Özel girdi/);
+        assert.match(html, /Havza/);
+        assert.match(html, /Yorum yaz/);
+        assert.match(html, /İkinci yorum.*İlk yorum/s);
         assert.equal(html.match(/İlk yorum/g).length, 1);
         assert.doesNotMatch(html, /Başka proje|Eski ekran/);
     }

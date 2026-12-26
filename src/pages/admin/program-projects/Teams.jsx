@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Boxes, CheckCheck, Heart, PencilLine, Plus, Search, UsersRound, UserPlus } from 'lucide-react';
 import { byId, initials, labels, matching, memberRoles, nameOf } from './board';
+import { hasPendingJoin } from './joinRequests';
 
 function TeamCard({ data, item }) {
     const project = data.projects.find(p => p.team === item.id);
@@ -22,6 +23,7 @@ function TeamCard({ data, item }) {
 
 export function TeamDetail({ data, item, edit, select, apply }) {
     const project = data.projects.find(p => p.team === item.id);
+    const joining = project && hasPendingJoin(data, {project:project.id});
     return <article className="pp-team-detail">
         <div className="pp-row">
             <h2>{item.name}</h2>
@@ -39,7 +41,9 @@ export function TeamDetail({ data, item, edit, select, apply }) {
         })}</div>
         {!item.members.length && <p>Henüz ekip üyesi yok.</p>}
         {project && data.me && !item.members.includes(data.me) &&
-            <button className="pp-main" onClick={() => apply({kind:'JOIN',project:project.id})}><UserPlus size={17}/>Ekibe başvur</button>}
+            <button className="pp-main" disabled={joining} onClick={() => apply({kind:'JOIN',project:project.id})}>
+                <UserPlus size={17}/>{joining ? 'Başvurun onay bekliyor' : 'Ekibe başvur'}
+            </button>}
     </article>;
 }
 

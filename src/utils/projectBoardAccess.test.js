@@ -2,15 +2,22 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { canOpenProjectBoard, canReadProjectBoard } from './projectBoardAccess.js';
 
-test('Şirket açılımı yokken yönetici yetkisi ve güncel profil izni gerekir', () => {
+test('Sistem yetkileri tek başına Atölye yönetim hakkı sağlamaz', () => {
     const admin = permission => permission === 'SYSTEM_FULL_ACCESS';
     for (const profile of [null, {}, {program_projects_enabled:false}, {program_projects_enabled:'true'}]) {
         assert.equal(canOpenProjectBoard(profile, admin), false);
     }
-    const allowed = {program_projects_enabled:true};
+    const allowed = {id:7, program_projects_enabled:true, is_admin:true, user:{is_superuser:true}};
     assert.equal(canOpenProjectBoard(allowed, () => false), false);
     assert.equal(canOpenProjectBoard(allowed, permission => permission === 'PAGE_PROGRAM_MANAGEMENT'), false);
-    assert.equal(canOpenProjectBoard(allowed, admin), true);
+    assert.equal(canOpenProjectBoard(allowed, admin), false);
+    assert.equal(canOpenProjectBoard({...allowed, program_projects_manager:'true'}, admin), false);
+    assert.equal(canOpenProjectBoard({...allowed, program_projects_manager:true}), true);
+    const manager = {...allowed, program_projects_manager:true};
+    assert.equal(canReadProjectBoard(manager, {me:7, admin:true, company:false}), true);
+    assert.equal(canReadProjectBoard(manager, {me:8, admin:true, company:false}), false);
+    assert.equal(canReadProjectBoard(manager, {me:null, admin:true, company:false}), false);
+    assert.equal(canReadProjectBoard(manager, {me:7, admin:false, company:false}), false);
 });
 
 test('Çalışan erişimi için sunucu ve profil aynı kullanıcıya şirket erişimi vermeli', () => {
@@ -18,6 +25,8 @@ test('Çalışan erişimi için sunucu ve profil aynı kullanıcıya şirket eri
     const board = {admin:false, company:true, me:4};
     assert.equal(canOpenProjectBoard(employee, () => false), true);
     assert.equal(canReadProjectBoard(employee, board), true);
+    assert.equal(canReadProjectBoard(employee, {...board, admin:true}), false);
+    assert.equal(canReadProjectBoard({...employee, program_projects_manager:true}, board), true);
     for (const changes of [{me:null}, {me:6}, {admin:'true'}, {company:false}, {company:'true'}]) {
         assert.equal(canReadProjectBoard(employee, {...board, ...changes}), false);
     }

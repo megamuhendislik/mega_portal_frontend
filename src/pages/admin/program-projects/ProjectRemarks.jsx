@@ -39,8 +39,8 @@ export default function ProjectRemarks({ item, data, run, canRead, comment }) {
             <div className="ppd-spread">
                 <span id={hint} className="ppd-note"><LockKeyhole size={14} aria-hidden="true"/>
                     {data.company
-                        ? 'Yorumunu yalnızca proje ekibi, ilgili yöneticiler ve Atölye adminleri okuyabilir.'
-                        : 'Şu anda yorumları yalnızca Atölye adminleri okuyabilir.'}
+                        ? 'Yorumunu yalnızca proje ekibi ve Program Projeleri Yöneticileri okuyabilir.'
+                        : 'Şu anda yorumları yalnızca Program Projeleri Yöneticileri okuyabilir.'}
                 </span>
                 <Button htmlType="submit" type="primary" icon={<Send size={15}/>} loading={saving}
                     disabled={!text.trim() || saving}>Gönder</Button>

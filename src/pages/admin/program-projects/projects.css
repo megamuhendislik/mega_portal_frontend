@@ -146,7 +146,11 @@
 .pp-recognition span { border-left: 1px solid #adddcd; padding-left: 12px; }
 .pp-empty { text-align: center; color: var(--muted); display: grid; justify-items: center; gap: 13px; padding: 54px 18px; }
 .pp-empty p { max-width: 45ch; }
-.pp-panel { display: grid; gap: 12px; margin-block: 18px; }
+.pp-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-block: 18px; }
+.pp-panel > label { margin-top: 6px; font-weight: 600; }
+.pp-panel > small { display: flex; align-items: flex-start; gap: 7px; color: #586b82; font-size: 13px; }
+.pp-panel > small svg { flex: none; margin-top: 3px; }
+.pp-panel .ant-select-multiple { width: 100%; min-height: 50px; }
 .pp-caution { background: #fff4df; padding: 10px 12px; border-radius: 9px; color: #754913; }
 .pp-caution svg { flex-shrink: 0; }
 .pp-fail { background: #fff3f5; padding: 13px 17px; border-radius: 12px; justify-content: space-between; margin-bottom: 20px; }

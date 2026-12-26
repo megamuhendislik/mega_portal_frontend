@@ -163,7 +163,7 @@ function ProjectFields({ item, data, ids, onChange, program, onProgramChange, on
     const assigned = new Set(data.projects.filter(p => p.id !== item?.id).map(p => p.team));
     const available = data.teams.filter(team => !assigned.has(team.id));
 
-    const basic = <>
+    return <>
         <label>Proje adı
             <input name="title" required maxLength={200} defaultValue={item?.title}
                 onChange={e => onTitleChange(e.target.value)} placeholder="Örn. Atölye iş takibi"/>
@@ -172,15 +172,6 @@ function ProjectFields({ item, data, ids, onChange, program, onProgramChange, on
             <textarea name="purpose" rows={3} required defaultValue={item?.purpose}
                 placeholder="Hangi işi kolaylaştıracak? Kimler kullanacak?"/>
         </label>
-    </>;
-    if (!data.admin) return <>
-        {basic}
-        <p className="pp-edit-private"><LockKeyhole size={17}/>
-            Projen “Planlandı” durumunda açılır. İlk ekip üyesi sen olursun. Şirketle paylaşımı proje yöneticileri onaylar.
-        </p>
-    </>;
-    return <>
-        {basic}
         <details className="pp-edit-group">
             <summary>
                 <FileInput size={17} aria-hidden="true"/>Girdiler ve çıktılar
@@ -190,12 +181,12 @@ function ProjectFields({ item, data, ids, onChange, program, onProgramChange, on
                 <label>Girdiler
                     <textarea name="inputs" rows={2} maxLength={1500} defaultValue={item?.inputs || ''}
                         placeholder="Örn. Yol güzergâhı ve sayısal yükseklik modeli"/>
-                    <small>Girdileri yalnızca proje yorumlarını okuma yetkisi olanlar görebilir.</small>
+                    <small>Girdileri yalnızca proje ekibi ve Atölye yöneticileri görebilir.</small>
                 </label>
                 <label>Çıktılar
                     <textarea name="outputs" rows={2} maxLength={1500} defaultValue={item?.outputs || ''}
                         placeholder="Örn. Her menfez için havza sınırı ve akış kolları"/>
-                    <small>Çıktıları projeyi açabilen herkes görebilir.</small>
+                    <small>Çıktıları yalnızca proje ekibi ve Atölye yöneticileri görebilir.</small>
                 </label>
             </fieldset>
         </details>
@@ -220,7 +211,7 @@ function ProjectFields({ item, data, ids, onChange, program, onProgramChange, on
         {data.company && <label className="pp-edit-publish">
             <input type="checkbox" name="published" defaultChecked={item?.published ?? false}/>
             <span>Şirket panosunda yayımla
-                <small>Özet, ekip ve gelişmeler görünür. Görevler özel kalır.</small>
+                <small>Proje özeti, ekip ve güncel sürüm için paylaşılan not görünür. İç yazışmalar ve görevler ekipte kalır.</small>
             </span>
         </label>}
         <details className="pp-edit-group pp-edit-links" open={!!item?.id && (item.status === 'DONE' || item.permitted_users?.length > 0)}>
@@ -254,7 +245,11 @@ function ProjectFields({ item, data, ids, onChange, program, onProgramChange, on
     </>;
 }
 
-export default function Editor({ kind, item, data, onSave, onClose }) {
+export default function Editor(props) {
+    return props.data.admin === true ? <ManagerEditor {...props}/> : null;
+}
+
+function ManagerEditor({ kind, item, data, onSave, onClose }) {
     const dialog = useRef(null);
     const heading = useId();
     const team = kind === 'teams';
@@ -295,7 +290,7 @@ export default function Editor({ kind, item, data, onSave, onClose }) {
                 return;
             }
         }
-        const payload = !data.admin ? {title: fields.title, purpose: fields.purpose} : team ? {
+        const payload = team ? {
             name: fields.name,
             members: ids,
             lead: Number(fields.lead) || null,
@@ -332,7 +327,7 @@ export default function Editor({ kind, item, data, onSave, onClose }) {
                 <header>
                     <div>
                         <h2 id={heading}>{item?.id ? edit : create}</h2>
-                        {!data.company && <p><LockKeyhole size={14} aria-hidden="true"/>Yalnızca sistem yöneticileri görebilir</p>}
+                        {!data.company && <p><LockKeyhole size={14} aria-hidden="true"/>Yalnızca Atölye yöneticileri görebilir</p>}
                     </div>
                     <ProjectCover id={item?.id ?? 3} title={team ? item?.name : title}/>
                     <button type="button" onClick={onClose} disabled={saving} aria-label="Kapat"><X size={20}/></button>
