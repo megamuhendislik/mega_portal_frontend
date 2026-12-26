@@ -1,73 +1,187 @@
 .pp-edit {
     --accent: #2459dc;
-    --line: #e2e6ef;
-    --muted: #5b6e84;
-    --gap: clamp(16px, 4vw, 26px);
+    --line: #e2e8f3;
+    --muted: #566b86;
+    --gap: clamp(18px, 4vw, 28px);
+    --ring: 0 0 0 3px #2966eb1a;
     margin: auto;
     padding: 0;
     border: none;
-    border-radius: 18px;
+    border-radius: 22px;
     background: white;
     color: #172840;
-    width: min(648px, calc(100% - 24px));
+    width: min(680px, calc(100% - 24px));
     max-height: none;
-    box-shadow: 0 22px 80px #08283e38;
+    box-shadow: 0 24px 100px #071c4652, 0 4px 20px #16355e14;
     font-size: 14px;
 }
-
-.pp-edit::backdrop { background: rgb(10 33 48 / 45%); }
-
-.pp-edit form {
-    display: flex;
-    flex-direction: column;
-    max-height: calc(100dvh - 28px);
-}
-
+.pp-edit::backdrop { background: rgb(16 34 62 / 47%); backdrop-filter: blur(4px); }
+.pp-edit form { display: flex; flex-direction: column; max-height: calc(100dvh - 28px); }
 .pp-edit header, .pp-edit footer {
     display: flex;
+    flex: none;
     align-items: center;
-    gap: 12px;
-    padding: 14px var(--gap);
+    gap: 10px;
+    padding: 15px var(--gap);
 }
-
-.pp-edit header { border-bottom: 1px solid var(--line); }
-.pp-edit header > svg { color: var(--accent); padding: 9px; width: 39px; height: 39px; background: #eaf1ff; border-radius: 11px; }
-.pp-edit h2 { font-family: inherit; letter-spacing: -.025em; font-size: 20px; line-height: 1.2; font-weight: 700; }
+.pp-edit header {
+    position: relative;
+    isolation: isolate;
+    padding-block: 20px;
+    background: #f6f9ff;
+    border-bottom: 1px solid #dfe9fb;
+}
+.pp-edit header .pp-cover {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 60%;
+    height: 100%;
+    z-index: -1;
+    pointer-events: none;
+    mask-image: linear-gradient(90deg, transparent, black 65%);
+}
+.pp-edit header .pp-cover svg { margin-right: 19%; }
+.pp-edit h2 { font-family: inherit; font-size: 23px; font-weight: 730; line-height: 1.25; letter-spacing: -.035em; }
+.pp-edit header p {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 5px;
+    color: #465e81;
+    font-size: 13px;
+    font-weight: 500;
+}
+.pp-edit header p svg { color: var(--accent); }
 .pp-edit footer { justify-content: flex-end; border-top: 1px solid var(--line); }
-.pp-edit fieldset { min-width: 0; margin: 0; border: 0; }
+.pp-edit fieldset { min-width: 0; margin: 0; border: 0; padding: 0; }
 .pp-edit .pp-edit-fields {
     display: flex;
     flex-direction: column;
     gap: 17px;
-    padding: 20px var(--gap) var(--gap);
+    padding: 20px var(--gap) 22px;
 }
 .pp-edit .pp-edit-scroll {
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
 }
-
 .pp-edit .pp-edit-fields > * { flex: none; }
-.pp-edit label, .pp-edit legend { font-size: 14px; font-weight: 600; }
-.pp-edit label { display: grid; gap: 6px; min-width: 0; }
-.pp-edit input:not([type="checkbox"]), .pp-edit select, .pp-edit textarea {
+.pp-edit label, .pp-edit legend { font-size: 13.5px; font-weight: 630; }
+.pp-edit label, .pp-edit-priority { display: grid; gap: 7px; min-width: 0; }
+.pp-edit :is(input:not([type="checkbox"],[type="radio"]),select,textarea) {
     display: block;
     width: 100%;
     min-width: 0;
-    min-height: 42px;
-    padding: 9px 11px;
-    border-radius: 8px;
-    border: 1px solid #cfd7e7;
-    background-color: white;
+    min-height: 44px;
+    padding: 10px 13px;
+    border-radius: 11px;
+    border: 1px solid #d4ddec;
+    background-color: #fcfdff;
+    box-shadow: 0 1px 2px #0e255207;
     color: #172840;
-    font: 400 14px/1.5 Inter, system-ui, sans-serif;
+    font: 450 14px/1.5 Inter, system-ui, sans-serif;
 }
-
-.pp-edit :is(input, textarea)::placeholder { color: #617584; }
-.pp-edit textarea { resize: vertical; }
-.pp-edit select:disabled { color: var(--muted); background: #f2f6fc; }
+.pp-edit :is(input,textarea)::placeholder { color: #6c7c94; font-weight: 400; }
+.pp-edit textarea { resize: vertical; min-height: 74px; }
+.pp-edit select {
+    cursor: pointer;
+    appearance: none;
+    padding-right: 36px;
+    text-overflow: ellipsis;
+    background: #fcfdff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23566b86' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E") right 12px center/18px no-repeat;
+}
+.pp-edit select:disabled { color: var(--muted); background-color: #f2f6fc; cursor: default; }
+@supports (appearance: base-select) {
+    .pp-edit select, .pp-edit select::picker(select) { appearance: base-select; }
+    .pp-edit select::picker-icon { display: none; }
+    .pp-edit select::picker(select) {
+        margin-block: 6px;
+        background: white;
+        max-width: calc(100vw - 40px);
+        max-height: min(288px, 47dvh);
+        padding: 5px;
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        box-shadow: 0 10px 30px #17284026;
+        overscroll-behavior: contain;
+    }
+    .pp-edit option { padding: 10px; cursor: pointer; border-radius: 8px; overflow-wrap: anywhere; }
+    .pp-edit option:hover { background: #f3f6fb; }
+    .pp-edit option:checked { background: #ebf2ff; color: #154bc1; font-weight: 600; }
+    .pp-edit option::checkmark { order: 1; margin-left: auto; }
+}
+.pp-edit :is(input,select,textarea):enabled:hover { border-color: #9fb6dc; }
+.pp .pp-edit :is(input:not([type="checkbox"],[type="radio"]),select,textarea):focus {
+    outline: 2px solid transparent;
+    outline-offset: 1px;
+    border-color: #477de9;
+    background-color: white;
+    box-shadow: var(--ring);
+}
+.pp-edit :is(input,textarea):user-invalid { border-color: #db576a; }
 .pp-edit :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.pp-edit .pp-edit-pair { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: start; gap: 14px; }
+.pp-edit .pp-edit-pair, .pp-edit-plan {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    align-items: start;
+    gap: 14px;
+}
+.pp-edit .pp-edit-plan { grid-template-columns: minmax(0,1.4fr) minmax(165px,1fr) minmax(142px,.8fr); }
+.pp-edit-team { position: relative; min-width: 0; }
+.pp-edit-team svg { position: absolute; left: 13px; top: 13px; color: var(--muted); pointer-events: none; }
+.pp-edit .pp-edit-team select { padding-left: 39px; }
+.pp-edit-status > div { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.pp-edit-status label { position: relative; cursor: pointer; --tone: #2058cc; --tint: #ebf3ff; }
+.pp-edit-status [data-status=PLANNED] { --tone: #6c43c3; --tint: #f4efff; }
+.pp-edit-status [data-status=TESTING] { --tone: #a9560d; --tint: #fff4e1; }
+.pp-edit-status [data-status=PAUSED] { --tone: #4b617b; --tint: #eaf0f8; }
+.pp-edit-status [data-status=DONE] { --tone: #06785a; --tint: #e1faf1; }
+.pp-edit-status input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.pp-edit-status span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 3px;
+    min-height: 42px;
+    font-size: 13px;
+    font-weight: 550;
+    border: 1px solid #d9e1ef;
+    color: #52657c;
+    border-radius: 11px;
+}
+.pp-edit-status svg { color: var(--tone); }
+.pp-edit-status label:hover span { background: var(--tint); color: var(--tone); }
+.pp-edit-status input:checked + span {
+    color: var(--tone);
+    background: var(--tint);
+    border-color: color-mix(in srgb, var(--tone) 75%, white);
+    font-weight: 670;
+}
+.pp-edit-status input:focus-visible + span { outline: 2px solid var(--tone); outline-offset: 2px; }
+.pp-edit-priority > div {
+    display: grid;
+    grid-template-columns: 36px minmax(0,1fr) 36px;
+    align-items: center;
+    padding: 0 3px;
+    border: 1px solid #d4ddec;
+    border-radius: 11px;
+    background: #fcfdff;
+}
+.pp-edit-priority > div:focus-within { border-color: #477de9; box-shadow: var(--ring); }
+.pp .pp-edit .pp-edit-priority input[type="number"] {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    appearance: textfield;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    min-height: 42px;
+    background: transparent;
+}
+.pp-edit-priority input::-webkit-inner-spin-button { appearance: none; }
+.pp-edit-priority small { color: var(--muted); font-size: 12px; }
 .pp-edit .pp-edit-people { padding: 0; }
 .pp-edit legend { width: 100%; margin-bottom: 6px; }
 .pp-edit legend span { float: right; color: var(--accent); font-size: 13px; }
@@ -105,7 +219,12 @@
 .pp-edit .pp-edit-results small { text-align: right; color: var(--muted); font-size: 12px; font-weight: 400; }
 .pp-edit .pp-edit-results p { padding: 14px; color: var(--muted); }
 .pp-edit [role="alert"] {
-    margin: 0 var(--gap) 14px;
+    flex: none;
+    margin: 8px var(--gap) 12px;
+    padding: 10px 13px;
+    border-radius: 10px;
+    border: 1px solid #facdd5;
+    background: #fff4f6;
     color: #a42333;
     font-size: 14px;
     overflow-wrap: anywhere;
@@ -123,12 +242,27 @@
     border-radius: 8px;
     color: #365368;
 }
-.pp-edit header button { margin-left: auto; width: 42px; padding: 0; }
-.pp-edit button:hover { background: #f2f6fc; }
-.pp-edit button[type="submit"] { background: var(--accent); color: white; }
-.pp-edit button[type="submit"]:hover { background: #1649c6; }
-.pp-edit button:disabled { opacity: .65; cursor: wait; }
-
+.pp-edit header button {
+    margin-left: auto;
+    width: 36px;
+    min-height: 36px;
+    padding: 0;
+    background: #ffffffcf;
+    border: 1px solid #dce5f4;
+    border-radius: 50%;
+}
+.pp-edit button:hover { background: #edf3ff; color: #1b52c7; }
+.pp-edit .pp-edit-priority button { min-height: 34px; padding: 0; }
+.pp-edit footer button { border-radius: 11px; min-height: 44px; gap: 7px; }
+.pp-edit button[type="submit"] {
+    color: white;
+    background: linear-gradient(155deg,#326bed,#194bc2);
+    box-shadow: 0 3px 7px #2159ce2b,inset 0 1px #ffffff45;
+    padding-inline: 19px;
+}
+.pp-edit button[type="submit"]:hover { filter: brightness(1.07); }
+.pp-edit button:disabled { opacity: .6; }
+.pp-edit .pp-edit-priority button:disabled { opacity: .4; cursor: not-allowed; }
 .pp-edit :is(.pp-edit-access, .pp-edit-roles) { padding: 0; }
 .pp-edit .pp-edit-roles legend {
     display: flex;
@@ -161,15 +295,6 @@
 }
 .pp-edit .pp-edit-publish small { margin-top: 4px; }
 .pp-edit .pp-edit-publish input { width: 17px; height: 17px; margin-top: 2px; accent-color: var(--accent); }
-@media (max-width: 520px) {
-    .pp-edit .pp-edit-roles label { grid-template-columns: 1fr; gap: 6px; }
-    .pp-edit .pp-edit-pair { grid-template-columns: 1fr; }
-    .pp-edit input:not([type="checkbox"]), .pp-edit select, .pp-edit textarea { font-size: 16px; }
-    .pp-edit header, .pp-edit footer { padding-block: 10px; }
-    .pp-edit footer { gap: 6px; }
-    .pp-edit footer button { padding-inline: 12px; }
-}
-
 .pp-edit .pp-edit-selected { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .pp-edit .pp-edit-selected button {
     gap: 6px;
@@ -180,18 +305,66 @@
     color: #264eac;
 }
 .pp-edit .pp-edit-selected button:hover { color: #9e2431; background: #fff1f0; }
-.pp-edit-links { border-block-start: 1px solid var(--line); padding-top: 13px; }
+.pp-edit-links { border: 1px solid var(--line); border-radius: 12px; }
 .pp-edit-links summary {
     list-style: none;
     cursor: pointer;
     display: flex;
-    gap: 8px;
+    gap: 9px;
     align-items: center;
-    min-height: 34px;
+    padding: 12px 14px;
+    min-height: 46px;
     font-weight: 600;
-    color: var(--accent);
+    color: #355271;
+    border-radius: 11px;
+    background: #f6f9fd;
 }
+.pp-edit-links summary:is(:hover,:focus-visible), .pp-edit-links[open] summary { color: var(--accent); background: #eef4ff; }
 .pp-edit-links summary::-webkit-details-marker { display: none; }
+.pp-edit-links summary svg:first-child { color: var(--accent); }
 .pp-edit-links summary svg:last-child { margin-left: auto; }
+.pp-edit-links[open] summary { border-radius: 11px 11px 0 0; }
 .pp-edit-links[open] summary svg:last-child { transform: rotate(180deg); }
-.pp-edit .pp-edit-access { padding-top: 10px; }
+.pp-edit .pp-edit-access { padding: 14px; }
+@media (prefers-reduced-motion: no-preference) {
+    .pp-edit[open] { animation: pp-edit-enter .18s ease-out; }
+    .pp-edit :is(input,textarea,select,button,summary,.pp-edit-status span) {
+        transition: border-color .15s, box-shadow .15s, background-color .15s, color .15s, transform .15s;
+    }
+    .pp-edit button:enabled:active { transform: translateY(1px); }
+    .pp-edit-links summary svg:last-child { transition: transform .18s; }
+    .pp-edit button:disabled .lucide-loader-circle { animation: pp-edit-spin .85s linear infinite; }
+    @keyframes pp-edit-enter { from { transform: translateY(6px); opacity: 0; } }
+    @keyframes pp-edit-spin { to { transform: rotate(360deg); } }
+}
+@media (max-width: 640px) {
+    .pp-edit .pp-edit-plan { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .pp-edit .pp-edit-plan > label:first-child { grid-column: 1/-1; }
+    .pp-edit-status > div { grid-auto-flow: row; grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .pp-edit-status label:last-child:nth-child(odd) { grid-column: 1/-1; }
+    .pp-edit header .pp-cover { width: 48%; mask-image: linear-gradient(90deg,transparent 4%,black 78%); }
+}
+@media (max-width: 520px) {
+    .pp-edit { width: 100%; max-width: 100%; border-radius: 20px 20px 0 0; margin: auto 0 0; }
+    .pp-edit form { max-height: calc(100dvh - 10px); }
+    .pp-edit header .pp-cover svg { display: none; }
+    .pp-edit .pp-edit-fields { gap: 15px; padding-block: 17px; }
+    .pp-edit .pp-edit-roles label { grid-template-columns: 1fr; gap: 6px; }
+    .pp-edit .pp-edit-pair { grid-template-columns: 1fr; }
+    .pp-edit .pp-edit-plan { gap: 10px; }
+    .pp-edit :is(input:not([type="checkbox"],[type="radio"]),select,textarea) { font-size: 16px; }
+    .pp-edit input[type="date"] { appearance: none; padding-inline: 8px; }
+    .pp-edit header, .pp-edit footer { padding-block: 13px; }
+    .pp-edit h2 { font-size: 21px; }
+    .pp-edit header p { font-size: 12px; }
+    .pp-edit footer { gap: 6px; padding-bottom: max(13px,env(safe-area-inset-bottom)); }
+    .pp-edit footer button { padding-inline: 12px; }
+    .pp-edit .pp-edit-priority > div { grid-template-columns: 30px minmax(0,1fr) 30px; }
+}
+@media (max-width: 365px) {
+    .pp-edit .pp-edit-plan { grid-template-columns: minmax(0,1fr); }
+}
+@media (forced-colors: active) {
+    .pp-edit-status input:checked + span { outline: 2px solid Highlight; outline-offset: -3px; }
+    .pp-edit select { appearance: auto; }
+}

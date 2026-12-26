@@ -1,10 +1,15 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { ChevronDown, FolderKanban, Link2, Search, Users, X } from 'lucide-react';
+import {
+    Check, ChevronDown, CircleCheck, CircleDashed, CirclePause, CodeXml, FlaskConical,
+    Link2, LoaderCircle, LockKeyhole, Minus, Plus, Search, Users, X,
+} from 'lucide-react';
+import { labels } from './board';
+import ProjectCover from './ProjectCover';
 import './Editor.css';
 
 const forms = {
-    projects: { create: 'Yeni proje', edit: 'Projeyi düzenle', action: 'Proje oluştur', icon: FolderKanban },
-    teams: { create: 'Yeni ekip', edit: 'Ekibi düzenle', action: 'Ekip oluştur', icon: Users },
+    projects: { create: 'Yeni proje', edit: 'Projeyi düzenle', action: 'Proje oluştur' },
+    teams: { create: 'Yeni ekip', edit: 'Ekibi düzenle', action: 'Ekip oluştur' },
 };
 const roles = ['Yazılım geliştirici', 'Süreç uzmanı', 'Test kullanıcısı', 'Tasarımcı', 'İş analisti', 'Ürün sorumlusu'];
 
@@ -80,53 +85,82 @@ function TeamFields({ people, item, ids, onChange }) {
     </>;
 }
 
-function ProjectFields({ item, data, ids, onChange, program, onProgramChange }) {
+const stages = [
+    ['PLANNED', CircleDashed], ['ACTIVE', CodeXml], ['TESTING', FlaskConical],
+    ['PAUSED', CirclePause], ['DONE', CircleCheck],
+];
+
+function ProjectStatus({ status = 'PLANNED' }) {
+    return <fieldset className="pp-edit-status">
+        <legend>Durum</legend>
+        <div>
+            {stages.map(([value, Icon]) => (value !== 'DONE' || status === 'DONE') &&
+                <label key={value} data-status={value}>
+                    <input type="radio" name="status" value={value} defaultChecked={value === status}/>
+                    <span><Icon size={16} aria-hidden="true"/>{labels[value]}</span>
+                </label>
+            )}
+        </div>
+    </fieldset>;
+}
+
+function Priority({ initial }) {
+    const id = useId();
+    const [value, setValue] = useState(initial ?? 100);
+    return <div className="pp-edit-priority">
+        <label htmlFor={id}>Öncelik sırası</label>
+        <div>
+            <button type="button" aria-label="Sıra numarasını azalt" disabled={value <= 0}
+                onClick={() => setValue(Number(value) - 1)}><Minus size={16}/></button>
+            <input id={id} name="priority" type="number" min={0} max={9999} required inputMode="numeric"
+                value={value} onChange={e => setValue(e.target.value)} aria-describedby={id + '-hint'}/>
+            <button type="button" aria-label="Sıra numarasını artır" disabled={value >= 9999}
+                onClick={() => setValue(Number(value) + 1)}><Plus size={16}/></button>
+        </div>
+        <small id={id + '-hint'}>Küçük sayı önce gelir.</small>
+    </div>;
+}
+
+function ProjectFields({ item, data, ids, onChange, program, onProgramChange, onTitleChange }) {
     const assigned = new Set(data.projects.filter(p => p.id !== item?.id).map(p => p.team));
     const available = data.teams.filter(team => !assigned.has(team.id));
 
     return <>
         <label>Proje adı
-            <input name="title" required maxLength={200} defaultValue={item?.title} placeholder="Örn. Atölye iş takibi"/>
+            <input name="title" required maxLength={200} defaultValue={item?.title}
+                onChange={e => onTitleChange(e.target.value)} placeholder="Örn. Atölye iş takibi"/>
         </label>
         <label>Projenin amacı
             <textarea name="purpose" rows={3} required defaultValue={item?.purpose}
-                placeholder="Neyi kolaylaştıracak ve kimler kullanacak?"/>
+                placeholder="Hangi işi kolaylaştıracak? Kimler kullanacak?"/>
         </label>
-        <div className="pp-edit-pair">
+        <ProjectStatus status={item?.status}/>
+        <div className="pp-edit-plan">
             <label>Sorumlu ekip
-                <select name="team" defaultValue={item?.team ?? ''}>
-                    <option value="">Daha sonra seç</option>
-                    {available.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
-                </select>
-            </label>
-            <label>Durum
-                <select name="status" defaultValue={item?.status ?? 'PLANNED'}>
-                    <option value="PLANNED">Planlandı</option>
-                    <option value="ACTIVE">Geliştiriliyor</option>
-                    <option value="TESTING">Testte</option>
-                    <option value="PAUSED">Beklemede</option>
-                    {item?.status === 'DONE' && <option value="DONE">Hazır</option>}
-                </select>
-            </label>
-        </div>
-        <div className="pp-edit-pair">
-            <label>Öncelik sırası
-                <input type="number" name="priority" min={0} max={9999} required defaultValue={item?.priority ?? 100}/>
-                <small>Küçük sayı daha önceliklidir.</small>
+                <span className="pp-edit-team">
+                    <Users size={17} aria-hidden="true"/>
+                    <select name="team" defaultValue={item?.team ?? ''}>
+                        <option value="">Daha sonra seç</option>
+                        {available.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
+                    </select>
+                </span>
             </label>
             <label>Hedef tarih
                 <input name="due_date" type="date" defaultValue={item?.due_date ?? ''}/>
             </label>
+            <Priority initial={item?.priority}/>
         </div>
-        <label className="pp-edit-publish">
+        {data.company && <label className="pp-edit-publish">
             <input type="checkbox" name="published" defaultChecked={item?.published ?? false}/>
-            <span>{data.company ? 'Şirket panosunda yayımla' : 'Şirket panosu için seç'}
-                <small>{data.company ? 'Özet, ekip ve gelişmeler görünür. Görevler özel kalır.' :
-                    'Şu an yalnızca yöneticiler görebilir. Şirket erişimi açılırsa özet, ekip ve gelişmeler paylaşılır.'}</small>
+            <span>Şirket panosunda yayımla
+                <small>Özet, ekip ve gelişmeler görünür. Görevler özel kalır.</small>
             </span>
-        </label>
+        </label>}
         <details className="pp-edit-links" open={!!item?.id && (item.status === 'DONE' || item.permitted_users?.length > 0)}>
-            <summary><Link2 size={17}/>Uygulama ve erişim<ChevronDown size={17}/></summary>
+            <summary>
+                <Link2 size={17} aria-hidden="true"/>Uygulama ve erişim
+                <ChevronDown size={17} aria-hidden="true"/>
+            </summary>
             <fieldset className="pp-edit-access">
                 <p>Uygulama bağlantısı, sürüme teknik onay verdiğinde kullanıma açılır.</p>
                 <label>Bağlı program
@@ -162,7 +196,9 @@ export default function Editor({ kind, item, data, onSave, onClose }) {
     const program = data.programs.find(p => p.id === programId);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
-    const { create, edit, action, icon: Icon } = forms[kind];
+    const [title, setTitle] = useState(item?.title ?? '');
+    const { create, edit, action } = forms[kind];
+    const ActionIcon = saving ? LoaderCircle : item?.id ? Check : Plus;
 
     useLayoutEffect(() => {
         const node = dialog.current;
@@ -197,7 +233,7 @@ export default function Editor({ kind, item, data, onSave, onClose }) {
             roles: Object.fromEntries(ids.map(id => [id, fields['role-' + id]]).filter(([, role]) => role)),
         } : {
             ...fields,
-            published: fields.published === 'on',
+            ...(data.company && { published: fields.published === 'on' }),
             priority: Number(fields.priority),
             team: Number(fields.team) || null,
             due_date: fields.due_date || null,
@@ -224,21 +260,27 @@ export default function Editor({ kind, item, data, onSave, onClose }) {
                     if (details) details.open = true;
                 }}>
                 <header>
-                    <Icon size={22} aria-hidden="true"/>
-                    <h2 id={heading}>{item?.id ? edit : create}</h2>
+                    <div>
+                        <h2 id={heading}>{item?.id ? edit : create}</h2>
+                        {!data.company && <p><LockKeyhole size={14} aria-hidden="true"/>Yalnızca sistem yöneticileri görebilir</p>}
+                    </div>
+                    <ProjectCover id={item?.id ?? 3} title={team ? item?.name : title}/>
                     <button type="button" onClick={onClose} disabled={saving} aria-label="Kapat"><X size={20}/></button>
                 </header>
                 <div className="pp-edit-scroll">
                     <fieldset className="pp-edit-fields" disabled={saving}>
                         {team ? <TeamFields item={item} people={data.people} ids={ids} onChange={setIds}/> :
                             <ProjectFields item={item} data={data} ids={ids} onChange={setIds}
-                                program={program} onProgramChange={setProgramId}/>}
+                                program={program} onProgramChange={setProgramId} onTitleChange={setTitle}/>}
                     </fieldset>
                 </div>
                 {error && <p role="alert">{error}</p>}
                 <footer>
                     <button type="button" onClick={onClose} disabled={saving}>Vazgeç</button>
-                    <button type="submit" disabled={saving}>{saving ? 'Kaydediliyor…' : item?.id ? 'Kaydet' : action}</button>
+                    <button type="submit" disabled={saving}>
+                        <ActionIcon size={17} aria-hidden="true"/>
+                        {saving ? 'Kaydediliyor…' : item?.id ? 'Kaydet' : action}
+                    </button>
                 </footer>
             </form>
         </dialog>
