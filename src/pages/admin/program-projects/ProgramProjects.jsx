@@ -216,18 +216,19 @@ export default function ProgramProjects() {
     const Detail = details[kind];
     const item = data && Detail && byId(data[kind], id);
     const props = {data, run, select, edit, apply};
+    const back = <button className="pp-return" onClick={() => select('board')}>
+        <ArrowLeft size={16}/>Panoya dön
+    </button>;
+    const detail = item && (kind === 'projects'
+        ? <ProjectDetail key={item.id} {...props} item={item} back={back}/>
+        : <div className="pp-pane">{back}<Detail key={kind + item.id} {...props} item={item}/></div>);
     return <ConfigProvider theme={theme}>
     <div className="pp" ref={heading} tabIndex={-1}>
         {context}
         {error && <div className="pp-fail" role="alert">{error}<Button onClick={reload} loading={refreshing}>Tekrar dene</Button></div>}
         {!data && !error && <div className="pp-empty" role="status">Atölye yükleniyor…</div>}
         {data && <>
-            {item ? <div className="pp-pane">
-                <button className="pp-return" onClick={() => select('board')}>
-                    <ArrowLeft size={16}/>Panoya dön
-                </button>
-                <Detail key={kind + item.id} {...props} item={item}/>
-            </div> : <Whiteboard {...props} filters={filters} setFilters={setFilters}
+            {detail || <Whiteboard {...props} filters={filters} setFilters={setFilters}
                 controls={<BoardMenu {...props} {...{filters, setFilters, refreshing, reload}}/>}/>}
             {drawer && <Drawer open title={panelTitles[drawer]} size="min(100vw, 575px)"
                 keyboard={!editor} onClose={() => select('board')}>

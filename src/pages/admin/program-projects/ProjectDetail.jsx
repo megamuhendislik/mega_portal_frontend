@@ -3,7 +3,7 @@ import { Button, Dropdown, Input, Modal } from 'antd';
 import {
     BadgeCheck, BookOpen, Bug, Building2, CalendarDays, Check, ChevronDown, Circle, CircleCheck,
     CircleDashed, CircleDot, ClipboardList, ExternalLink, GitBranch, Inbox, KeyRound,
-    FileInput, FileOutput, LifeBuoy, Lightbulb, MessageSquareText, MessagesSquare, Pencil, Plus, Search, UserPlus, Users,
+    FileInput, FileOutput, LifeBuoy, Lightbulb, LockKeyhole, MessageSquareText, MessagesSquare, Pencil, Plus, Search, UserPlus, Users,
 } from 'lucide-react';
 import { formatIstanbulDate } from '../../../utils/dateUtils';
 import { Thread } from './Proposal';
@@ -320,11 +320,11 @@ function ProjectActions({ item, data, apply, edit, comment }) {
         </>}
         <Button icon={<MessageSquareText size={16} />} onClick={() => comment.current?.focus()}>Yorum yap</Button>
         <Dropdown menu={{ items }} trigger={['click']} autoFocus>
-            <Button icon={<Lightbulb size={16} />} aria-haspopup="menu">
+            <Button className="pp-new-idea" icon={<Lightbulb size={16} />} aria-haspopup="menu">
                 {ready && data.me ? 'Öneri ve destek' : 'Yeni öneri'} <ChevronDown size={14} />
             </Button>
         </Dropdown>
-        {data.admin && <Button type="text" onClick={() => edit('projects', item)} icon={<Pencil size={15} />}>Projeyi düzenle</Button>}
+        {data.admin && <Button onClick={() => edit('projects', item)} icon={<Pencil size={15} />}>Projeyi düzenle</Button>}
     </div>;
 }
 
@@ -340,38 +340,43 @@ function Team({ team, data, select, edit, item, apply }) {
         }
     }
     return <aside className="ppd-team">
-        <div className="ppd-spread">
-            <h3><Users size={18} /> Geliştiren ekip{team && <span>{team.members.length}</span>}</h3>
-            {data.admin && <Button type="text" size="small" icon={<Pencil size={15} />} aria-label="Proje ekibini düzenle"
-                onClick={() => team ? edit('teams', team) : edit('projects', item)} />}
+        <div className="ppd-team-inner">
+            <div className="ppd-lane-header">
+                <h3 className="ppd-heading">Geliştiren ekip</h3>
+                {team && <span className="pp-count" aria-label={team.members.length + ' kişi'}>{team.members.length}</span>}
+                {data.admin && <Button type="text" size="small" icon={<Pencil size={15} />} aria-label="Proje ekibini düzenle"
+                    onClick={() => team ? edit('teams', team) : edit('projects', item)} />}
+            </div>
+            <div className="ppd-paper ppd-team-sheet">
+                {team ? <>
+                    <button className="ppd-link" onClick={() => select('teams', team.id)}><Users size={17}/>{team.name}</button>
+                    <div className="ppd-roster">{team.members.map(id => {
+                        const name = person(data, id);
+                        return <div className="ppd-member" key={id}>
+                            <span className="ppd-avatar" aria-hidden="true">{initials(name)}</span>
+                            <div><b>{name}</b><div className="ppd-note">
+                                {memberRoles(team, id) || 'Ekip üyesi'}
+                            </div>
+                                {completed.has(id) && <div className="ppd-credit"><CircleCheck size={13} /> {completed.get(id)} görev tamamladı</div>}
+                            </div>
+                        </div>;
+                    })}</div>
+                    {!team.members.length && <p className="ppd-note">Ekibe henüz üye atanmadı.</p>}
+                </> : <p className="ppd-note">Ekip henüz belirlenmedi.</p>}
+                {data.me && !team?.members.includes(data.me) && <Button className="ppd-join" block icon={<UserPlus size={16} />}
+                    disabled={joining} onClick={() => apply({ project: item.id, kind: 'JOIN' })}>
+                    {joining ? 'Katılım başvurun bekliyor' : 'Ekibe katıl'}
+                </Button>}
+                {internal && data.panel?.length > 0 && <div className="ppd-panel">
+                    <b>Proje yöneticileri</b>
+                    {data.panel.map(id => <div key={id} className="ppd-note">{person(data, id)}</div>)}
+                </div>}
+            </div>
         </div>
-        {team ? <>
-            <button className="ppd-link" onClick={() => select('teams', team.id)}>{team.name}</button>
-            <div className="ppd-roster">{team.members.map(id => {
-                const name = person(data, id);
-                return <div className="ppd-member" key={id}>
-                    <span className="ppd-avatar" aria-hidden="true">{initials(name)}</span>
-                    <div><b>{name}</b><div className="ppd-note">
-                        {memberRoles(team, id) || 'Ekip üyesi'}
-                    </div>
-                        {completed.has(id) && <div className="ppd-credit"><CircleCheck size={13} /> {completed.get(id)} görev tamamladı</div>}
-                    </div>
-                </div>;
-            })}</div>
-            {!team.members.length && <p className="ppd-note">Ekibe henüz üye atanmadı.</p>}
-        </> : <p className="ppd-note">Ekip henüz belirlenmedi.</p>}
-        {data.me && !team?.members.includes(data.me) && <Button className="ppd-join" block icon={<UserPlus size={16} />}
-            disabled={joining} onClick={() => apply({ project: item.id, kind: 'JOIN' })}>
-            {joining ? 'Katılım başvurun bekliyor' : 'Ekibe katıl'}
-        </Button>}
-        {internal && data.panel?.length > 0 && <div className="ppd-panel">
-            <b>Proje yöneticileri</b>
-            {data.panel.map(id => <div key={id} className="ppd-note">{person(data, id)}</div>)}
-        </div>}
     </aside>;
 }
 
-export function ProjectDetail({ item, data, run, edit, select, apply }) {
+export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
     const conversation = useRef(null);
     const comment = useRef(null);
     const canRead = data.admin === true || item.can_read_remarks === true;
@@ -447,48 +452,62 @@ export function ProjectDetail({ item, data, run, edit, select, apply }) {
         sections.unshift(...sections.splice(releaseIndex, 1));
     }
     return <section className="ppd">
-        <div className="ppd-overview">
-            <div>
-                <h2>{item.title}</h2>
-                {!!departments.length && <p className="ppd-departments">
-                    <Building2 size={16} aria-hidden="true"/>
-                    <span><span className="sr-only">İlgili departmanlar </span>{departments.join(' · ')}</span>
-                </p>}
-                <h3>Ne yapar?</h3>
-                <p className="ppd-purpose">{item.purpose}</p>
-                {(inputs || item.outputs) && <dl className="ppd-flow">
-                    {inputs && <div>
-                        <dt><FileInput size={16} aria-hidden="true"/>Girdiler</dt>
-                        <dd>{inputs}</dd>
-                    </div>}
-                    {item.outputs && <div>
-                        <dt><FileOutput size={16} aria-hidden="true"/>Çıktılar</dt>
-                        <dd>{item.outputs}</dd>
-                    </div>}
-                </dl>}
-                <div className="ppd-actions ppd-summary">
-                    <span className="ppd-pill" data-state={item.status}>{item.status === 'DONE' && <Check size={14} />}{labels[item.status]}</span>
-                    {currentRelease && <span className="ppd-version"><GitBranch size={14}/>Sürüm {currentRelease.version}</span>}
-                    {item.program_name && <span className="ppd-note">Bağlı program · {item.program_name}</span>}
-                    {item.due_date && <span className="ppd-note"><CalendarDays size={14} /> Hedef {formatIstanbulDate(item.due_date)}</span>}
-                    {data.admin && <span className="ppd-note">Öncelik {item.priority}</span>}
-                    <span className="ppd-note">{item.published
-                        ? data.company ? 'Şirket panosu' : 'Şirket panosu için seçildi'
-                        : data.company ? 'Ekibe özel' : 'Yalnızca yöneticiler'}</span>
-                </div>
-            </div>
-            {screens.length ? <ProjectGallery screens={screens} title={item.title}/> :
-                <div className="ppd-drawing"><ProjectCover id={item.id} title={item.title}/></div>}
-            {total > 0 && <div className="ppd-metrics">
-                <div className="ppd-spread"><b>{done} / {total} görev tamamlandı</b><strong>%{percent}</strong></div>
-                <progress aria-label="Tamamlanan görevler" value={done} max={total} />
-            </div>}
+        <div className="ppd-toolbar">
+            {back}
             <ProjectActions {...{ item, data, apply, edit, comment }} />
         </div>
-        <div className="ppd-grid">
+        <div className="ppd-board">
+            <div className="ppd-intro">
+                <div className="ppd-lane-header">
+                    <span className="ppd-heading">Proje özeti</span>
+                    <span className="ppd-note ppd-visibility">
+                        {!item.published && <LockKeyhole size={14} aria-hidden="true"/>}
+                        {item.published
+                            ? data.company ? 'Şirket panosu' : 'Şirket panosu için seçildi'
+                            : data.company ? 'Ekibe özel' : 'Yalnızca yöneticiler'}
+                    </span>
+                </div>
+                <div className="ppd-paper ppd-overview" data-status={item.status}>
+                    <div className="ppd-description">
+                        <div className="ppd-actions">
+                            <span className="ppd-pill" data-state={item.status}>{item.status === 'DONE' && <Check size={14} />}{labels[item.status]}</span>
+                            {currentRelease && <span className="ppd-version"><GitBranch size={14}/>Sürüm {currentRelease.version}</span>}
+                        </div>
+                        <h2>{item.title}</h2>
+                        {!!departments.length && <p className="ppd-departments">
+                            <Building2 size={16} aria-hidden="true"/>
+                            <span><span className="sr-only">İlgili departmanlar </span>{departments.join(' · ')}</span>
+                        </p>}
+                        <h3>Ne yapar?</h3>
+                        <p className="ppd-purpose">{item.purpose}</p>
+                    </div>
+                    {screens.length ? <ProjectGallery screens={screens} title={item.title}/> :
+                        <div className="ppd-drawing"><ProjectCover id={item.id} title={item.title}/></div>}
+                    {(inputs || item.outputs) && <dl className="ppd-flow">
+                        {inputs && <div>
+                            <dt><FileInput size={16} aria-hidden="true"/>Girdiler</dt>
+                            <dd>{inputs}</dd>
+                        </div>}
+                        {item.outputs && <div>
+                            <dt><FileOutput size={16} aria-hidden="true"/>Çıktılar</dt>
+                            <dd>{item.outputs}</dd>
+                        </div>}
+                    </dl>}
+                    {total > 0 && <div className="ppd-metrics">
+                        <div className="ppd-spread"><b>{done} / {total} görev tamamlandı</b><strong>%{percent}</strong></div>
+                        <progress aria-label="Tamamlanan görevler" value={done} max={total} />
+                    </div>}
+                    {(item.program_name || item.due_date || data.admin) && <div className="ppd-actions ppd-summary">
+                        {item.program_name && <span className="ppd-note">Bağlı program · {item.program_name}</span>}
+                        {item.due_date && <span className="ppd-note"><CalendarDays size={14} /> Hedef {formatIstanbulDate(item.due_date)}</span>}
+                        {data.admin && <span className="ppd-note">Öncelik {item.priority}</span>}
+                    </div>}
+                </div>
+            </div>
             <Team {...{ team, data, item, select, edit, apply }} />
             <div className="ppd-workspace">
                 <ProjectRemarks key={item.id} {...{ item, data, run, canRead, comment }} />
+                <h3 className="ppd-heading ppd-activity-title">Proje takibi</h3>
                 {sections.map(({ key, label, icon: Icon, count, children }, index) =>
                     <details className="ppd-group" key={key} ref={key === 'conversation' ? conversation : null} open={index === 0}>
                         <summary>

@@ -24,12 +24,26 @@ test('Proje özeti, yorum ve özel görüşme farklı yetkilere göre gösterili
         item: { ...item, ...project }, data: { ...data, ...options },
     }));
     const reader = render({ can_read_remarks: false });
+    assert.match(reader, /Proje özeti/);
+    assert.match(reader, /class="ppd-paper ppd-overview" data-status="ACTIVE"/);
+    assert.match(reader, /Proje takibi/);
+    assert.doesNotMatch(reader, /Projeyi düzenle|Proje ekibini düzenle/);
     for (const text of ['Ne yapar?', 'Alanı belirler.', 'Havza', 'Yorum yaz', 'Gönder']) assert.ok(reader.includes(text));
     assert.doesNotMatch(reader, /Özel girdi|İlk yorum|Yorumlar \(|Özel görüşme metni|Eski ekran/);
     const manager = render({ can_read_remarks: true });
     assert.match(manager, /Özel girdi/);
     assert.match(manager, /İkinci yorum.*İlk yorum/s);
     assert.doesNotMatch(manager, /Özel görüşme metni|Başka proje|Eski ekran/);
+    const ready = render({ status: 'DONE', team: 12, authorized: true, app_url: 'https://example.org/' }, {
+        admin: true, company: false, people: [{ id: 1, name: 'Ada' }],
+        teams: [{ id: 12, name: 'Test ekibi', members: [1], roles: { 1: 'Yazılım Geliştirici · Koordinatör' } }],
+        progress: { 9: { total: 3, done: 3 } },
+    });
+    assert.match(ready, /ppd-overview" data-status="DONE"/);
+    assert.match(ready, /Uygulamayı aç/);
+    assert.match(ready, /Yazılım · Koordinatör/);
+    assert.match(ready, /3 \/ 3 görev tamamlandı/);
+    assert.match(ready, /Proje ekibini düzenle/);
     for (const html of [render({ private: true, can_read_remarks: true }), render({}, { admin: true, company: false })]) {
         assert.match(html, /Özel görüşme metni/);
         assert.match(html, /Özel girdi/);

@@ -29,7 +29,7 @@ export default function ProjectRemarks({ item, data, run, canRead, comment }) {
         }
     }
 
-    return <section className="ppd-remarks" aria-label="Proje yorumları">
+    return <section className="ppd-remarks ppd-paper" aria-label="Proje yorumları">
         <h3><MessageSquareText size={18} aria-hidden="true"/>Yorum yaz</h3>
         <form onSubmit={submit}>
             <textarea aria-label="Proje yorumun" aria-describedby={hint} ref={comment} value={text}
