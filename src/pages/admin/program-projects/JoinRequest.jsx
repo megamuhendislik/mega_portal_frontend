@@ -1,13 +1,71 @@
-import { useRef, useState } from 'react';
-import { Clock3, UserPlus } from 'lucide-react';
+import { useId, useRef, useState } from 'react';
+import { Modal } from 'antd';
+import { Clock3, LockKeyhole, UserPlus } from 'lucide-react';
+import Attachment from './Attachment';
+import { withAttachments } from './attachments';
+import { byId } from './board';
 import { hasPendingJoin } from './joinRequests';
 
-export default function JoinRequest({ data, project, proposal, run, select }) {
-    const [expanded, setExpanded] = useState(false);
+function JoinForm({ title, target, run, onClose, onSent }) {
+    const formId = useId();
+    const [files, setFiles] = useState([]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
-    const [sent, setSent] = useState(null);
     const sending = useRef(false);
+
+    async function submit(event) {
+        event.preventDefault();
+        if (sending.current || !event.currentTarget.reportValidity()) return;
+        const note = event.currentTarget.elements.namedItem('note').value.trim();
+        const payload = withAttachments({
+            ...target, kind: 'JOIN', message: note || 'Ekibe katılmak istiyorum.',
+        }, files);
+        sending.current = true;
+        setBusy(true);
+        setError('');
+        try {
+            const entry = await run('post', '/program-applications/', payload,
+                'Başvurun Atölye yöneticilerine iletildi.');
+            onSent(entry.id);
+        } catch (e) {
+            setError(e.message);
+        } finally {
+            setBusy(false);
+            sending.current = false;
+        }
+    }
+
+    return <Modal open centered width={580} title={<div className="ppq-title">Ekibe başvur</div>}
+        closable={!busy} keyboard={!busy} mask={{ closable: false }} onCancel={onClose}
+        footer={<div className="ppq-footer ppq">
+            {error && <p role="alert">{error}</p>}
+            <div className="ppq-actions">
+                <button type="button" className="ppq-btn" disabled={busy} onClick={onClose}>Vazgeç</button>
+                <button type="submit" form={formId} className="ppq-btn ppq-primary" disabled={busy}>
+                    {busy ? 'Gönderiliyor…' : 'Başvuruyu gönder'}
+                </button>
+            </div>
+        </div>}>
+        <form id={formId} className="ppq ppq-form pp-join-form" onSubmit={submit} noValidate>
+            <fieldset disabled={busy}>
+                <p className="ppq-subject">{title}</p>
+                <label>
+                    <span>Ne öneriyorsun, nasıl katkı sağlayabilirsin? <small>(İsteğe bağlı)</small></span>
+                    <textarea name="note" rows={4} maxLength={3000}
+                        placeholder="Örneğin, çizimlere otomatik ölçülendirme ekleyelim. Örnek çizimleri hazırlayıp sonuçları kontrol edebilirim."/>
+                </label>
+                <Attachment files={files} onChange={setFiles} disabled={busy}/>
+                <p className="ppq-tip"><LockKeyhole size={15} aria-hidden="true"/>
+                    Başvurunu ve eklerini yalnızca sen ve Atölye yöneticileri görebilir.
+                </p>
+            </fieldset>
+        </form>
+    </Modal>;
+}
+
+export default function JoinRequest({ data, project, proposal, run, select }) {
+    const [open, setOpen] = useState(false);
+    const [sent, setSent] = useState(null);
     const target = proposal ? { proposal } : { project };
     // Pano yenilemesi başarısız olsa da gönderilen talep tekrar gönderilmesin.
     const awaitingRefresh = sent && !data.applications.some(entry => entry.id === sent);
@@ -17,36 +75,12 @@ export default function JoinRequest({ data, project, proposal, run, select }) {
             <Clock3 size={16} aria-hidden="true"/>Başvurun onay bekliyor
         </button>;
     }
-
-    async function submit(event) {
-        event.preventDefault();
-        if (sending.current) return;
-        sending.current = true;
-        setBusy(true);
-        setError('');
-        const note = new FormData(event.currentTarget).get('note')?.trim();
-        try {
-            const entry = await run('post', '/program-applications/', {
-                ...target, kind: 'JOIN', message: note || 'Ekibe katılmak istiyorum.',
-            }, 'Başvurun Atölye yöneticilerine iletildi.');
-            setSent(entry.id);
-            setExpanded(false);
-        } catch (e) {
-            setError(e.message);
-        } finally {
-            setBusy(false);
-            sending.current = false;
-        }
-    }
-
-    return <form className="pp-join" onSubmit={submit}>
-        <button className="pp-main" type="submit" disabled={busy} title="Başvurunu Atölye yöneticilerinin onayına gönder">
-            <UserPlus size={16} aria-hidden="true"/>{busy ? 'Gönderiliyor…' : 'Ekibe başvur'}
+    const source = proposal ? byId(data.proposals || [], proposal) : byId(data.projects || [], project);
+    return <>
+        <button className="pp-main pp-join" type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+            <UserPlus size={16} aria-hidden="true"/>Ekibe başvur
         </button>
-        <button className="pp-clear" type="button" disabled={busy} aria-expanded={expanded}
-            onClick={() => setExpanded(!expanded)}>{expanded ? 'Notu kaldır' : 'Not ekle'}</button>
-        {expanded && <textarea name="note" aria-label="Başvuru notu" autoFocus rows={3} maxLength={3000}
-            disabled={busy} placeholder="Nasıl katkı sağlamak istersin? (İsteğe bağlı)"/>}
-        {error && <span role="alert">{error}</span>}
-    </form>;
+        {open && <JoinForm title={source?.title} target={target} run={run}
+            onClose={() => setOpen(false)} onSent={id => { setSent(id); setOpen(false); }}/>}
+    </>;
 }

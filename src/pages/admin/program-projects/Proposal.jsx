@@ -2,11 +2,13 @@ import { useId, useRef, useState } from 'react';
 import { Modal, Select } from 'antd';
 import {
     ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, ClipboardCheck, Download, Eye, EyeOff, FileText, Heart, Lightbulb, LockKeyhole,
-    Megaphone, MessageCircle, MessagesSquare, Paperclip, PencilLine, Send, ThumbsUp, X,
+    Megaphone, MessageCircle, MessagesSquare, PencilLine, Send, ThumbsUp,
 } from 'lucide-react';
 import api from '../../../services/api';
 import { formatIstanbulDate, formatIstanbulTime } from '../../../utils/dateUtils';
 import { initials, isThreadMessage, labels, proposalKinds as kinds } from './board';
+import Attachment from './Attachment';
+import { withAttachments } from './attachments';
 import JoinRequest from './JoinRequest';
 import './Proposal.css';
 
@@ -34,7 +36,6 @@ const categories = {
     COMMENT: ['Mesaj', MessageCircle], FEEDBACK: ['Geri bildirim', MessagesSquare],
     THANKS: ['Teşekkür', Heart], UPDATE: ['Ekip güncellemesi', Megaphone],
 };
-const fileTypes = '.png,.jpg,.jpeg,.webp,.pdf,.doc,.docx,.xls,.xlsx,.mp4,.webm,.mov';
 const proposalUrl = id => id ? `/program-proposals/${id}/` : '/program-proposals/';
 
 function PeoplePicker({ people, ids, onChange, label, placeholder, disabled }) {
@@ -45,36 +46,6 @@ function PeoplePicker({ people, ids, onChange, label, placeholder, disabled }) {
             notFoundContent="Çalışan bulunamadı" options={people.map(p => ({
                 value: p.id, label: [p.name, p.department].filter(Boolean).join(' · '),
             }))} />
-    </div>;
-}
-
-function Attachment({ file, setFile, disabled }) {
-    const picker = useRef(null);
-    const [error, setError] = useState('');
-    function choose(e) {
-        const next = e.target.files[0];
-        e.target.value = '';
-        if (!next) return;
-        if (!fileTypes.split(',').some(ext => next.name.toLowerCase().endsWith(ext))) {
-            setError('Bu dosya türü desteklenmiyor.');
-        } else if (!next.size || next.size > 25 * 1024 * 1024) {
-            setError('Boş olmayan, en fazla 25 MB boyutunda bir dosya seç.');
-        } else {
-            setError('');
-            setFile(next);
-        }
-    }
-    return <div className="ppq-upload">
-        <input hidden ref={picker} type="file" accept={fileTypes} onChange={choose} />
-        {file ? <div className="ppq-file">
-            <FileText size={16}/><span>{file.name}</span>
-            <button type="button" aria-label="Dosyayı kaldır" disabled={disabled}
-                onClick={() => { setFile(null); setError(''); }}><X size={16}/></button>
-        </div> : <button className="ppq-btn" type="button" disabled={disabled} onClick={() => picker.current.click()}>
-            <Paperclip size={16}/> Dosya ekle
-        </button>}
-        <small>Görsel, PDF, Word, Excel veya ekran kaydı (en fazla 25 MB)</small>
-        {error && <p role="alert">{error}</p>}
     </div>;
 }
 
@@ -90,7 +61,7 @@ export function ProposalEditor({ item, data, run, onClose }) {
         ...Object.fromEntries(fields.map(([key]) => [key, item?.[key] ?? ''])),
     }));
     const [authors, setAuthors] = useState(item?.authors || (data.me ? [data.me] : []));
-    const [file, setFile] = useState(null);
+    const [files, setFiles] = useState([]);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState('');
     const [invalid, setInvalid] = useState('');
@@ -128,6 +99,7 @@ export function ProposalEditor({ item, data, run, onClose }) {
                 return;
             }
         }
+        if (!event.currentTarget.reportValidity()) return;
         if (!last) {
             goTo(stage + 1);
             return;
@@ -137,12 +109,7 @@ export function ProposalEditor({ item, data, run, onClose }) {
             ...Object.fromEntries(Object.entries(text).map(([k, v]) => [k, v.trim()])),
             kind, project: kind === 'NEW' ? null : Number(project), authors,
         };
-        let payload = values;
-        if (file) {
-            payload = new FormData();
-            payload.set('payload', JSON.stringify(values));
-            payload.set('file', file);
-        }
+        const payload = withAttachments(values, files);
         setPending(true);
         setError('');
         try {
@@ -205,17 +172,15 @@ export function ProposalEditor({ item, data, run, onClose }) {
                     <label key={key} className={key === 'units' || key === 'frequency' ? 'ppq-half' : undefined}>{label}
                         <textarea {...field(key)} placeholder={text} rows={key === 'description' ? 3 : 2}/>
                     </label>)}
+                {!editing && <Attachment files={files} onChange={setFiles} disabled={pending}/>}
                 {!last && <details className="ppq-authors" open={editing || authors.length > 1}>
                     <summary>{editing ? 'Önerenleri düzenle' : 'Birlikte önerenleri ekle'}<ChevronDown size={15} aria-hidden="true"/></summary>
                     <PeoplePicker people={data.people} ids={authors} onChange={setAuthors}
                         label="Önerenler" placeholder="Ad veya birim ara"/>
                 </details>}
-                {last && <>
-                    {!editing && <Attachment file={file} setFile={setFile} disabled={pending}/>}
-                    <p className="ppq-tip"><LockKeyhole size={15}/>{data.company
-                        ? 'Öneri yayımlansa bile dosyalar ve yazışmalar özel kalır.'
-                        : 'Öneriyi Atölye yöneticileri inceler.'}</p>
-                </>}
+                {last && <p className="ppq-tip"><LockKeyhole size={15}/>{data.company
+                    ? 'Öneri yayımlansa bile dosyalar ve yazışmalar özel kalır.'
+                    : 'Öneriyi Atölye yöneticileri inceler.'}</p>}
             </fieldset>
         </form>
     </Modal>;
@@ -346,20 +311,22 @@ export function ProposalDetail({ item, data, run, edit, select }) {
     </div>;
 }
 
-function DownloadFile({ message }) {
+export function DownloadFile({ message, url }) {
     const [error, setError] = useState(false);
     const [busy, setBusy] = useState(false);
     async function download() {
         setError(false);
         setBusy(true);
         try {
-            const { data } = await api.get(`/program-messages/${message.id}/file/`, { responseType: 'blob' });
-            const url = URL.createObjectURL(data);
+            const { data } = await api.get(url || `/program-messages/${message.id}/file/`, {
+                responseType: 'blob', timeout: 300000,
+            });
+            const blobUrl = URL.createObjectURL(data);
             const link = document.createElement('a');
-            link.href = url;
+            link.href = blobUrl;
             link.download = message.filename;
             link.click();
-            setTimeout(() => URL.revokeObjectURL(url), 30000);
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 30000);
         } catch {
             setError(true);
         } finally {
@@ -399,7 +366,7 @@ export function Thread({ project, proposal, data, run }) {
 
 function Composer({ project, proposal, data, run }) {
     const [body, setBody] = useState('');
-    const [file, setFile] = useState(null);
+    const [files, setFiles] = useState([]);
     const [category, setCategory] = useState('COMMENT');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
@@ -411,13 +378,13 @@ function Composer({ project, proposal, data, run }) {
         payload.set(project ? 'project' : 'proposal', String(project || proposal));
         payload.set('body', body.trim());
         payload.set('category', category);
-        if (file && !shared) payload.set('file', file);
+        if (files.length && !shared) payload.set('file', files[0]);
         setError('');
         setBusy(true);
         try {
             await run('post', '/program-messages/', payload, shared ? 'Ekip güncellemesi kaydedildi.' : 'Mesajın gönderildi.');
             setBody('');
-            setFile(null);
+            setFiles([]);
             setCategory('COMMENT');
         } catch (e) {
             setError(e.message);
@@ -429,7 +396,7 @@ function Composer({ project, proposal, data, run }) {
         <div className="ppq-actions">
             {Object.entries(categories).filter(([key]) => key !== 'UPDATE' || (project && data.admin))
                 .map(([key, [label, Icon]]) => <button key={key} type="button" className="ppq-btn"
-                    aria-pressed={category === key} disabled={busy || !!file && key === 'UPDATE'} onClick={() => setCategory(key)}>
+                    aria-pressed={category === key} disabled={busy || !!files.length && key === 'UPDATE'} onClick={() => setCategory(key)}>
                     <Icon size={15}/>{label}
                 </button>)}
         </div>
@@ -440,8 +407,8 @@ function Composer({ project, proposal, data, run }) {
             onChange={e => setBody(e.target.value)}/>
         {error && <p role="alert">{error}</p>}
         <div className="ppq-send">
-            {!shared && <Attachment file={file} setFile={setFile} disabled={busy}/>}
-            <button type="submit" disabled={busy || (!body.trim() && !file)} className="ppq-btn ppq-primary">
+            {!shared && <Attachment files={files} onChange={setFiles} disabled={busy} multiple={false}/>}
+            <button type="submit" disabled={busy || (!body.trim() && !files.length)} className="ppq-btn ppq-primary">
                 <Send size={15}/>{busy ? 'Gönderiliyor…' : shared ? 'Güncellemeyi paylaş' : 'Gönder'}
             </button>
         </div>

@@ -6,7 +6,7 @@ import {
     FileInput, FileOutput, LifeBuoy, Lightbulb, LockKeyhole, MessageSquareText, MessagesSquare, Pencil, Pin, Plus, RotateCcw, Search, UserPlus, Users,
 } from 'lucide-react';
 import { formatIstanbulDate } from '../../../utils/dateUtils';
-import { Thread } from './Proposal';
+import { DownloadFile, Thread } from './Proposal';
 import ProjectCover from './ProjectCover';
 import { byId, canEditRequests, departmentNames, initials, isPendingIdea, isThreadMessage, labels, memberRoles, progressFor, projectScreens, projectVersion, proposalKinds, roleNames } from './board';
 import JoinRequest from './JoinRequest';
@@ -263,6 +263,14 @@ function applicationSource(data, item) {
     return { project, source: item.proposal ? proposal : project };
 }
 
+function ApplicationFiles({ item }) {
+    if (!item.attachments?.length) return null;
+    return <div className="ppq ppd-actions ppd-files" role="group" aria-label="Başvuru ekleri">
+        {item.attachments.map(file => <DownloadFile key={file.id} message={file}
+            url={`/program-applications/${item.id}/attachments/${file.id}/`}/>)}
+    </div>;
+}
+
 function ApplicationRow({ item, data, select, run, inbox = false }) {
     const [deciding, setDeciding] = useState(false);
     const [editing, setEditing] = useState(null);
@@ -296,6 +304,7 @@ function ApplicationRow({ item, data, select, run, inbox = false }) {
         </div>
         {source && <button className="ppd-link" onClick={() => select(item.proposal ? 'proposals' : 'projects', source.id)}>{source.title}</button>}
         <p>{item.message}</p>
+        <ApplicationFiles item={item}/>
         {item.edited_at && <details className="ppd-original">
             <summary>Yönetici düzenledi · İlk metni göster</summary>
             <p>{item.original_message}</p>
@@ -319,6 +328,7 @@ function ApplicationRow({ item, data, select, run, inbox = false }) {
             submitLabel="Kararı kaydet" onSave={save}>
             <div><b>{person(data, item.applicant)}</b>{source && <p>{source.title}</p>}</div>
             <p className="ppd-quote">{item.message}</p>
+            <ApplicationFiles item={item}/>
             {!canAccept && <p className="ppd-note">Katılımı onaylamak için önce öneriyi bir projeye dönüştür.</p>}
             <label>Kararın
                 <select name="status" defaultValue="" required>

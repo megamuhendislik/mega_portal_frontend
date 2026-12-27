@@ -63,11 +63,17 @@
 .ppq .ppq-btn.ppq-primary:hover:enabled { background: #1847ba; }
 .ppq .ppq-btn.ppq-danger { color: #af344b; border-color: #ffd8dd; }
 .ppq .ppq-btn.ppq-danger:hover:enabled { background: #fff3f5; }
-.ppq .ppq-upload { min-width: 0; flex-wrap: wrap; gap: 6px 12px; }
-.ppq-upload small { flex: 1 1 170px; line-height: 1.45; }
+.ppq.ppq-upload { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.ppq-upload > small { flex: 1 1 170px; line-height: 1.45; }
+.ppq-upload ul { display: grid; gap: 5px; flex-basis: 100%; min-width: 0; margin: 0; padding: 0; }
+.ppq-upload ul:empty { display: none; }
 .ppq-upload [role="alert"] { width: 100%; }
-.ppq .ppq-file { max-width: 100%; font-size: 13px; border-radius: 9px; background: var(--ppq-light); color: var(--ppq-accent); padding: 6px 10px; }
-.ppq-file button { display: grid; place-items: center; width: 26px; height: 26px; }
+.ppq .ppq-file { min-width: 0; font-size: 13px; border-radius: 8px; background: #f5f7fa; padding: 5px 6px 5px 10px; }
+.ppq-file img { width: 44px; height: 32px; object-fit: cover; border-radius: 4px; flex: none; }
+.ppq-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ppq-file small { margin-left: auto; white-space: nowrap; }
+.ppq-file button { flex: none; display: grid; place-items: center; width: 32px; height: 32px; color: var(--ppq-muted); }
+.ppq-file button:hover:enabled { color: #ae243f; }
 .ppq :is(input:not([type]), select, textarea, .ant-select) { width: 100%; min-width: 0; font-size: 14px; font-weight: 400; }
 .ppq :is(input:not([type]), select, textarea) {
     background: #fff;

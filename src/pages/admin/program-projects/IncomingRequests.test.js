@@ -58,4 +58,14 @@ test('Atölye gelen talepleri', async t => {
         assert.doesNotMatch(render({}, Applications), /Düzenle/);
         assert.match(render({}, Applications), /Değerlendir/);
     });
+
+    await t.test('Ekler yönetici ve başvuranın listesinde görünür, diğer çalışanlara açılmaz', () => {
+        const applications = [{...entry, attachments:[{id:5, filename:'çizim.png'}, {id:6, filename:'not.pdf'}]}];
+        for (const html of [render({applications}), render({applications, admin:false, me:9}, Applications)]) {
+            assert.match(html, /Başvuru ekleri/);
+            assert.match(html, /çizim\.png/);
+            assert.match(html, /not\.pdf/);
+        }
+        assert.doesNotMatch(render({applications, admin:false, me:10}, Applications), /Başvuru ekleri|çizim\.png|not\.pdf/);
+    });
 });

@@ -364,6 +364,8 @@
 .ppd-task-text .ppd-note, .ppd-request-owner .ppd-note { margin-top: 3px; gap: 4px 12px; }
 .ppd-entry p { margin-top: 6px; }
 .ppd-request .ppd-link { margin-top: 8px; }
+.ppd-files { margin-top: 10px; }
+.ppd-files .ppq-btn { min-width: 0; overflow-wrap: anywhere; }
 .ppd-requests .ppd-request-filters { margin-bottom: 20px; }
 .ppd-request-filters .ant-input-affix-wrapper { flex: 1 1 215px; min-height: 39px; }
 .pp .ppd-request-filters .ant-input-affix-wrapper input:focus-visible { outline: 0; }
@@ -435,7 +437,6 @@
     .ppd-toolbar .pp-return { flex: 1 1 auto; }
     .ppd-project-actions .ant-btn { flex: 1 1 auto; }
     .ppd-toolbar :is(.pp-join, .pp-join-pending) { flex: 1 1 100%; max-width: none; }
-    .ppd-toolbar .pp-join .pp-main { flex: 1; }
 }
 @container ppd (max-width: 500px) {
     .ppd-visibility { font-size: 12px; }

@@ -84,7 +84,8 @@ test('Proje özeti, yorum ve özel görüşme farklı yetkilere göre gösterili
         const attempt = { ...sample, id:5, kind:'JOIN', status:'PENDING', applicant:2, message:'Başkasının mesajı' };
         const project = { private:false, published:true, can_read_remarks:true };
         const initial = render(project, { applications:[attempt] });
-        assert.match(initial, /Ekibe başvur.*Not ekle/s);
+        assert.match(initial, /pp-main pp-join" type="button" aria-haspopup="dialog"[^>]*>.*?Ekibe başvur/s);
+        assert.doesNotMatch(initial, /Not ekle|Başvuruyu gönder/);
         assert.doesNotMatch(initial, /<textarea/);
         assert.ok(initial.indexOf('Ekibe başvur') < initial.indexOf('Proje özeti'));
         assert.equal(initial.match(/Ekibe başvur/g).length, 1);
