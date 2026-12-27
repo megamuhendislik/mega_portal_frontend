@@ -4,7 +4,7 @@ import {
     GitBranch, Images, Lightbulb, MessageCircle, Plus, Search, SearchX, SlidersHorizontal, ThumbsUp, UsersRound, X,
 } from 'lucide-react';
 import { formatIstanbulDate } from '../../../utils/dateUtils';
-import { byId, departmentNames, initials, labels, matching, memberRoles, nameOf, noteId, orderProjects, progressFor, projectScreens, projectVersion, proposalKinds } from './board';
+import { byId, departmentNames, initials, labels, matching, memberRoles, nameOf, noteId, orderProjects, progressFor, projectScreens, projectVersion, proposalKindLabel } from './board';
 import BoardFilters from './BoardFilters';
 import { ProjectScreen } from './ProjectScreen';
 import './Whiteboard.css';
@@ -81,7 +81,7 @@ function ProposalNote({item, data, replies}) {
     const project = byId(data.projects, item.project);
     return <>
         <span className="pp-note-head">
-            <b>{proposalKinds[item.kind]}</b>
+            <b>{proposalKindLabel(item.kind)}</b>
             <span className="pp-idea-state">{labels[item.status]}</span>
         </span>
         <strong>{item.title}</strong>

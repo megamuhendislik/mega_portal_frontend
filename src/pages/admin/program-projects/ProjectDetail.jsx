@@ -8,7 +8,7 @@ import {
 import { formatIstanbulDate } from '../../../utils/dateUtils';
 import { DownloadFile, Thread } from './Proposal';
 import ProjectCover from './ProjectCover';
-import { byId, canEditRequests, departmentNames, initials, isPendingIdea, isThreadMessage, labels, memberRoles, progressFor, projectScreens, projectVersion, proposalKinds, roleNames } from './board';
+import { byId, canEditRequests, departmentNames, initials, isPendingIdea, isThreadMessage, labels, memberRoles, progressFor, projectScreens, projectVersion, proposalKindLabel, roleNames } from './board';
 import JoinRequest from './JoinRequest';
 import RolePicker from './RolePicker';
 import ProjectRemarks from './ProjectRemarks';
@@ -400,7 +400,7 @@ function RequestList({ data, run, select, edit, inbox }) {
             <div className="ppd-spread">
                 <div className="ppd-request-owner">
                     <span className="ppd-avatar"><Lightbulb size={18} aria-hidden="true"/></span>
-                    <div><div className="ppd-actions"><b>{proposalKinds[idea.kind]}</b>
+                    <div><div className="ppd-actions"><b>{proposalKindLabel(idea.kind)}</b>
                         <span className="ppd-pill">{labels[idea.status]}</span></div>
                         <div className="ppd-note">{authors(idea)}</div>
                     </div>
@@ -431,10 +431,9 @@ function ProjectActions({ item, data, apply, edit, comment }) {
     const pending = data.applications.some(entry => entry.applicant === data.me && entry.status === 'PENDING'
         && entry.kind === 'ACCESS' && entry.project === item.id);
     const request = kind => () => apply({ project: item.id, kind });
-    const suggest = kind => () => edit('proposals', { project: item.id, kind });
+    const suggest = () => edit('proposals', { project: item.id, kind: 'IMPROVE' });
     const items = [
         { key: 'comment', label: 'Yorum yap', icon: <MessageSquareText size={16}/>, onClick: () => comment.current?.focus() },
-        { key: 'revision', label: 'Revizyon iste', icon: <Pencil size={16} />, onClick: suggest('REVISION') },
     ];
     if (ready && webLink(item.guide_url)) items.push({
         key: 'guide', icon: <BookOpen size={16}/>,
@@ -459,7 +458,7 @@ function ProjectActions({ item, data, apply, edit, comment }) {
                         {pending ? 'Erişim talebin bekliyor' : 'Erişim talep et'}
                     </Button>}
         </>}
-        <Button className="pp-new-idea" icon={<Lightbulb size={16}/>} onClick={suggest('IMPROVE')}>Fikir öner</Button>
+        <Button className="pp-new-idea" icon={<Lightbulb size={16}/>} onClick={suggest}>Fikir öner</Button>
         <Dropdown menu={{ items }} trigger={['click']} autoFocus>
             <Button aria-haspopup="menu">Diğer işlemler <ChevronDown size={14}/></Button>
         </Dropdown>
@@ -609,14 +608,14 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
             key: 'proposals', label: 'Öneriler', icon: Lightbulb, count: proposals.length,
             children: <>
                 <div className="ppd-spread">
-                    <h3>Öneriler ve revizyonlar</h3>
+                    <h3>Proje önerileri</h3>
                     <Button onClick={() => edit('proposals', { project: item.id, kind: 'IMPROVE' })}
                         icon={<Plus size={16}/>}>Geliştirme öner</Button>
                 </div>
                 {!proposals.length && <EmptySection icon={Lightbulb} title="Bu proje için henüz fikir paylaşılmadı" />}
                 {proposals.map(p => <div key={p.id} className="ppd-entry">
                     <button className="ppd-link" onClick={() => select('proposals', p.id)}>{p.title}</button>
-                    <div className="ppd-note">{p.kind === 'REVISION' ? 'Revizyon' : p.kind === 'NEW' ? 'Proje fikri' : 'Geliştirme'} · {p.supports} destek</div>
+                    <div className="ppd-note">{proposalKindLabel(p.kind)} · {p.supports} destek</div>
                 </div>)}
             </>,
         },

@@ -2,7 +2,9 @@ export const labels = {
     PLANNED: 'Planlandı', ACTIVE: 'Geliştiriliyor', TESTING: 'Testte', DONE: 'Hazır', PAUSED: 'Beklemede',
     NEW: 'Yeni', REVIEW: 'İncelemede', ACCEPTED: 'Kabul edildi', DECLINED: 'Reddedildi',
 };
-export const proposalKinds = { NEW: 'Yeni proje', IMPROVE: 'Geliştirme', REVISION: 'Revizyon' };
+export const proposalKinds = { NEW: 'Yeni proje', IMPROVE: 'Geliştirme' };
+export const proposalKind = kind => kind === 'REVISION' ? 'IMPROVE' : kind;
+export const proposalKindLabel = kind => proposalKinds[proposalKind(kind)];
 export const panelTitles = { teams: 'Ekipler', applications: 'Başvurular', inbox: 'Gelen talepler' };
 export const canEditRequests = data => data?.admin === true && data.can_edit_requests === true;
 export const isPendingIdea = idea => idea.status === 'NEW' || idea.status === 'REVIEW';

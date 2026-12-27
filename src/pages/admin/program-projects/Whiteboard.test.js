@@ -25,6 +25,16 @@ test('Atölye panosu', async t => {
     const { default: Whiteboard } = await vite.ssrLoadModule('/src/pages/admin/program-projects/Whiteboard.jsx');
     const render = (filters, entries = data) => renderToStaticMarkup(createElement(Whiteboard, {data: entries, filters}));
 
+    await t.test('Eski revizyon kartı ve liste satırı aynı geliştirme türünü gösterir', async () => {
+        const { proposalKinds } = await vite.ssrLoadModule('/src/pages/admin/program-projects/board.js');
+        assert.deepEqual(Object.keys(proposalKinds), ['NEW', 'IMPROVE']);
+        for (const list of [false, true]) {
+            const html = render({list});
+            assert.match(html, />Geliştirme</);
+            assert.doesNotMatch(html, /Revizyon/);
+        }
+    });
+
     await t.test('Kart ve liste aynı Atölye sürümünü gösterir, eski onay yeni program sürümünün önüne geçmez', () => {
         const project = {...data.projects[1], program_name:'Teklif', program_version:'1.10', version_override:''};
         const releases = [{project:2, technical_approval:true, version:'1.0.0'}];

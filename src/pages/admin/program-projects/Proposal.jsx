@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import api from '../../../services/api';
 import { formatIstanbulDate, formatIstanbulTime } from '../../../utils/dateUtils';
-import { initials, isThreadMessage, labels, proposalKinds as kinds } from './board';
+import { initials, isThreadMessage, labels, proposalKind, proposalKindLabel, proposalKinds as kinds } from './board';
 import Attachment from './Attachment';
 import { withAttachments } from './attachments';
 import JoinRequest from './JoinRequest';
@@ -14,8 +14,7 @@ import './Proposal.css';
 
 const kindDetails = {
     NEW: 'Yeni bir araç veya uygulama öner.',
-    IMPROVE: 'Bir projeye yeni bir özellik ekle.',
-    REVISION: 'Mevcut bir özelliği değiştirmeyi öner.',
+    IMPROVE: 'Mevcut bir projeye yeni bir özellik veya değişiklik öner.',
 };
 const stages = ['Fikir', 'Ayrıntılar'];
 const fields = [
@@ -52,7 +51,7 @@ function PeoplePicker({ people, ids, onChange, label, placeholder, disabled }) {
 export function ProposalEditor({ item, data, run, onClose }) {
     const formId = useId();
     const editing = !!item?.id;
-    const [kind, setKind] = useState(item?.kind || (item?.project ? 'IMPROVE' : 'NEW'));
+    const [kind, setKind] = useState(proposalKind(item?.kind) || (item?.project ? 'IMPROVE' : 'NEW'));
     const [stage, setStage] = useState(0);
     const [changingProject, setChangingProject] = useState(false);
     const [draft, setDraft] = useState(() => ({
@@ -279,7 +278,7 @@ export function ProposalDetail({ item, data, run, edit, select }) {
     return <div className="ppq ppq-detail">
         <div className="ppq-head">
             <div className="ppq-actions">
-                <span className="ppq-tag"><Lightbulb size={14}/>{kinds[item.kind]}</span>
+                <span className="ppq-tag"><Lightbulb size={14}/>{proposalKindLabel(item.kind)}</span>
                 <span className="ppq-state" data-status={item.status}>{labels[item.status]}</span>
                 {data.admin && item.status !== 'ACCEPTED' &&
                     <button className="ppq-btn" onClick={() => edit('proposals', item)}><PencilLine size={15}/>Düzenle</button>}
