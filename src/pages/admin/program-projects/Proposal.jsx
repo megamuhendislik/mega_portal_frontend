@@ -50,7 +50,7 @@ function PeoplePicker({ people, ids, onChange, label, placeholder, disabled }) {
     </div>;
 }
 
-export function ProposalEditor({ item, data, run, onClose }) {
+export function ProposalEditor({ item, data, run, onClose, invitation = false }) {
     const formId = useId();
     const editing = !!item?.id;
     const [kind, setKind] = useState(proposalKind(item?.kind) || (item?.project ? 'IMPROVE' : 'NEW'));
@@ -108,13 +108,14 @@ export function ProposalEditor({ item, data, run, onClose }) {
         const { project, ...text } = draft;
         const values = {
             ...Object.fromEntries(Object.entries(text).map(([k, v]) => [k, v.trim()])),
-            kind, project: kind === 'NEW' ? null : Number(project), authors,
+            ...(!invitation && {kind, project: kind === 'NEW' ? null : Number(project), authors}),
         };
         const payload = withAttachments(values, files);
         setPending(true);
         setError('');
         try {
-            const result = await run(editing ? 'patch' : 'post', proposalUrl(item?.id), payload,
+            const url = invitation ? '/program-proposals/from-reminder/' : proposalUrl(item?.id);
+            const result = await run(editing ? 'patch' : 'post', url, payload,
                 editing ? 'Öneri güncellendi.' : 'Fikrin için teşekkürler! Önerin incelemeye gönderildi.');
             onClose(result);
         } catch (e) {
@@ -174,7 +175,7 @@ export function ProposalEditor({ item, data, run, onClose }) {
                         <textarea {...field(key)} placeholder={text} rows={key === 'description' ? 3 : 2}/>
                     </label>)}
                 {!editing && <Attachment files={files} onChange={setFiles} disabled={pending}/>}
-                {!last && <details className="ppq-authors" open={editing || authors.length > 1}>
+                {!invitation && !last && <details className="ppq-authors" open={editing || authors.length > 1}>
                     <summary>{editing ? 'Önerenleri düzenle' : 'Birlikte önerenleri ekle'}<ChevronDown size={15} aria-hidden="true"/></summary>
                     <PeoplePicker people={data.people} ids={authors} onChange={setAuthors}
                         label="Önerenler" placeholder="Ad veya birim ara"/>

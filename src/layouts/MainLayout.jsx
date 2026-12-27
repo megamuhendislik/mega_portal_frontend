@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { lazy, Suspense, useState, useEffect, useCallback } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { canOpenProjectBoard } from '../utils/projectBoardAccess';
+import { canOpenProjectBoard, canPromptForIdea } from '../utils/projectBoardAccess';
 import { useAuth } from '../context/AuthContext';
 import {
     LayoutDashboard,
@@ -48,6 +48,8 @@ import SystemMessagePopup from '../components/SystemMessagePopup';
 import NotificationPopup from '../components/NotificationPopup';
 import TelegramConnectPrompt from '../components/TelegramConnectPrompt';
 import useTelegramStatus from '../hooks/useTelegramStatus';
+
+const IdeaReminder = lazy(() => import('../pages/admin/program-projects/IdeaReminder'));
 
 // Module-level cache for today_summary to avoid duplicate calls (MainLayout + Dashboard)
 let _breakSummaryCache = { data: null, fetchedAt: 0 };
@@ -157,6 +159,7 @@ const MainLayout = () => {
 
     const navItems = [
         { path: '/', label: 'Ana Sayfa', icon: LayoutDashboard, permission: null },
+        { path: '/admin/program-projects', label: 'Mega Atölye', icon: Layers3, projectBoard: true },
         { path: '/profile', label: 'Profilim', icon: UserCog, permission: null },
         { path: '/company-directory', label: 'Şirket Rehberi', icon: Contact, permission: null },
         { path: '/employees', label: 'Çalışanlar', icon: Users, visibleWhen: u => hasPermission('PAGE_EMPLOYEES') || u?.is_manager || u?.has_team },
@@ -188,7 +191,6 @@ const MainLayout = () => {
         { path: '/admin/system-health', label: 'Sistem Sağlığı', icon: Shield, permission: 'PAGE_SYSTEM_HEALTH' },
         { path: '/system-data-management', label: 'Veri Yönetimi', icon: Database, permission: 'PAGE_DATA_MANAGEMENT' },
         { path: '/debug/attendance', label: 'Debug', icon: Database, permission: 'PAGE_DEBUG' },
-        { path: '/admin/program-projects', label: 'Mega Atölye', icon: Layers3, projectBoard: true },
         { path: '/program-management', label: 'Program Yönetimi', icon: Package, permission: 'PAGE_PROGRAM_MANAGEMENT' },
         { path: '/procurement', label: 'Tedarik Talepleri', icon: ShoppingCart, permission: 'PAGE_PROCUREMENT' },
         { path: '/help', label: 'Yardım', icon: BookOpen, permission: null },
@@ -230,6 +232,9 @@ const MainLayout = () => {
 
             {/* Telegram bağlanma daveti */}
             {telegramStatus?.prompt?.show && <TelegramConnectPrompt status={telegramStatus} />}
+
+            {location.pathname === '/' && !showProfileReminder && canPromptForIdea(user, isFullAccessUser) &&
+                <Suspense fallback={null}><IdeaReminder key={user.id} employeeId={user.id}/></Suspense>}
 
             {/* Profile Reminder Popup */}
             <ModalOverlay open={showProfileReminder} onClose={() => setShowProfileReminder(false)} closeOnOverlayClick={false}>

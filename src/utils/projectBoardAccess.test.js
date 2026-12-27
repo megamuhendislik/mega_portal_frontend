@@ -1,6 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canOpenProjectBoard, canReadProjectBoard } from './projectBoardAccess.js';
+import { canOpenProjectBoard, canPromptForIdea, canReadProjectBoard } from './projectBoardAccess.js';
+
+test('Kişisel davet panoya erişim vermez, yöneticiye ve eksik oturuma gösterilmez', () => {
+    const invited = {id:7, program_projects_manager:false, program_projects_reminder_eligible:true};
+    assert.equal(canPromptForIdea(invited, false), true);
+    assert.equal(canOpenProjectBoard(invited), false);
+    assert.equal(canPromptForIdea(invited, true), false);
+    for (const profile of [null, {}, {...invited, id:null}, {...invited, program_projects_manager:true},
+        {...invited, program_projects_reminder_eligible:'true'}, {...invited, program_projects_reminder_eligible:false}]) {
+        assert.equal(canPromptForIdea(profile, false), false);
+    }
+});
 
 test('Sistem yetkileri tek başına Atölye yönetim hakkı sağlamaz', () => {
     const admin = permission => permission === 'SYSTEM_FULL_ACCESS';

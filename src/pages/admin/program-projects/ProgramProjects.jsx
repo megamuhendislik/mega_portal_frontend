@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { useSearchParams } from 'react-router-dom';
 import { Button, ConfigProvider, Drawer, Dropdown, Modal, Select, message } from 'antd';
 import {
-    ArrowLeft, ChevronDown, Inbox, LayoutGrid, List, LockKeyhole, RefreshCw, Settings2, ShieldAlert, UsersRound,
+    ArrowLeft, ChevronDown, Inbox, LayoutGrid, List, LockKeyhole, RefreshCw, Settings2, ShieldAlert, UserCog, UsersRound,
 } from 'lucide-react';
 import api from '../../../services/api';
 import { useAuth } from '../../../context/AuthContext';
@@ -11,6 +11,8 @@ import Editor from './Editor';
 import { Teams, TeamDetail } from './Teams';
 import { ApplicationEditor, Applications, IncomingRequests, ProjectDetail } from './ProjectDetail';
 import { ProposalDetail, ProposalEditor } from './Proposal';
+import ReminderSettings from './ReminderSettings';
+import { explainError, projectRequest } from './projectRequest';
 import Whiteboard from './Whiteboard';
 import { boardDrawer, byId, canEditRequests, noteId, panelTitles, pendingRequestCount } from './board';
 import './projects.css';
@@ -41,7 +43,8 @@ function BoardMenu({data, edit, select, reload, refreshing, filters, setFilters}
     items.push({key:'refresh', label:'Panoyu yenile', disabled:refreshing, icon:<RefreshCw size={17}/>, onClick:reload});
     if (data.admin && data.me) {
         items.push({type:'divider'});
-        items.push({key:'panel', label:'Atölye yöneticileri', icon:<Settings2 size={17}/>, onClick:() => edit('panel')});
+        items.push({key:'panel', label:'Atölye yöneticileri', icon:<UserCog size={17}/>, onClick:() => edit('panel')});
+        items.push({key:'settings', label:'Ayarlar', icon:<Settings2 size={17}/>, onClick:() => edit('settings')});
     }
     return <div className="pp-board-menu">
         {!data.company && <span className="pp-access"><LockKeyhole size={14}/>Yalnızca Atölye yöneticileri</span>}
@@ -110,14 +113,6 @@ function Panel({data, run, onClose}) {
             {error && <p role="alert">{error}</p>}
         </div>
     </Modal>;
-}
-
-function explainError(e) {
-    const body = e.response?.data;
-    if (e.response?.status === 413) return 'Dosyaların toplam boyutu 50 MB’ı aşamaz.';
-    if (e.response?.status === 403) return 'Bu işlem için yetkin yok.';
-    const hint = body && typeof body === 'object' && Object.values(body).flat().find(v => typeof v === 'string');
-    return hint || 'İşlem tamamlanamadı. Bağlantını kontrol edip tekrar dene.';
 }
 
 export default function ProgramProjects() {
@@ -223,10 +218,7 @@ function Board({user, disableProjectBoard}) {
 
     async function run(method, path, payload, success) {
         try {
-            const response = await api.request({
-                method, url:path, data:payload,
-                ...(payload instanceof FormData && {headers:{'Content-Type':undefined}, timeout:300000}),
-            });
+            const response = await projectRequest(method, path, payload);
             await reload();
             if (success !== null) notice.success({ key:'program-action', content:success || 'Kaydedildi.', duration:2 });
             return response.data;
@@ -268,6 +260,7 @@ function Board({user, disableProjectBoard}) {
                 </div>
             </Drawer>}
             {data.admin && editor?.kind === 'panel' && <Panel data={data} run={run} onClose={close}/>}
+            {data.admin && editor?.kind === 'settings' && <ReminderSettings run={run} onClose={close}/>}
             {editor?.kind === 'proposals' && (data.admin || !editor.item?.id) && <ProposalEditor {...props} item={editor.item}
                 onClose={record => {close(); if (record && drawer !== 'inbox') select('proposals', record.id);}}/>}
             {editor?.kind === 'applications' && <ApplicationEditor {...props} item={editor.item} onClose={close}/>}

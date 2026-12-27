@@ -1,0 +1,47 @@
+.pp-reminder-settings {
+    margin: 14px 0 18px;
+    padding: 18px 0;
+    border-block: 1px solid #e4eaf1;
+    font-size: 13px;
+    line-height: 1.55;
+    color: #586b82;
+}
+.pp-reminder-settings h3 {
+    margin: 0 0 4px;
+    color: #172840;
+    font-size: 15px;
+    font-weight: 620;
+}
+.pp-reminder-settings p { margin: 0; }
+.pp-reminder-settings [role] { margin-top: 14px; }
+.pp-reminder-settings [role=alert] { color: #a12935; }
+.pp-reminder-rows { display: grid; gap: 12px; margin: 20px 0; }
+.pp-reminder-rows label {
+    display: grid;
+    grid-template-columns: 1fr minmax(160px, 46%);
+    align-items: center;
+    gap: 6px;
+    color: #263e5b;
+    font-size: 14px;
+    font-weight: 550;
+}
+.pp-reminder-rows span { position: relative; }
+.pp-reminder-rows svg { position: absolute; right: 12px; top: calc(50% - 8px); pointer-events: none; }
+.pp-reminder-rows select {
+    width: 100%;
+    appearance: none;
+    background: #fff;
+    border: 1px solid #cdd8e6;
+    border-radius: 9px;
+    font: inherit;
+    font-weight: 450;
+    padding: 9px 36px 9px 12px;
+    cursor: pointer;
+}
+.pp-reminder-rows select:hover { border-color: #92afef; }
+.pp-reminder-rows select:focus-visible { outline: 2px solid #6699f3; outline-offset: 2px; }
+.pp-reminder-rows select:disabled { opacity: .65; cursor: default; }
+@media (max-width: 435px) {
+    .pp-reminder-rows label { grid-template-columns: 1fr; }
+    .pp-reminder-rows select { font-size: 16px; }
+}
