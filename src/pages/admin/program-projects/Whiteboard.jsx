@@ -48,7 +48,7 @@ function CardTeam({team, data, project}) {
 function ProjectNote({item, data, list}) {
     const {total, done, percent} = progressFor(item, data.progress);
     const team = byId(data.teams, item.team);
-    const screens = list ? [] : projectScreens(data, item.id);
+    const screens = list ? [] : projectScreens(data, item);
     const version = projectVersion(item, data.releases);
     const Icon = statusIcons[item.status] || CircleDashed;
     return <>

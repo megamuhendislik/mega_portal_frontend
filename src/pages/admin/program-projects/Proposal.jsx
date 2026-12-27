@@ -1,8 +1,8 @@
 import { useId, useRef, useState } from 'react';
 import { Modal, Select } from 'antd';
 import {
-    ArrowLeft, ArrowRight, Check, ClipboardCheck, Download, Eye, EyeOff, FileText, Heart, Lightbulb, LockKeyhole,
-    Megaphone, MessageCircle, MessagesSquare, Paperclip, PencilLine, Send, Sparkles, ThumbsUp, X,
+    ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, ClipboardCheck, Download, Eye, EyeOff, FileText, Heart, Lightbulb, LockKeyhole,
+    Megaphone, MessageCircle, MessagesSquare, Paperclip, PencilLine, Send, ThumbsUp, X,
 } from 'lucide-react';
 import api from '../../../services/api';
 import { formatIstanbulDate, formatIstanbulTime } from '../../../utils/dateUtils';
@@ -11,9 +11,9 @@ import JoinRequest from './JoinRequest';
 import './Proposal.css';
 
 const kindDetails = {
-    NEW: [Lightbulb, 'Yeni bir araç veya uygulama öner.'],
-    IMPROVE: [Sparkles, 'Bir projeye yeni bir özellik ekle.'],
-    REVISION: [PencilLine, 'Mevcut bir özelliği değiştirmeyi öner.'],
+    NEW: 'Yeni bir araç veya uygulama öner.',
+    IMPROVE: 'Bir projeye yeni bir özellik ekle.',
+    REVISION: 'Mevcut bir özelliği değiştirmeyi öner.',
 };
 const stages = ['Fikir', 'Ayrıntılar'];
 const fields = [
@@ -155,7 +155,14 @@ export function ProposalEditor({ item, data, run, onClose }) {
             setPending(false);
         }
     }
-    return <Modal title={<div className="ppq-title"><Lightbulb size={22}/>{editing ? 'Öneriyi düzenle' : 'Yeni öneri'}</div>}
+    return <Modal title={<div className="ppq-title">
+        {editing ? 'Öneriyi düzenle' : 'Yeni öneri'}
+        <ol ref={stepper} className="ppq-steps" tabIndex={-1} aria-label="Öneri adımları">
+            {stages.map((name, index) => <li key={name} aria-current={index === stage ? 'step' : undefined}>
+                {index > 0 && <ChevronRight size={14} aria-hidden="true"/>}{name}
+            </li>)}
+        </ol>
+    </div>}
         open centered width={650} closable={!pending} keyboard={!pending} mask={{ closable: false }}
         onCancel={() => onClose()} footer={<div className="ppq-footer ppq">
             {error && <p id={formId + '-error'} role="alert">{error}</p>}
@@ -169,28 +176,19 @@ export function ProposalEditor({ item, data, run, onClose }) {
                 </button>
             </div>
         </div>}>
-        <form id={formId} className="ppq ppq-form" onSubmit={submit} noValidate>
-            <ol ref={stepper} className="ppq-steps" tabIndex={-1} aria-live="polite" aria-label="Öneri adımları">
-                {stages.map((name, index) => <li key={name} aria-current={stage === index ? 'step' : undefined} data-done={index < stage}>
-                    <span>{index < stage ? <Check size={14}/> : index + 1}</span>{name}
-                </li>)}
-            </ol>
-            <fieldset disabled={pending} key={stage}>
+        <form key={stage} id={formId} className="ppq ppq-form" onSubmit={submit} noValidate>
+            <fieldset disabled={pending}>
                 {last ? <p className="ppq-subject">{draft.title}</p> : <>
                     {related && !changingProject ? <div className="ppq-context">
-                        <div><small>{kinds[kind]}</small><strong>{related.title}</strong></div>
-                        <button type="button" className="ppq-btn" onClick={() => setChangingProject(true)}>
-                            <PencilLine size={15}/> Değiştir
-                        </button>
+                        <div><strong>{related.title}</strong><span>{kinds[kind]}</span></div>
+                        <button type="button" onClick={() => setChangingProject(true)}>Değiştir</button>
                     </div> : <>
                         {!!data.projects.length && <div className="ppq-tabs" role="group" aria-label="Öneri türü">
-                            {Object.entries(kinds).map(([key, label]) => {
-                                const [Icon, hint] = kindDetails[key];
-                                return <button type="button" key={key} title={hint}
+                            {Object.entries(kinds).map(([key, label]) =>
+                                <button type="button" key={key} title={kindDetails[key]}
                                     onClick={() => { setKind(key); setInvalid(''); setError(''); }} aria-pressed={key === kind}>
-                                    <Icon size={16}/>{label}
-                                </button>;
-                            })}
+                                    {label}
+                                </button>)}
                         </div>}
                         {kind !== 'NEW' && <label>İlgili proje
                             <select {...field('project')}>
@@ -208,14 +206,14 @@ export function ProposalEditor({ item, data, run, onClose }) {
                         <textarea {...field(key)} placeholder={text} rows={key === 'description' ? 3 : 2}/>
                     </label>)}
                 {!last && <details className="ppq-authors" open={editing || authors.length > 1}>
-                    <summary>{editing ? 'Önerenleri düzenle' : 'Birlikte önerenleri ekle'}</summary>
+                    <summary>{editing ? 'Önerenleri düzenle' : 'Birlikte önerenleri ekle'}<ChevronDown size={15} aria-hidden="true"/></summary>
                     <PeoplePicker people={data.people} ids={authors} onChange={setAuthors}
                         label="Önerenler" placeholder="Ad veya birim ara"/>
                 </details>}
                 {last && <>
                     {!editing && <Attachment file={file} setFile={setFile} disabled={pending}/>}
                     <p className="ppq-tip"><LockKeyhole size={15}/>{data.company
-                        ? 'Atölye yöneticileri onaylarsa şirket yalnızca başlığı ve sorun açıklamasını görür. Dosyalar ve yazışmalar özel kalır.'
+                        ? 'Öneri yayımlansa bile dosyalar ve yazışmalar özel kalır.'
                         : 'Öneriyi Atölye yöneticileri inceler.'}</p>
                 </>}
             </fieldset>

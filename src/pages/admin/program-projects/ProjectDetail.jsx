@@ -554,7 +554,7 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
     const internal = data.admin === true || item.private === true;
     const canRead = data.admin === true || (internal && item.can_read_remarks === true);
     const inputs = canRead && item.inputs;
-    const screens = projectScreens(data, item.id);
+    const screens = projectScreens(data, item);
     const departments = departmentNames(data, item);
     const team = byId(data.teams, item.team);
     const { total, done, percent } = progressFor(item, data.progress);

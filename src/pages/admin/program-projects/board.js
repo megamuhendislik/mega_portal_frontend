@@ -45,11 +45,23 @@ export function departmentNames(data, project) {
 }
 export const initials = name => name.split(/\s+/).slice(0, 2).map(x => x[0]).join('').toLocaleUpperCase('tr-TR');
 
-// Otomatik önizlemeye yalnızca kapak için ayrılmış proje ekleri girer.
-export function projectScreens(data, projectId) {
-    if (data.admin !== true) return [];
-    return data.messages.filter(m => m.project === projectId && !m.proposal && m.category === 'COMMENT'
-        && Number.isSafeInteger(m.id) && m.id > 0 && /^proje-ekrani-[a-z0-9-]+\.png$/i.test(m.filename));
+export function projectScreens(data, project) {
+    const admin = data.admin === true;
+    if (!admin && project.published !== true) return [];
+
+    // Özel mesajlar ziyaretçinin görsellerini veya açıklamalarını belirleyemez.
+    const comments = admin ? (data.messages || []).filter(m =>
+        m.project === project.id && !m.proposal && m.category === 'COMMENT') : [];
+    let ids = project.screen_ids;
+    if (admin && !Object.hasOwn(project, 'screen_ids')) {
+        // Eski API için yalnızca ayrılmış kapak eklerini kullan. Boş listeyi geçersiz kılma.
+        ids = comments.filter(m => /^proje-ekrani-[a-z0-9-]+\.png$/i.test(m.filename)).map(m => m.id);
+    }
+    if (!Array.isArray(ids)) return [];
+    return [...new Set(ids)].filter(id => Number.isSafeInteger(id) && id > 0).map(id => {
+        const body = byId(comments, id)?.body;
+        return body ? {id, body} : {id};
+    });
 }
 export function progressFor(project, progress) {
     const { total = 0, done = 0 } = progress[project.id] || {};

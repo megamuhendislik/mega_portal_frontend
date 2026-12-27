@@ -47,9 +47,9 @@ test('Proje özeti, yorum ve özel görüşme farklı yetkilere göre gösterili
         assert.doesNotMatch(viewer, /Elle ayarla<|Otomatiğe dön|Atölye sürümünü düzenle/);
         assert.doesNotMatch(render({}, options), /Elle ayarla|Atölye sürümünü düzenle/);
     });
-    await t.test('Ekip dışı kullanıcı ve müdür için yalnızca genel bilgiler ve güncel paylaşım görünür', () => {
+    await t.test('Ekip dışı kullanıcı ve müdür için genel bilgiler, proje görselleri ve güncel paylaşım görünür', () => {
         const project = {
-            published:true, private:false, status:'DONE', team: 12, program_name:'Analiz', program_version:'1.4',
+            published:true, private:false, screen_ids:[41,42], status:'DONE', team: 12, program_name:'Analiz', program_version:'1.4',
             authorized:true, app_url:'https://example.org/', guide_url:'https://example.org/guide',
         };
         const options = {
@@ -68,9 +68,13 @@ test('Proje özeti, yorum ve özel görüşme farklı yetkilere göre gösterili
             const view = render({ ...project, can_read_remarks }, options);
             for (const text of ['Proje özeti', 'Ne yapar?', 'Alanı belirler.', 'Test ekibi', 'Ada',
                 'Sürüm 1.4', 'Güncel not', 'Fikir öner', 'Ekibe başvur']) assert.ok(view.includes(text), text);
+            assert.match(view, /Analiz görsellerini büyüt.*Görsel yükleniyor.*2 görsel/s);
             assert.doesNotMatch(view, /Projeyi düzenle|Proje ekibini düzenle|Görüşmeler|Proje takibi|Yorum yap|Yorum yaz|Görevler|görev tamamlandı/);
             assert.doesNotMatch(view, /Girdiler|Özel girdi|Çıktılar|Havza|İlk yorum|Ekip görevi|Özel görüşme metni|Eski ekran|İç durum güncellemesi/);
             assert.doesNotMatch(view, /Sürüm geçmişi|Test notu|Eski not|Diğer proje|Tekrarlı not|Özel teklif|example\.org|Sürüm notu paylaş/);
+        }
+        for (const changes of [{published:false}, {screen_ids:[]}, {screen_ids:undefined}]) {
+            assert.doesNotMatch(render({...project, ...changes}, options), /ppd-photo|görsellerini büyüt/);
         }
         const changed = render({ ...project, version_override:'1.5' }, options);
         assert.match(changed, /Bu sürüm için henüz paylaşım yok/);

@@ -378,7 +378,7 @@
 .ppd-inbox .ppd-request-owner { flex: 1 1 220px; min-width: 0; }
 .ppd-original { margin-top: 10px; color: var(--ppd-muted); font-size: 13px; }
 .ppd-original summary { cursor: pointer; }
-.ppd-original p { border-left: 2px solid var(--ppd-line); padding-left: 10px; }
+.ppd-original p { padding-block: 4px; }
 .ppd-feedback { margin-top: 12px; padding: 14px; border-radius: 10px; background: #f7f9fc; }
 
 .ppd select, .ppd-form select {

@@ -1,6 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { departmentNames, matching, memberRoles, progressFor, initials, orderProjects, roleNames } from './board.js';
+import { departmentNames, matching, memberRoles, progressFor, initials, orderProjects, projectScreens, roleNames } from './board.js';
+
+test('Paylaşılan proje görselleri sunucu sırasını korur, özel açıklamalar yalnızca yöneticiye gider', () => {
+    const cover = {id:12, project:7, category:'COMMENT', filename:'proje-ekrani-kiris.png', body:'Özel açıklama'};
+    const messages = [cover, {...cover, id:16}, {...cover, id:17, proposal:8}];
+    const project = {id:7, published:true, screen_ids:[23,12,23,0,-1,4.2,'12','../1',Number.MAX_SAFE_INTEGER + 1]};
+    const viewer = {admin:false, is_admin:true, messages};
+    assert.deepEqual(projectScreens(viewer, project), [{id:23},{id:12}]);
+    assert.deepEqual(projectScreens({admin:true, messages}, project), [{id:23},{id:12, body:cover.body}]);
+    for (const published of [false, undefined, 'true']) {
+        assert.deepEqual(projectScreens(viewer, {...project, published, private:true}), []);
+    }
+    assert.deepEqual(projectScreens(viewer, {id:7, published:true}), []);
+    for (const screen_ids of [[], null, '12']) {
+        assert.deepEqual(projectScreens({admin:true, messages}, {...project, screen_ids}), []);
+    }
+});
 
 test('Atölye rol adları kısa gösterilir, proje sorumlusu otomatik olarak ekip lideri olmaz', () => {
     assert.deepEqual(roleNames('Yazılım Geliştirici · Koordinatör · Yazılım'), ['Yazılım', 'Koordinatör']);

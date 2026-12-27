@@ -92,7 +92,16 @@ test('Atölye panosu', async t => {
         assert.doesNotMatch(render({}, {...entry, admin:false, departments:[], projects:data.projects}),
             /aria-label="Departman"|pp-card-departments/);
     });
-    await t.test('Yalnızca yöneticiye ayrılmış proje ekranı kartta yer alır, hazır sürüm görev sayısı uydurmaz', () => {
+    await t.test('Yayımlanan kartta paylaşılan görseller mesajlar olmadan görünür, liste görselsiz kalır', () => {
+        const project = {...data.projects[0], published:true, screen_ids:[71,72]};
+        const company = {...data, company:true, admin:false, projects:[project], messages:[], proposals:[]};
+        const html = render({}, company);
+        assert.match(html, /class="pp-snapshot".*Görsel yükleniyor.*class="pp-screen-count".*<\/svg>2<\/span>/s);
+        assert.doesNotMatch(html, /program-messages|görev|%67/);
+        assert.doesNotMatch(render({list:true}, company), /pp-snapshot/);
+        assert.doesNotMatch(render({}, {...company, projects:[{...project, published:false}]}), /pp-snapshot/);
+    });
+    await t.test('Eski API’de yalnızca yönetici kapak ekini görür, hazır sürüm görev sayısı uydurmaz', () => {
         const cover = {id:77, project:2, category:'COMMENT', filename:'proje-ekrani-kiris.png'};
         const entries = {...data, messages:[cover], releases:[{project:2, technical_approval:true, version:'1.0.0'}]};
         const html = render({}, entries);
