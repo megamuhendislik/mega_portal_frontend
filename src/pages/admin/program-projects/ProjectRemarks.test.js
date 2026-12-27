@@ -29,6 +29,17 @@ test('Proje özeti, yorum ve özel görüşme farklı yetkilere göre gösterili
     const render = (project, options) => renderToStaticMarkup(createElement(ProjectDetail, {
         item: { ...item, ...project }, data: { ...data, ...options },
     }));
+    await t.test('Gelişmeler bölümü kaldırıldığında ekip güncellemeleri yalnızca sohbette kalır', () => {
+        for (const admin of [false, true]) {
+            const html = render({private:true, can_read_remarks:true}, {admin});
+            assert.doesNotMatch(html, /Gelişmeler|Sohbete git/);
+            assert.match(html, /role="log".*Ekip güncellemesi.*İç durum güncellemesi/s);
+            assert.equal(html.match(/İç durum güncellemesi/g).length, 1);
+            assert.match(html, /Görevler.*Sürümler.*Öneriler/s);
+        }
+        const empty = render({status:'DONE'}, {admin:true, messages:[]});
+        assert.doesNotMatch(empty, /Gelişmeler|Henüz güncelleme yok|Sohbete git/);
+    });
     await t.test('Sürüm ayarını yalnız yönetici değiştirir, teknik onaylar geçmişte kalır', () => {
         const linked = {status:'DONE', program_name:'Analiz', program_version:'1.10', version_override:''};
         const history = [{...sample, id:1, version:'1.0.0', technical_approval:true, notes:'İlk sürüm'}];

@@ -586,7 +586,6 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back, relo
     const { total, done, percent } = progressFor(item, data.progress);
     const proposals = data.proposals.filter(inProject(item.id));
     const proposalIds = new Set(proposals.map(p => p.id));
-    const updates = data.messages.filter(m => m.project === item.id && m.category === 'UPDATE');
     const releases = data.releases.filter(entry => entry.project === item.id && (internal || entry.technical_approval));
     const version = projectVersion(item, releases);
     const editVersion = data.admin && Object.hasOwn(item, 'version_override') ? setVersionMode : null;
@@ -601,18 +600,6 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back, relo
         {
             key: 'tasks', label: 'Görevler', icon: ClipboardList, count: total,
             children: <Tasks {...{ item, data, run, edit, team }} />,
-        },
-        {
-            key: 'updates', label: 'Gelişmeler', icon: BadgeCheck, count: updates.length,
-            children: <>
-                {!updates.length && <EmptySection icon={BadgeCheck} title="Henüz güncelleme yok">
-                    {data.admin && <Button onClick={openChat}>Sohbete git</Button>}
-                </EmptySection>}
-                {updates.map(entry => <article className="ppd-entry" key={entry.id}>
-                    <div className="ppd-note">{entry.author} · {formatIstanbulDate(entry.created_at)}</div>
-                    <p>{entry.body}</p>
-                </article>)}
-            </>,
         },
         {
             key: 'releases', label: 'Sürümler', icon: GitBranch, count: releases.length,
