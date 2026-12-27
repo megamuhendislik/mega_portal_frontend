@@ -1,11 +1,11 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Button, Dropdown, Input, Modal } from 'antd';
 import {
     ArrowDown, ArrowDownUp, ArrowUp, BadgeCheck, BookOpen, Bug, Building2, CalendarDays, Check, ChevronDown, Circle, CircleCheck,
-    ChevronRight, CircleDashed, CircleDot, ClipboardList, ExternalLink, GitBranch, Inbox, KeyRound, LayoutPanelTop, ListChecks,
+    ChevronRight, CircleDashed, CircleDot, ClipboardList, ExternalLink, GitBranch, KeyRound, LayoutPanelTop, ListChecks,
     FileInput, FileOutput, LifeBuoy, Lightbulb, LockKeyhole, MessageSquareText, MessagesSquare, Pencil, Pin, Plus, RotateCcw, Search, UserPlus, Users,
 } from 'lucide-react';
-import { formatIstanbulDate } from '../../../utils/dateUtils';
+import { formatIstanbulDate, formatIstanbulTime } from '../../../utils/dateUtils';
 import { DownloadFile, Thread } from './Proposal';
 import ProjectCover from './ProjectCover';
 import { byId, canEditRequests, departmentNames, initials, isPendingIdea, isThreadMessage, labels, memberRoles, progressFor, projectScreens, projectVersion, proposalKindLabel, roleNames } from './board';
@@ -271,6 +271,36 @@ function ApplicationFiles({ item }) {
     </div>;
 }
 
+function RequestHeading({ source, onOpen, project, kind, status, label, owner, created }) {
+    return <header className="ppd-request-head">
+        <div className="ppd-spread">
+            <span className="ppd-note">{kind}</span>
+            <span className="ppd-pill" data-state={status}>{label}</span>
+        </div>
+        {source && <button type="button" className="ppd-link" onClick={onOpen}>
+            {source.title}<ChevronRight size={14} aria-hidden="true"/>
+        </button>}
+        {project && <span className="ppd-note">{project.title}</span>}
+        <div className="ppd-request-owner">
+            {owner && <span>{owner}</span>}
+            {created && <time dateTime={created}>{formatIstanbulDate(created)} · {formatIstanbulTime(created)}</time>}
+        </div>
+    </header>;
+}
+
+function RequestText({ text }) {
+    const [open, setOpen] = useState(false);
+    const id = useId();
+    if (!text) return null;
+    const preview = Array.from(text.split('\n', 4).join('\n')).slice(0, 200).join('');
+    const long = preview !== text;
+    return <div className="ppd-request-text">
+        <p id={id}>{long && !open ? preview.trimEnd() + '…' : text}</p>
+        {long && <button type="button" className="ppd-link" aria-controls={id} aria-expanded={open}
+            onClick={() => setOpen(!open)}>{open ? 'Kısalt' : 'Devamını oku'}</button>}
+    </div>;
+}
+
 function ApplicationRow({ item, data, select, run, inbox = false }) {
     const [deciding, setDeciding] = useState(false);
     const [editing, setEditing] = useState(null);
@@ -284,31 +314,20 @@ function ApplicationRow({ item, data, select, run, inbox = false }) {
         ...(role && status === 'ACCEPTED' ? { role: role.trim() } : {}),
     }, status === 'DECLINED' ? 'Kararın kaydedildi.' : item.kind === 'JOIN' ? 'Ekibe yeni bir üye katıldı!' : 'Başvuru sonuçlandırıldı.');
     return <article className="ppd-entry ppd-request">
-        <div className="ppd-spread">
-            <div className="ppd-request-owner">
-                <span className="ppd-avatar" aria-hidden="true">{initials(person(data, item.applicant))}</span>
-                <div>
-                    <div className="ppd-actions">
-                        <b>{requests[item.kind][0]}</b>
-                        <span className="ppd-pill" data-state={item.status}>
-                            {{ PENDING: 'Yanıt bekliyor', ACCEPTED: decision, DECLINED: 'Reddedildi' }[item.status]}
-                        </span>
-                    </div>
-                    <div className="ppd-actions ppd-note">{person(data, item.applicant)} <time dateTime={item.created_at}>{formatIstanbulDate(item.created_at)}</time></div>
-                </div>
-            </div>
-            {data.admin && item.status === 'PENDING' && <div className="ppd-actions">
-                {editable && <Button icon={<Pencil size={15}/>} onClick={() => setEditing(item)}>Düzenle</Button>}
-                <Button onClick={() => setDeciding(true)}>Değerlendir</Button>
-            </div>}
-        </div>
-        {source && <button className="ppd-link" onClick={() => select(item.proposal ? 'proposals' : 'projects', source.id)}>{source.title}</button>}
-        <p>{item.message}</p>
+        <RequestHeading source={source} project={item.proposal ? project : null}
+            onOpen={() => select(item.proposal ? 'proposals' : 'projects', source.id)}
+            kind={requests[item.kind][0]} status={item.status} owner={person(data, item.applicant)} created={item.created_at}
+            label={{ PENDING: 'Yanıt bekliyor', ACCEPTED: decision, DECLINED: 'Reddedildi' }[item.status]}/>
+        <RequestText text={item.message}/>
         <ApplicationFiles item={item}/>
         {item.edited_at && <details className="ppd-original">
             <summary>Yönetici düzenledi · İlk metni göster</summary>
             <p>{item.original_message}</p>
         </details>}
+        {data.admin && item.status === 'PENDING' && <footer className="ppd-actions">
+            {editable && <Button type="text" onClick={() => setEditing(item)}>Düzenle</Button>}
+            <Button type="primary" onClick={() => setDeciding(true)}>Değerlendir</Button>
+        </footer>}
         {editable && editing && <Editor title="Talebi düzenle" submitLabel="Değişiklikleri kaydet"
             onClose={() => setEditing(null)} disabled={item.message !== editing.message}
             onSave={({message}) => run('post', '/program-applications/' + item.id + '/edit-message/',
@@ -320,7 +339,7 @@ function ApplicationRow({ item, data, select, run, inbox = false }) {
                 : <p className="ppd-note">Başvuru sahibi düzenlemeyi ve ilk metni görebilir. Talep değerlendirmede kalır.</p>}
         </Editor>}
         {item.role && <p><b>Projedeki roller</b> {roleNames(item.role).join(' · ')}</p>}
-        {item.feedback && <div className="ppd-feedback"><b>Yönetici yanıtı</b><p>{item.feedback}</p></div>}
+        {item.feedback && <div className="ppd-feedback"><b>Yönetici yanıtı</b><RequestText text={item.feedback}/></div>}
         {item.status === 'ACCEPTED' && item.kind === 'JOIN' && project && <button className="ppd-link" onClick={() => select('projects', project.id)}>
             <BadgeCheck size={16} /> {project.title} ekibini gör
         </button>}
@@ -372,7 +391,6 @@ function RequestList({ data, run, select, edit, inbox }) {
         : [];
     const filtered = term || filter !== 'ALL' || status !== initialStatus;
     return <section className={inbox ? 'ppd ppd-requests ppd-inbox' : 'ppd ppd-requests'}>
-        {inbox && <p className="ppd-note"><LockKeyhole size={14} aria-hidden="true"/> Yalnızca Atölye yöneticileri görebilir.</p>}
         <div className="ppd-actions ppd-request-filters">
             <Input prefix={<Search size={16}/>} placeholder={inbox ? 'Kişi, proje veya talep ara' : 'Proje veya talep ara'}
                 aria-label={inbox ? 'Gelen taleplerde ara' : 'Başvurularda ara'}
@@ -389,26 +407,27 @@ function RequestList({ data, run, select, edit, inbox }) {
                 {Object.entries(requests).map(([kind, [label]]) => <option key={kind} value={kind}>{label}</option>)}
             </select>}
         </div>
-        {!applications.length && !ideas.length && <EmptySection icon={Inbox}
-            title={filtered ? 'Eşleşen talep yok' : inbox ? 'Bekleyen talep yok' : 'Henüz başvuru yok'}>
-            {filtered && <Button onClick={() => { setSearch(''); setFilter('ALL'); setStatus(initialStatus); }}>Filtreleri temizle</Button>}
-        </EmptySection>}
+        <div className="ppd-spread ppd-results">
+            <span role="status">{applications.length + ideas.length} {inbox ? 'talep' : 'başvuru'}</span>
+            {filtered && <button type="button" className="ppd-link"
+                onClick={() => { setSearch(''); setFilter('ALL'); setStatus(initialStatus); }}>Filtreleri temizle</button>}
+            {!filtered && inbox && <span>Yalnızca Atölye yöneticileri görebilir.</span>}
+        </div>
+        {!applications.length && !ideas.length && <p className="ppd-no-requests">
+            {filtered ? 'Eşleşen talep yok' : inbox ? 'Bekleyen talep yok' : 'Henüz başvuru yok'}
+        </p>}
         {inbox && !!applications.length && <h3>Başvurular <span className="pp-count">{applications.length}</span></h3>}
         {applications.map(item => <ApplicationRow key={'app-' + item.id} {...{item, data, run, select, inbox}}/>)}
         {!!ideas.length && <h3>Öneriler <span className="pp-count">{ideas.length}</span></h3>}
         {ideas.map(idea => <article key={'idea-' + idea.id} className="ppd-entry ppd-request">
-            <div className="ppd-spread">
-                <div className="ppd-request-owner">
-                    <span className="ppd-avatar"><Lightbulb size={18} aria-hidden="true"/></span>
-                    <div><div className="ppd-actions"><b>{proposalKindLabel(idea.kind)}</b>
-                        <span className="ppd-pill">{labels[idea.status]}</span></div>
-                        <div className="ppd-note">{authors(idea)}</div>
-                    </div>
-                </div>
-                {isPendingIdea(idea) && <Button icon={<Pencil size={15}/>} onClick={() => edit('proposals', idea)}>Düzenle</Button>}
-            </div>
-            <button className="ppd-link" onClick={() => select('proposals', idea.id)}>{idea.title}<ChevronRight size={15}/></button>
-            <p>{idea.description}</p>
+            <RequestHeading source={idea} onOpen={() => select('proposals', idea.id)}
+                project={byId(data.projects, idea.project)} kind={proposalKindLabel(idea.kind)}
+                status={idea.status} label={labels[idea.status]} owner={authors(idea)} created={idea.created_at}/>
+            <RequestText text={idea.description}/>
+            <footer className="ppd-actions">
+                {isPendingIdea(idea) && <Button type="text" onClick={() => edit('proposals', idea)}>Düzenle</Button>}
+                <Button onClick={() => select('proposals', idea.id)}>Öneriyi aç</Button>
+            </footer>
         </article>)}
     </section>;
 }

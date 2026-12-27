@@ -7,10 +7,10 @@ import { Info, CheckCircle2, AlertTriangle, AlertOctagon } from 'lucide-react';
 import { normalizePopupQueue } from '../utils/popupNotifications';
 
 const TONE_STYLES = {
-  INFO:    { color: 'bg-blue-600',    Icon: Info },
-  SUCCESS: { color: 'bg-emerald-600', Icon: CheckCircle2 },
-  WARNING: { color: 'bg-amber-500',   Icon: AlertTriangle },
-  ERROR:   { color: 'bg-red-600',     Icon: AlertOctagon },
+  INFO:    { color: 'bg-blue-50 text-blue-700',       Icon: Info },
+  SUCCESS: { color: 'bg-emerald-50 text-emerald-700', Icon: CheckCircle2 },
+  WARNING: { color: 'bg-amber-50 text-amber-800',     Icon: AlertTriangle },
+  ERROR:   { color: 'bg-rose-50 text-rose-700',       Icon: AlertOctagon },
 };
 
 export default function NotificationPopup() {
@@ -57,7 +57,10 @@ export default function NotificationPopup() {
     const { id } = current;
     busyRef.current = true;
     setBusy(true);
-    try { await api.post(`/notifications/${id}/mark_read/`); }
+    try {
+      await api.post(`/notifications/${id}/mark_read/`);
+      window.dispatchEvent(new Event('notification-acknowledged'));
+    }
     catch { /* yine de kuyruktan düş */ }
     finally {
       busyRef.current = false;
@@ -70,26 +73,26 @@ export default function NotificationPopup() {
 
   return (
     <ModalOverlay open onClose={acknowledge} level="secondary" closeOnOverlayClick={false} closeOnEsc={false}>
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
-        <div className={`${color} p-5 text-white flex items-center gap-3`}>
-          <Icon size={24} />
-          <h3 className="text-lg font-semibold flex-1">{current.title}</h3>
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[92dvh] overflow-auto p-5 sm:p-6"
+        role="alertdialog" aria-modal="true" aria-labelledby="notification-title" aria-describedby="notification-text">
+        <div className="flex items-center gap-3">
+          <span className={`${color} rounded-xl p-2.5 shrink-0`}><Icon size={20} aria-hidden="true"/></span>
+          <h3 id="notification-title" className="text-lg font-semibold leading-snug text-slate-900 min-w-0 break-words">{current.title}</h3>
         </div>
-        <div className="p-6">
-          <p className="text-slate-700 whitespace-pre-wrap break-words max-h-[60vh] overflow-y-auto">{current.message}</p>
+        <p id="notification-text" className="text-sm leading-relaxed text-slate-700 whitespace-pre-wrap break-words my-5">{current.message}</p>
+        <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
           {total > 1 && (
-            <p className="text-xs text-slate-400 mt-3">{total - queue.length + 1} / {total}</p>
+            <p className="text-xs text-slate-500 mr-auto">Bildirim {total - queue.length + 1} / {total}</p>
           )}
-          <div className="flex gap-3 justify-end mt-6">
             <button
               type="button"
+              autoFocus
               onClick={acknowledge}
               disabled={busy}
-              className="px-4 py-2 rounded-lg bg-slate-800 text-white hover:bg-slate-900 disabled:opacity-50"
+              className="px-5 py-2.5 rounded-lg bg-blue-700 text-sm text-white hover:bg-blue-800 disabled:opacity-50"
             >
               Tamam
             </button>
-          </div>
         </div>
       </div>
     </ModalOverlay>

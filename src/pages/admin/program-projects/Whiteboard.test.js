@@ -151,10 +151,11 @@ test('Atölye panosu', async t => {
         for (const list of [true,false]) {
             for (const projects of [[], data.projects]) {
                 const html = render({list}, {...company, projects});
-                assert.match(html, /Yeni fikir ekle/);
-                assert.doesNotMatch(html, /Yeni proje|İlk projeyi ekle|otomatik oluşturulur|görev|%67/);
+                assert.equal(html.match(/Yeni fikir öner/g)?.length, 1);
+                assert.doesNotMatch(html, /Yeni fikir ekle|Yeni proje|İlk projeyi ekle|otomatik oluşturulur|görev|%67/);
             }
             const member = render({list}, {...company, projects:[{...data.projects[0], private:true}]});
+            assert.match(member, /Yeni fikir öner/);
             assert.match(member, /2\/3 görev/);
             assert.doesNotMatch(member, /Yeni proje/);
         }
@@ -162,6 +163,7 @@ test('Atölye panosu', async t => {
     await t.test('Fikir ekleme tek yerde kalır ve boş öneri sütunu yer kaplamaz', () => {
         for (const html of [render({}), render({list:true}), render({search:'Yok'}), render({}, {...data, proposals:[]})]) {
             assert.equal(html.match(/Yeni fikir ekle/g)?.length, 1);
+            assert.doesNotMatch(html, /Yeni fikir öner/);
             assert.equal(html.match(/Yeni proje<\/button>/g)?.length, 1);
             assert.ok(html.indexOf('Yeni fikir ekle') < html.indexOf('class="pp-notes"') || !html.includes('class="pp-notes"'));
         }

@@ -32,8 +32,10 @@ const checks = {
     version: 'Sürüm kontrolü kuruldu.',
 };
 const categories = {
-    COMMENT: ['Mesaj', MessageCircle], FEEDBACK: ['Geri bildirim', MessagesSquare],
-    THANKS: ['Teşekkür', Heart], UPDATE: ['Ekip güncellemesi', Megaphone],
+    COMMENT: ['Mesaj', MessageCircle],
+    FEEDBACK: ['Geri bildirim', MessagesSquare, 'Neyi iyileştirebiliriz? Bir örnek paylaş.'],
+    THANKS: ['Teşekkür', Heart, 'Kimin hangi katkısı işini kolaylaştırdı?'],
+    UPDATE: ['Ekip güncellemesi', Megaphone, 'Ekip arkadaşlarınla paylaşacağın gelişmeyi yaz.'],
 };
 const proposalUrl = id => id ? `/program-proposals/${id}/` : '/program-proposals/';
 
@@ -370,6 +372,7 @@ function Composer({ project, proposal, data, run }) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const shared = category === 'UPDATE';
+    const [, , prompt] = categories[category];
     async function submit(e) {
         e.preventDefault();
         if (busy) return;
@@ -392,7 +395,7 @@ function Composer({ project, proposal, data, run }) {
         }
     }
     return <form onSubmit={submit}>
-        <div className="ppq-actions">
+        <div className="ppq-actions" role="group" aria-label="Mesaj türü">
             {Object.entries(categories).filter(([key]) => key !== 'UPDATE' || (project && data.admin))
                 .map(([key, [label, Icon]]) => <button key={key} type="button" className="ppq-btn"
                     aria-pressed={category === key} disabled={busy || !!files.length && key === 'UPDATE'} onClick={() => setCategory(key)}>
@@ -401,8 +404,7 @@ function Composer({ project, proposal, data, run }) {
         </div>
         {shared && <p className="ppq-public"><LockKeyhole size={16}/>Yalnızca proje ekibi ve Atölye yöneticileri görür. Şirketle paylaşmak için güncel sürüme not ekle.</p>}
         <textarea rows={3} maxLength={5000} value={body} aria-label="Mesaj metni" disabled={busy}
-            placeholder={shared ? 'Ekip arkadaşlarınla paylaşacağın gelişmeyi yaz.' : category === 'THANKS'
-                ? 'Kimin hangi katkısı işini kolaylaştırdı?' : 'Mesajını yaz veya dosya ekle.'}
+            placeholder={prompt || (project ? 'Ekibe mesaj yaz…' : 'Mesajını yaz…')}
             onChange={e => setBody(e.target.value)}/>
         {error && <p role="alert">{error}</p>}
         <div className="ppq-send">

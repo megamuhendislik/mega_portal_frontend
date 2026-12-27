@@ -37,6 +37,19 @@ test('Atölye gelen talepleri', async t => {
         assert.match(render({applications:[], proposals:[]}), /Bekleyen talep yok/);
     });
 
+    await t.test('Talep özeti proje, sahip, İstanbul saati ve uzun mesajı açma seçeneği içerir', () => {
+        const applications = [{ ...entry, message: 'Uzun talep metni '.repeat(30) + 'Son satır' }];
+        for (const view of [render({ applications }), render({ admin: false, me: 9, applications }, Applications)]) {
+            assert.match(view, /Ölçü kontrolü/);
+            assert.match(view, /Derya Test/);
+            assert.match(view, /27\.12\.2026 · 11:00/);
+            assert.match(view, /Yanıt bekliyor/);
+            assert.match(view, /aria-expanded="false"[^>]*>Devamını oku/);
+            assert.doesNotMatch(view, /Son satır/);
+        }
+        assert.doesNotMatch(render(), /Devamını oku/);
+    });
+
     await t.test('Yetkisiz erişim doğrudan bağlantıda ve içerikte kapalıdır', () => {
         for (const user of [
             {admin:false, is_admin:true, roles:['PROJECT_MANAGER']},

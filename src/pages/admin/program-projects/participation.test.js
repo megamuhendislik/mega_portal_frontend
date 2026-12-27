@@ -52,4 +52,9 @@ test('Sistem admini ekip ve öneriden başvurabilir, özel yönetim işlemlerini
     const thread = admin => renderToStaticMarkup(createElement(Thread, {project:4, data:{...data, admin}}));
     assert.match(thread(true), /Ekip güncellemesi/);
     assert.doesNotMatch(thread(false), /Ekip güncellemesi|Şirket güncellemesi/);
+    assert.match(thread(false), /aria-label="Mesaj türü"/);
+    assert.match(thread(false), /Ekibe mesaj yaz/);
+    const privateThread = renderToStaticMarkup(createElement(Thread, {proposal:4, data}));
+    assert.match(privateThread, /Mesajını yaz/);
+    assert.doesNotMatch(privateThread, /Ekibe mesaj yaz|Ekip güncellemesi/);
 });

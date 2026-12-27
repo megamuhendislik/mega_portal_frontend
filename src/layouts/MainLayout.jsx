@@ -494,7 +494,7 @@ const MainLayout = () => {
                             );
                         })()}
 
-                        <NotificationBell telegramStatus={telegramStatus} />
+                        <NotificationBell key={user?.id} telegramStatus={telegramStatus} />
 
                         <div className="h-8 w-px bg-slate-200 hidden md:block" />
 

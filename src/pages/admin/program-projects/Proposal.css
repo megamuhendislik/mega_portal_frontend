@@ -257,14 +257,26 @@
 
 /* Ekip ve özel görüşmeler */
 .ppq-body .ppq-thread { padding-top: 20px; border-top: 1px solid var(--ppq-line); }
-.ppq-thread form { border: 1px solid var(--ppq-line); border-radius: 13px; padding: 12px; gap: 10px; background: white; }
-.ppq-thread form:focus-within { border-color: #9bb7f6; }
+.ppq-thread form { container-type: inline-size; border: 1px solid var(--ppq-line); border-radius: 13px; padding: 12px; gap: 10px; background: white; }
+.ppq-thread form:focus-within { border-color: #9bb7f6; box-shadow: 0 0 0 3px #2459dc0d; }
 .ppq-thread form .ppq-actions { gap: 4px; }
 .ppq-thread form .ppq-actions button { min-height: 33px; border: none; padding: 6px 9px; font-size: 12px; }
-.ppq-thread form textarea { border-color: transparent; padding: 4px 8px; }
-.ppq-thread form textarea:focus-visible { border-color: var(--ppq-line); box-shadow: none; }
-.ppq-thread .ppq-send { align-items: flex-start; border-top: 1px solid var(--ppq-line); padding-top: 10px; }
+.ppq-thread form textarea { background: #f7f9fc; border-color: transparent; padding: 10px 12px; }
+.ppq-thread form textarea:focus-visible { background: white; border-color: #9bb7f6; box-shadow: none; }
+.ppq-thread .ppq-send { align-items: center; gap: 12px; }
 .ppq-send > .ppq-btn { margin-left: auto; flex-shrink: 0; }
+@container (max-width: 500px) {
+    .ppq-thread .ppq-send { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+    .ppq-thread .ppq-send .ppq-upload { display: contents; }
+    .ppq-thread .ppq-send .ppq-upload > :is(small, ul, p) { grid-column: 1 / -1; }
+    .ppq-thread .ppq-send > .ppq-btn { grid-column: 1 / -1; }
+    .ppq-thread .ppq-upload:has(> button) + .ppq-btn { grid-area: 1 / 2; }
+}
+@container (max-width: 320px) {
+    .ppq-thread form .ppq-actions button { flex: auto; }
+    .ppq-thread form .ppq-actions svg { display: none; }
+    .ppq-thread .ppq-send .ppq-btn { padding-inline: 8px; gap: 5px; }
+}
 .ppq .ppq-public { font-size: 13px; background: #fff5de; color: #794a0f; border-radius: 8px; padding: 10px; }
 .ppq-messages article { display: grid; gap: 7px; padding: 15px 0 15px 45px; position: relative; }
 .ppq-messages article + article { border-top: 1px solid var(--ppq-line); }
@@ -280,6 +292,7 @@
     font-weight: 650;
     font-size: 12px;
     position: absolute;
+    top: 14px;
     left: 0;
 }
 .ppq-messages article[data-kind="THANKS"] :is(.ppq-tag, .ppq-avatar) { background: #fff2e4; color: #a63718; }

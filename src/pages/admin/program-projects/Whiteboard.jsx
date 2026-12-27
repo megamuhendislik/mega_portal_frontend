@@ -114,7 +114,7 @@ function Lane({kind, data, items, edit, select, reset, headerRef, messageCounts,
                     <Plus size={17}/>{lanes.projects.action}
                 </button>}
                 <button type="button" className="pp-alt pp-new-idea" onClick={() => edit('proposals')}>
-                    <Lightbulb size={16} aria-hidden="true"/>Yeni fikir ekle
+                    <Lightbulb size={16} aria-hidden="true"/>{data.admin ? 'Yeni fikir ekle' : 'Yeni fikir öner'}
                 </button>
             </div>}
         </header>
