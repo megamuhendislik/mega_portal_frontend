@@ -1,8 +1,8 @@
 import { useId, useRef, useState } from 'react';
-import { Modal, Select } from 'antd';
+import { Dropdown, Modal, Select } from 'antd';
 import {
     ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, ClipboardCheck, Download, Eye, EyeOff, FileText, Heart, Lightbulb, LockKeyhole,
-    Megaphone, MessageCircle, MessagesSquare, PencilLine, Send, ThumbsUp,
+    Megaphone, MessageCircle, MessagesSquare, PencilLine, Plus, Send, ThumbsUp,
 } from 'lucide-react';
 import api from '../../../services/api';
 import { formatIstanbulDate, formatIstanbulTime } from '../../../utils/dateUtils';
@@ -342,13 +342,11 @@ export function DownloadFile({ message, url }) {
     </>;
 }
 
-export function Thread({ project, proposal, data, run }) {
-    const related = new Map(data.proposals.filter(p => p.project === project).map(p => [p.id, p.title]));
-    const messages = data.messages.filter(m => isThreadMessage(m) && (proposal ? m.proposal === proposal :
-        m.project === project || related.has(m.proposal)));
+export function Thread({ proposal, data, run }) {
+    const messages = data.messages.filter(m => isThreadMessage(m) && m.proposal === proposal);
     return <section className="ppq ppq-thread">
-        <h3><LockKeyhole size={17}/>{project ? 'Ekip görüşmeleri' : 'Özel görüşme'}<span>{messages.length}</span></h3>
-        <Composer key={project ? 'project-' + project : 'proposal-' + proposal} {...{ project, proposal, data, run }}/>
+        <h3><LockKeyhole size={17}/>Özel görüşme<span>{messages.length}</span></h3>
+        <Composer key={proposal} {...{ proposal, data, run }}/>
         <div className="ppq-messages">{messages.sort((a, b) => b.id - a.id).map(m => {
             const [label, Icon] = categories[m.category] || categories.COMMENT;
             return <article key={m.id} data-kind={m.category}>
@@ -357,7 +355,6 @@ export function Thread({ project, proposal, data, run }) {
                     {m.category !== 'COMMENT' && <span className="ppq-tag"><Icon size={14}/>{label}</span>}
                     <time dateTime={m.created_at}>{formatIstanbulDate(m.created_at)} · {formatIstanbulTime(m.created_at)}</time>
                 </div>
-                {project && m.proposal && <small>Öneri · {related.get(m.proposal) || 'İlk görüşme'}</small>}
                 {m.body && <p>{m.body}</p>}
                 {m.filename && <DownloadFile message={m}/>}
             </article>;
@@ -365,17 +362,19 @@ export function Thread({ project, proposal, data, run }) {
     </section>;
 }
 
-function Composer({ project, proposal, data, run }) {
+export function Composer({ project, proposal, data, run, comment, onSent }) {
     const [body, setBody] = useState('');
     const [files, setFiles] = useState([]);
     const [category, setCategory] = useState('COMMENT');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const shared = category === 'UPDATE';
-    const [, , prompt] = categories[category];
+    const [label, , prompt] = categories[category];
+    const choices = Object.entries(categories).filter(([key]) => key !== 'UPDATE' || (project && data.admin));
+    const sendDisabled = busy || (!body.trim() && !files.length);
     async function submit(e) {
         e.preventDefault();
-        if (busy) return;
+        if (sendDisabled) return;
         const payload = new FormData();
         payload.set(project ? 'project' : 'proposal', String(project || proposal));
         payload.set('body', body.trim());
@@ -384,33 +383,59 @@ function Composer({ project, proposal, data, run }) {
         setError('');
         setBusy(true);
         try {
-            await run('post', '/program-messages/', payload, shared ? 'Ekip güncellemesi kaydedildi.' : 'Mesajın gönderildi.');
+            await run('post', '/program-messages/', payload, project ? null : 'Mesajın gönderildi.');
             setBody('');
             setFiles([]);
             setCategory('COMMENT');
+            onSent?.();
         } catch (e) {
             setError(e.message);
         } finally {
             setBusy(false);
         }
     }
+    if (project) return <form className="pp-chat-form" onSubmit={submit}>
+        <Dropdown trigger={['click']} placement="topLeft" menu={{
+            items: choices.map(([key, [title, Icon]]) => ({
+                key, label:title, icon:<Icon size={16}/>, disabled:!!files.length && key === 'UPDATE',
+            })),
+            selectable:true, selectedKeys:[category], onClick:({key}) => {
+                setCategory(key);
+                comment.current?.focus();
+            },
+        }}>
+            <button className="pp-chat-type" type="button" disabled={busy} aria-label="Mesaj türü"
+                aria-haspopup="menu" title="Mesaj türü"><Plus size={19}/></button>
+        </Dropdown>
+        {!shared && <Attachment files={files} onChange={setFiles} disabled={busy} multiple={false} teamChat/>}
+        {category !== 'COMMENT' && <button type="button" className="pp-chat-kind" disabled={busy}
+            onClick={() => setCategory('COMMENT')} aria-label={label + ' seçimini kaldır'}>{label} ×</button>}
+        <textarea ref={comment} rows={1} maxLength={5000} value={body} aria-label="Ekip mesajı" readOnly={busy}
+            placeholder={prompt || 'Ekibe mesaj yaz…'} onChange={e => setBody(e.target.value)}
+            onKeyDown={e => {
+                if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing || window.matchMedia('(pointer: coarse)').matches) return;
+                e.preventDefault();
+                if (!sendDisabled && !e.repeat) e.currentTarget.form.requestSubmit();
+            }}/>
+        <button type="submit" className="pp-chat-send" disabled={sendDisabled} aria-label={busy ? 'Gönderiliyor' : 'Gönder'}
+            title="Gönder"><Send size={17}/></button>
+        {error && <p role="alert">{error}</p>}
+    </form>;
     return <form onSubmit={submit}>
         <div className="ppq-actions" role="group" aria-label="Mesaj türü">
-            {Object.entries(categories).filter(([key]) => key !== 'UPDATE' || (project && data.admin))
-                .map(([key, [label, Icon]]) => <button key={key} type="button" className="ppq-btn"
-                    aria-pressed={category === key} disabled={busy || !!files.length && key === 'UPDATE'} onClick={() => setCategory(key)}>
+            {choices.map(([key, [label, Icon]]) => <button key={key} type="button" className="ppq-btn"
+                    aria-pressed={category === key} disabled={busy} onClick={() => setCategory(key)}>
                     <Icon size={15}/>{label}
                 </button>)}
         </div>
-        {shared && <p className="ppq-public"><LockKeyhole size={16}/>Yalnızca proje ekibi ve Atölye yöneticileri görür. Şirketle paylaşmak için güncel sürüme not ekle.</p>}
         <textarea rows={3} maxLength={5000} value={body} aria-label="Mesaj metni" disabled={busy}
-            placeholder={prompt || (project ? 'Ekibe mesaj yaz…' : 'Mesajını yaz…')}
+            placeholder={prompt || 'Mesajını yaz…'}
             onChange={e => setBody(e.target.value)}/>
         {error && <p role="alert">{error}</p>}
         <div className="ppq-send">
-            {!shared && <Attachment files={files} onChange={setFiles} disabled={busy} multiple={false}/>}
-            <button type="submit" disabled={busy || (!body.trim() && !files.length)} className="ppq-btn ppq-primary">
-                <Send size={15}/>{busy ? 'Gönderiliyor…' : shared ? 'Güncellemeyi paylaş' : 'Gönder'}
+            <Attachment files={files} onChange={setFiles} disabled={busy} multiple={false}/>
+            <button type="submit" disabled={sendDisabled} className="ppq-btn ppq-primary">
+                <Send size={15}/>{busy ? 'Gönderiliyor…' : 'Gönder'}
             </button>
         </div>
     </form>;

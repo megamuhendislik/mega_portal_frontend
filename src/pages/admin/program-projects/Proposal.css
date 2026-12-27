@@ -10,7 +10,7 @@
     min-width: 0;
 }
 .ppq-title,
-.ppq :is(h3, .ppq-tag, .ppq-btn, .ppq-actions, .ppq-upload, .ppq-file, .ppq-tip, .ppq-public, .ppq-sharing, .ppq-send) {
+.ppq :is(h3, .ppq-tag, .ppq-btn, .ppq-actions, .ppq-upload, .ppq-file, .ppq-tip, .ppq-sharing, .ppq-send) {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -277,7 +277,6 @@
     .ppq-thread form .ppq-actions svg { display: none; }
     .ppq-thread .ppq-send .ppq-btn { padding-inline: 8px; gap: 5px; }
 }
-.ppq .ppq-public { font-size: 13px; background: #fff5de; color: #794a0f; border-radius: 8px; padding: 10px; }
 .ppq-messages article { display: grid; gap: 7px; padding: 15px 0 15px 45px; position: relative; }
 .ppq-messages article + article { border-top: 1px solid var(--ppq-line); }
 .ppq-messages article > div { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }

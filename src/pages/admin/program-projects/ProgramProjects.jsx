@@ -228,7 +228,7 @@ function Board({user, disableProjectBoard}) {
                 ...(payload instanceof FormData && {headers:{'Content-Type':undefined}, timeout:300000}),
             });
             await reload();
-            notice.success({ key:'program-action', content:success || 'Kaydedildi.', duration:2 });
+            if (success !== null) notice.success({ key:'program-action', content:success || 'Kaydedildi.', duration:2 });
             return response.data;
         } catch (err) {
             if ([403,409].includes(err.response?.status)) await reload();
@@ -251,7 +251,7 @@ function Board({user, disableProjectBoard}) {
         <ArrowLeft size={16}/>Panoya dön
     </button>;
     const detail = item && (kind === 'projects'
-        ? <ProjectDetail key={[item.id, data.admin, item.private].join('-')} {...props} item={item} back={back}/>
+        ? <ProjectDetail key={[item.id, data.admin, item.private].join('-')} {...props} item={item} back={back} reload={reload}/>
         : <div className="pp-pane">{back}<Detail key={kind + item.id} {...props} item={item}/></div>);
     return <ConfigProvider theme={theme}>
     <div className="pp" ref={heading} tabIndex={-1}>

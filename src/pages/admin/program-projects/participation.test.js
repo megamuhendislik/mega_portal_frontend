@@ -49,12 +49,12 @@ test('Sistem admini ekip ve öneriden başvurabilir, özel yönetim işlemlerini
         assert.doesNotMatch(internal, /Ekibe başvur|Başvurun onay bekliyor|Ekibi düzenle|Yönetici incelemesi/);
         assert.match(render({...data, admin:true}), /Ekibi düzenle|Yönetici incelemesi/);
     }
-    const thread = admin => renderToStaticMarkup(createElement(Thread, {project:4, data:{...data, admin}}));
-    assert.match(thread(true), /Ekip güncellemesi/);
-    assert.doesNotMatch(thread(false), /Ekip güncellemesi|Şirket güncellemesi/);
-    assert.match(thread(false), /aria-label="Mesaj türü"/);
-    assert.match(thread(false), /Ekibe mesaj yaz/);
-    const privateThread = renderToStaticMarkup(createElement(Thread, {proposal:4, data}));
+    const privateThread = renderToStaticMarkup(createElement(Thread, {proposal:6, data:{...data, messages:[
+        {id:1, project:4, category:'COMMENT', body:'Ekibin mesajı'},
+        {id:2, proposal:6, category:'COMMENT', body:'Öneriye özel yanıt'},
+    ]}}));
+    assert.match(privateThread, /aria-label="Mesaj türü"/);
+    assert.match(privateThread, /Öneriye özel yanıt/);
     assert.match(privateThread, /Mesajını yaz/);
-    assert.doesNotMatch(privateThread, /Ekibe mesaj yaz|Ekip güncellemesi/);
+    assert.doesNotMatch(privateThread, /Ekibe mesaj yaz|Ekip güncellemesi|Ekibin mesajı/);
 });

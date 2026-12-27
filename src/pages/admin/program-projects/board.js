@@ -41,6 +41,7 @@ export function memberRoles(team, id) {
 export const noteId = (kind, id) => 'pp-board-' + kind + '-' + id;
 export const byId = (items, id) => items.find(x => x.id === id);
 export const isThreadMessage = message => ['COMMENT', 'FEEDBACK', 'THANKS', 'UPDATE'].includes(message.category);
+export const isCardImage = name => /^proje-ekrani-[a-z0-9-]+\.png$/i.test(name);
 export const nameOf = (data, id) => byId(data.people, id)?.name || 'Pasif üye';
 export function departmentNames(data, project) {
     return (project?.departments || []).map(id => byId(data.departments || [], id)?.name || 'Pasif departman');
@@ -57,7 +58,7 @@ export function projectScreens(data, project) {
     let ids = project.screen_ids;
     if (admin && !Object.hasOwn(project, 'screen_ids')) {
         // Eski API için yalnızca ayrılmış kapak eklerini kullan. Boş listeyi geçersiz kılma.
-        ids = comments.filter(m => /^proje-ekrani-[a-z0-9-]+\.png$/i.test(m.filename)).map(m => m.id);
+        ids = comments.filter(m => isCardImage(m.filename)).map(m => m.id);
     }
     if (!Array.isArray(ids)) return [];
     return [...new Set(ids)].filter(id => Number.isSafeInteger(id) && id > 0).map(id => {

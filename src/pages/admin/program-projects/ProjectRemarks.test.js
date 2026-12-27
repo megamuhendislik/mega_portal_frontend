@@ -11,7 +11,7 @@ test('Proje özeti, yorum ve özel görüşme farklı yetkilere göre gösterili
     const item = { id: 9, title: 'Analiz', status: 'ACTIVE', purpose: 'Alanı belirler.', inputs: 'Özel girdi', outputs: 'Havza' };
     const sample = { project: 9, author: 'Test', created_at: '2026-12-25T12:45:00Z' };
     const data = {
-        company: true, admin: false, me: 1, applications: [], tasks: [], teams: [], proposals: [], releases: [], progress: {}, people: [],
+        company: true, admin: false, me: 1, applications: [], tasks: [], teams: [], releases: [], progress: {}, people: [],
         messages: [
             { ...sample, id: 1, category: 'REMARK', body: 'İlk yorum' },
             { ...sample, id: 2, category: 'REMARK', body: 'İkinci yorum' },
@@ -19,7 +19,12 @@ test('Proje özeti, yorum ve özel görüşme farklı yetkilere göre gösterili
             { ...sample, id: 4, category: 'COMMENT', body: 'Özel görüşme metni' },
             { ...sample, id: 5, category: 'ARCHIVED', body: 'Eski ekran' },
             { ...sample, id: 6, category: 'UPDATE', body: 'İç durum güncellemesi' },
+            { ...sample, id: 7, category: 'FEEDBACK', body: 'Metrajı kontrol edelim', is_pinned: true },
+            { ...sample, id: 8, category: 'THANKS', body: 'Teşekkürler', mine: true },
+            { ...sample, id: 9, project:null, proposal:7, category:'COMMENT', body:'Özel öneri yazışması' },
+            { ...sample, id: 10, category:'COMMENT', body:'Kart görseli açıklaması', filename:'proje-ekrani-deneme.png' },
         ],
+        proposals: [{id:7, title:'Bağlı fikir', project:9, status:'ACCEPTED', private:true}],
     };
     const render = (project, options) => renderToStaticMarkup(createElement(ProjectDetail, {
         item: { ...item, ...project }, data: { ...data, ...options },
@@ -71,6 +76,7 @@ test('Proje özeti, yorum ve özel görüşme farklı yetkilere göre gösterili
             assert.match(view, /Analiz görsellerini büyüt.*Görsel yükleniyor.*2 görsel/s);
             assert.doesNotMatch(view, /Projeyi düzenle|Proje ekibini düzenle|Görüşmeler|Proje takibi|Yorum yap|Yorum yaz|Görevler|görev tamamlandı/);
             assert.doesNotMatch(view, /Girdiler|Özel girdi|Çıktılar|Havza|İlk yorum|Ekip görevi|Özel görüşme metni|Eski ekran|İç durum güncellemesi/);
+            assert.doesNotMatch(view, /Ekip sohbeti|Sabitlenen mesaj|Metrajı kontrol edelim|Teşekkürler|Özel öneri yazışması/);
             assert.doesNotMatch(view, /Sürüm geçmişi|Test notu|Eski not|Diğer proje|Tekrarlı not|Özel teklif|example\.org|Sürüm notu paylaş/);
         }
         for (const changes of [{published:false}, {screen_ids:[]}, {screen_ids:undefined}]) {
@@ -108,8 +114,16 @@ test('Proje özeti, yorum ve özel görüşme farklı yetkilere göre gösterili
         assert.match(html, /Özel girdi/);
         assert.match(html, /Havza/);
         assert.match(html, /Yorum yaz/);
-        assert.match(html, /İkinci yorum.*İlk yorum/s);
+        assert.match(html, /Ekip sohbeti.*Sabitlenen mesaj.*Metrajı kontrol edelim.*role="log".*İlk yorum.*İkinci yorum.*Özel görüşme metni.*Teşekkürler.*Ekibe mesaj yaz/s);
+        assert.equal(html.match(/role="log"/g).length, 1);
+        assert.equal(html.match(/<textarea/g).length, 1);
         assert.equal(html.match(/İlk yorum/g).length, 1);
-        assert.doesNotMatch(html, /Başka proje|Eski ekran/);
+        assert.doesNotMatch(html, /Başka proje|Eski ekran|Özel öneri yazışması|Kart görseli açıklaması|>Görüşmeler</);
     }
+    assert.match(ready, /Sabitlemeyi kaldır/);
+    assert.match(ready, /Mesajı sabitle/);
+    assert.doesNotMatch(render({private:true, can_read_remarks:true}), /Mesajı sabitle|Sabitlemeyi kaldır/);
+    const empty = render({private:true, can_read_remarks:true}, {messages:[]});
+    assert.match(empty, /Henüz mesaj yok/);
+    assert.doesNotMatch(empty, /Sabitlenen mesaj/);
 });

@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import { FileText, Paperclip, X } from 'lucide-react';
 import { attachmentError, attachmentTypes } from './attachments';
+import { isCardImage } from './board';
 import './Proposal.css';
 
 function Thumbnail({ file }) {
@@ -19,11 +20,13 @@ function sizeText(bytes) {
         : (bytes / 1024 / 1024).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' MB';
 }
 
-export default function Attachment({ files, onChange, disabled, multiple = true }) {
+export default function Attachment({ files, onChange, disabled, multiple = true, teamChat = false }) {
     const picker = useRef(null);
     const warning = useRef(null);
     const hint = useId();
-    const error = attachmentError(files, multiple);
+    const error = teamChat && files.some(f => isCardImage(f.name))
+        ? 'Bu dosya adı kart görsellerine ayrılmış. Adını değiştirip tekrar ekle.'
+        : attachmentError(files, multiple);
     // Seçim geçersiz olsa da listede kalır. Form eksik ekle gönderilemez.
     useLayoutEffect(() => {
         picker.current.setCustomValidity(error);
@@ -51,10 +54,11 @@ export default function Attachment({ files, onChange, disabled, multiple = true 
             }}/>
         {(multiple || !files.length) && <>
             <button className="ppq-btn" type="button" disabled={disabled} aria-describedby={hint}
+                aria-label="Dosya ekle" title="Dosya ekle (50 MB)"
                 onClick={() => picker.current.click()}>
-                <Paperclip size={16} aria-hidden="true"/>Dosya ekle
+                <Paperclip size={teamChat ? 18 : 16} aria-hidden="true"/>{!teamChat && 'Dosya ekle'}
             </button>
-            <small id={hint}>Ekran görüntüsü yapıştır veya görsel, PDF, Word, Excel, video seç. {multiple ? 'Toplam' : 'En fazla'} 50 MB.</small>
+            <small id={hint} hidden={teamChat}>Ekran görüntüsü yapıştır veya görsel, PDF, Word, Excel, video seç. {multiple ? 'Toplam' : 'En fazla'} 50 MB.</small>
         </>}
         <ul aria-live="polite" aria-label="Seçilen dosyalar">
             {files.map((file, index) => <li key={index} className="ppq-file">

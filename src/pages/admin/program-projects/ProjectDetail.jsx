@@ -3,15 +3,15 @@ import { Button, Dropdown, Input, Modal } from 'antd';
 import {
     ArrowDown, ArrowDownUp, ArrowUp, BadgeCheck, BookOpen, Bug, Building2, CalendarDays, Check, ChevronDown, Circle, CircleCheck,
     ChevronRight, CircleDashed, CircleDot, ClipboardList, ExternalLink, GitBranch, KeyRound, LayoutPanelTop, ListChecks,
-    FileInput, FileOutput, LifeBuoy, Lightbulb, LockKeyhole, MessageSquareText, MessagesSquare, Pencil, Pin, Plus, RotateCcw, Search, UserPlus, Users,
+    FileInput, FileOutput, LifeBuoy, Lightbulb, LockKeyhole, MessageSquareText, Pencil, Pin, Plus, RotateCcw, Search, UserPlus, Users,
 } from 'lucide-react';
 import { formatIstanbulDate, formatIstanbulTime } from '../../../utils/dateUtils';
-import { DownloadFile, Thread } from './Proposal';
+import { DownloadFile } from './Proposal';
 import ProjectCover from './ProjectCover';
-import { byId, canEditRequests, departmentNames, initials, isPendingIdea, isThreadMessage, labels, memberRoles, progressFor, projectScreens, projectVersion, proposalKindLabel, roleNames } from './board';
+import { byId, canEditRequests, departmentNames, initials, isPendingIdea, labels, memberRoles, progressFor, projectScreens, projectVersion, proposalKindLabel, roleNames } from './board';
 import JoinRequest from './JoinRequest';
 import RolePicker from './RolePicker';
-import ProjectRemarks from './ProjectRemarks';
+import ProjectChat from './ProjectChat';
 import { ProjectGallery } from './ProjectScreen';
 import './ProjectDetail.css';
 
@@ -445,26 +445,24 @@ export function ApplicationEditor({ item, data, run, onClose }) {
     </Editor>;
 }
 
-function ProjectActions({ item, data, apply, edit, comment }) {
+function ProjectActions({ item, data, apply, edit, openChat }) {
     const ready = item.status === 'DONE';
     const pending = data.applications.some(entry => entry.applicant === data.me && entry.status === 'PENDING'
         && entry.kind === 'ACCESS' && entry.project === item.id);
     const request = kind => () => apply({ project: item.id, kind });
     const suggest = () => edit('proposals', { project: item.id, kind: 'IMPROVE' });
-    const items = [
-        { key: 'comment', label: 'Yorum yap', icon: <MessageSquareText size={16}/>, onClick: () => comment.current?.focus() },
-    ];
+    const items = [];
     if (ready && webLink(item.guide_url)) items.push({
         key: 'guide', icon: <BookOpen size={16}/>,
         label: <a href={item.guide_url} target="_blank" rel="noopener noreferrer">Kullanım kılavuzu</a>,
     });
     if (ready && data.me) items.push(
-        { type: 'divider' },
+        ...(items.length ? [{ type: 'divider' }] : []),
         { key: 'support', label: 'Destek iste', icon: <LifeBuoy size={16} />, onClick: request('SUPPORT') },
         { key: 'bug', label: 'Hata bildir', icon: <Bug size={16} />, onClick: request('BUG') },
     );
     if (data.admin) items.push(
-        { type: 'divider' },
+        ...(items.length ? [{ type: 'divider' }] : []),
         { key: 'edit', label: 'Projeyi düzenle', icon: <Pencil size={16}/>, onClick: () => edit('projects', item) },
     );
     return <div className="ppd-actions ppd-project-actions">
@@ -478,9 +476,10 @@ function ProjectActions({ item, data, apply, edit, comment }) {
                     </Button>}
         </>}
         <Button className="pp-new-idea" icon={<Lightbulb size={16}/>} onClick={suggest}>Fikir öner</Button>
-        <Dropdown menu={{ items }} trigger={['click']} autoFocus>
+        {openChat && <Button icon={<MessageSquareText size={16}/>} onClick={openChat}>Yorum yaz</Button>}
+        {!!items.length && <Dropdown menu={{ items }} trigger={['click']} autoFocus>
             <Button aria-haspopup="menu">Diğer işlemler <ChevronDown size={14}/></Button>
-        </Dropdown>
+        </Dropdown>}
     </div>;
 }
 
@@ -575,8 +574,7 @@ function Team({ team, data, select, edit, item, internal, run }) {
     </aside>;
 }
 
-export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
-    const conversation = useRef(null);
+export function ProjectDetail({ item, data, run, edit, select, apply, back, reload }) {
     const comment = useRef(null);
     const [versionMode, setVersionMode] = useState(null);
     const internal = data.admin === true || item.private === true;
@@ -594,12 +592,9 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
     const editVersion = data.admin && Object.hasOwn(item, 'version_override') ? setVersionMode : null;
     const applications = data.applications.filter(entry => (data.admin || data.me === entry.applicant)
         && (entry.project === item.id || proposalIds.has(entry.proposal)));
-    function showConversation() {
-        const group = conversation.current;
-        if (!group) return;
-        group.open = true;
-        group.querySelector('summary').focus({ preventScroll: true });
-        group.scrollIntoView({ block: 'start', behavior: 'instant' });
+    function openChat() {
+        comment.current?.closest('.pp-chat')?.scrollIntoView({ block: 'center', behavior: 'instant' });
+        comment.current?.focus({preventScroll:true});
     }
 
     const sections = internal ? [
@@ -611,7 +606,7 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
             key: 'updates', label: 'Gelişmeler', icon: BadgeCheck, count: updates.length,
             children: <>
                 {!updates.length && <EmptySection icon={BadgeCheck} title="Henüz güncelleme yok">
-                    {data.admin && <Button onClick={showConversation}>Görüşmelere git</Button>}
+                    {data.admin && <Button onClick={openChat}>Sohbete git</Button>}
                 </EmptySection>}
                 {updates.map(entry => <article className="ppd-entry" key={entry.id}>
                     <div className="ppd-note">{entry.author} · {formatIstanbulDate(entry.created_at)}</div>
@@ -638,11 +633,6 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
                 </div>)}
             </>,
         },
-        {
-            key: 'conversation', label: 'Görüşmeler', icon: MessagesSquare,
-            count: data.messages.filter(m => isThreadMessage(m) && (m.project === item.id || proposalIds.has(m.proposal))).length,
-            children: <Thread project={item.id} data={data} run={run} />,
-        },
         applications.length > 0 && {
             key: 'applications', label: 'Başvurular', icon: UserPlus, count: applications.length,
             children: applications.map(entry => <ApplicationRow key={entry.id} item={entry} data={data} run={run} select={select} />),
@@ -656,7 +646,7 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
         <div className="ppd-toolbar">
             {back}
             {internal
-                ? <ProjectActions {...{ item, data, apply, edit, comment }} />
+                ? <ProjectActions {...{ item, data, apply, edit }} openChat={canRead && openChat} />
                 : <div className="ppd-actions ppd-project-actions">
                     <Button className="pp-new-idea" icon={<Lightbulb size={16} />} onClick={() => edit('proposals', { project: item.id, kind: 'IMPROVE' })}>
                         Fikir öner
@@ -722,10 +712,10 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back }) {
             {editVersion && versionMode && <VersionEditor {...{ item, version, run }} reset={versionMode === 'reset'}
                 onClose={() => setVersionMode(null)}/>}
             {internal ? <div className="ppd-workspace">
-                <ProjectRemarks key={item.id} {...{ item, data, run, canRead, comment }} />
+                {canRead && <ProjectChat key={item.id} {...{ item, data, run, comment, reload }} />}
                 <h3 className="pp-section-heading ppd-activity-title"><ListChecks size={20} aria-hidden="true"/>Proje takibi</h3>
                 {sections.map(({ key, label, icon: Icon, count, children }, index) =>
-                    <details className="ppd-group" key={key} ref={key === 'conversation' ? conversation : null} open={index === 0}>
+                    <details className="ppd-group" key={key} open={index === 0}>
                         <summary>
                             <Icon size={18} aria-hidden="true"/>
                             {label}

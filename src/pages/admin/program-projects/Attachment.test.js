@@ -42,4 +42,7 @@ test('Ek alanında ekran görüntüsü, dosya adı ve kaldırma kontrolleri yer 
     const invalid = render({ files: [image, { name: 'uzantısız', size: 1 }] });
     assert.match(invalid, /role="alert"/);
     assert.match(invalid, /aria-invalid="true"/);
+    const reserved = [new File(['test'], 'proje-ekrani-yeni.PNG')];
+    assert.match(render({files:reserved, teamChat:true, multiple:false}), /kart görsellerine ayrılmış/);
+    assert.doesNotMatch(render({files:reserved}), /role="alert"/);
 });
