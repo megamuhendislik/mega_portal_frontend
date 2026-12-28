@@ -158,14 +158,14 @@ const MainLayout = () => {
     };
 
     const navItems = [
+        // Günlük işlemler
         { path: '/', label: 'Ana Sayfa', icon: LayoutDashboard, permission: null },
         { path: '/admin/program-projects', label: 'Mega Atölye', icon: Layers3, projectBoard: true },
-        { path: '/profile', label: 'Profilim', icon: UserCog, permission: null },
-        { path: '/company-directory', label: 'Şirket Rehberi', icon: Contact, permission: null },
-        { path: '/employees', label: 'Çalışanlar', icon: Users, visibleWhen: u => hasPermission('PAGE_EMPLOYEES') || u?.is_manager || u?.has_team },
-        { path: '/organization-chart', label: 'Organizasyon Şeması', icon: Network, permission: 'PAGE_ORG_CHART' },
-
         { path: '/attendance', label: 'Mesai Takibi', icon: Clock, permission: null },
+        { path: '/requests', label: 'Talepler', icon: FileText, permission: null },
+        { path: '/calendar', label: 'Takvim', icon: Calendar, permission: null },
+
+        // Ekip ve raporlar
         {
             path: '/analytics',
             label: 'Ekip Analizi',
@@ -173,27 +173,32 @@ const MainLayout = () => {
             permission: null,
             visibleWhen: (u) => u?.is_manager || u?.has_team || hasPermission('SYSTEM_FULL_ACCESS'),
         },
-        { path: '/calendar', label: 'Takvim', icon: Calendar, permission: null },
-        { path: '/work-schedules', label: 'Çalışma Takvimleri', icon: CalendarRange, permission: 'PAGE_WORK_SCHEDULES' },
-
-
-
-        { path: '/requests', label: 'Talepler', icon: FileText, permission: null },
-        { path: '/feedback', label: 'Dilek ve Şikayetler', icon: MessageSquare, permission: null },
-        { path: '/substitute-management', label: 'Vekalet Yönetimi', icon: UserCog, permission: null, visibleWhen: (u) => u?.has_substitute_context || u?.is_manager || u?.user?.is_superuser },
+        { path: '/employees', label: 'Çalışanlar', icon: Users, visibleWhen: u => hasPermission('PAGE_EMPLOYEES') || u?.is_manager || u?.has_team },
         { path: '/reports', label: 'Raporlar', icon: Flag, permission: 'PAGE_REPORTS' },
         { path: '/accounting', label: 'Muhasebe Paneli', icon: Calculator, permission: 'PAGE_ACCOUNTING' },
-        { path: '/admin/service-control', label: 'Servis Yönetimi', icon: Monitor, permission: 'PAGE_SYSTEM_HEALTH' },
+
+        // Operasyon ve planlama
         { path: '/meal-orders', label: 'Yemek Sipariş', icon: Utensils, permission: 'PAGE_MEAL_ORDERS' },
+        { path: '/procurement', label: 'Tedarik Talepleri', icon: ShoppingCart, permission: 'PAGE_PROCUREMENT' },
         { path: '/health-reports', label: 'Sağlık Raporları', icon: HeartPulse, permission: 'PAGE_HEALTH_REPORTS' },
         { path: '/special-leaves', label: 'Özel İzinler', icon: HeartHandshake, permission: 'PAGE_SPECIAL_LEAVES' },
+        { path: '/substitute-management', label: 'Vekalet Yönetimi', icon: UserCog, permission: null, visibleWhen: (u) => u?.has_substitute_context || u?.is_manager || u?.user?.is_superuser },
+        { path: '/work-schedules', label: 'Çalışma Takvimleri', icon: CalendarRange, permission: 'PAGE_WORK_SCHEDULES' },
+
+        // Şirket, hesap ve destek
+        { path: '/company-directory', label: 'Şirket Rehberi', icon: Contact, permission: null },
+        { path: '/organization-chart', label: 'Organizasyon Şeması', icon: Network, permission: 'PAGE_ORG_CHART' },
+        { path: '/profile', label: 'Profilim', icon: UserCog, permission: null },
+        { path: '/feedback', label: 'Dilek ve Şikayetler', icon: MessageSquare, permission: null },
+        { path: '/help', label: 'Yardım', icon: BookOpen, permission: null },
+
+        // Yönetim ve bakım
+        { path: '/program-management', label: 'Program Yönetimi', icon: Package, permission: 'PAGE_PROGRAM_MANAGEMENT' },
         { path: '/admin/system-messages', label: 'Sistem Mesajları', icon: Megaphone, permission: 'PAGE_SYSTEM_MESSAGES' },
+        { path: '/admin/service-control', label: 'Servis Yönetimi', icon: Monitor, permission: 'PAGE_SYSTEM_HEALTH' },
         { path: '/admin/system-health', label: 'Sistem Sağlığı', icon: Shield, permission: 'PAGE_SYSTEM_HEALTH' },
         { path: '/system-data-management', label: 'Veri Yönetimi', icon: Database, permission: 'PAGE_DATA_MANAGEMENT' },
         { path: '/debug/attendance', label: 'Debug', icon: Database, permission: 'PAGE_DEBUG' },
-        { path: '/program-management', label: 'Program Yönetimi', icon: Package, permission: 'PAGE_PROGRAM_MANAGEMENT' },
-        { path: '/procurement', label: 'Tedarik Talepleri', icon: ShoppingCart, permission: 'PAGE_PROCUREMENT' },
-        { path: '/help', label: 'Yardım', icon: BookOpen, permission: null },
     ];
 
     // Admin bypass — Django superuser VEYA backend is_admin flag (SYSTEM_ADMIN role / SYSTEM_FULL_ACCESS)
@@ -340,15 +345,18 @@ const MainLayout = () => {
                 </div>
 
                 {/* Navigation Links */}
-                <nav className="flex-1 overflow-y-auto py-6 px-4 space-y-1.5 scrollbar-thin scrollbar-thumb-slate-800 scrollbar-track-transparent relative z-10">
+                <nav aria-label="Ana menü" className="flex-1 overflow-y-auto py-4 px-4 space-y-1 scrollbar-thin scrollbar-thumb-slate-800 scrollbar-track-transparent relative z-10">
                     {filteredNavItems.map((item) => {
                         const isActive = location.pathname === item.path;
                         return (
                             <Link
                                 key={item.path}
                                 to={item.path}
+                                aria-current={isActive ? 'page' : undefined}
+                                aria-label={item.label}
+                                title={!isSidebarOpen && !isMobile ? item.label : undefined}
                                 className={clsx(
-                                    "group flex items-center px-3.5 py-3.5 rounded-xl transition-all duration-300 relative overflow-hidden",
+                                    "group flex items-center px-3.5 py-3 rounded-xl transition-all duration-300 relative overflow-hidden",
                                     isActive
                                         ? "bg-gradient-to-r from-blue-600/90 to-indigo-600/90 text-white shadow-lg shadow-blue-900/20 ring-1 ring-white/10"
                                         : "text-slate-400 hover:bg-white/5 hover:text-white"
@@ -381,7 +389,7 @@ const MainLayout = () => {
                         <Link
                             to="/profile?tab=notifications"
                             title="Telegram bildirimlerini bağla"
-                            className="group flex items-center px-3.5 py-3.5 rounded-xl transition-all duration-300 text-slate-400 hover:bg-white/5 hover:text-white"
+                            className="group flex items-center px-3.5 py-3 rounded-xl transition-all duration-300 text-slate-400 hover:bg-white/5 hover:text-white"
                         >
                             <Send
                                 size={22}
