@@ -160,10 +160,10 @@ const MainLayout = () => {
     const navItems = [
         // Günlük işlemler
         { path: '/', label: 'Ana Sayfa', icon: LayoutDashboard, permission: null },
-        { path: '/admin/program-projects', label: 'Mega Atölye', icon: Layers3, projectBoard: true },
         { path: '/attendance', label: 'Mesai Takibi', icon: Clock, permission: null },
         { path: '/requests', label: 'Talepler', icon: FileText, permission: null },
         { path: '/calendar', label: 'Takvim', icon: Calendar, permission: null },
+        { path: '/admin/program-projects', label: 'Mega Atölye', icon: Layers3, projectBoard: true },
 
         // Ekip ve raporlar
         {

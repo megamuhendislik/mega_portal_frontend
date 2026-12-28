@@ -27,7 +27,7 @@ test('Sol menü günlük işlemleri önde tutar ve sadece yetkili bağlantılar�
 
     const daily = ['/', '/attendance', '/requests', '/calendar'];
     const workshop = '/admin/program-projects';
-    const withWorkshop = ['/', workshop, ...daily.slice(1)];
+    const withWorkshop = [...daily, workshop];
     const basic = links({});
     assert.deepEqual(basic.slice(0, daily.length), daily);
     assert.ok(!basic.includes(workshop) && !basic.includes('/analytics') && !basic.includes('/employees'));
@@ -38,7 +38,7 @@ test('Sol menü günlük işlemleri önde tutar ve sadece yetkili bağlantılar�
     assert.deepEqual(links({}, ['PAGE_ACCOUNTING', 'PAGE_REPORTS']).slice(4, 6), ['/reports', '/accounting']);
     assert.ok(!links({is_admin:true}).includes(workshop));
     const admin = links({is_admin:true, program_projects_enabled:true, program_projects_manager:true});
-    assert.deepEqual(admin.slice(0, withWorkshop.length), withWorkshop);
+    assert.deepEqual(admin.slice(0, withWorkshop.length + 1), [...withWorkshop, '/analytics']);
     assert.equal(new Set(admin).size, admin.length);
     assert.deepEqual(admin.slice(-3), ['/admin/system-health', '/system-data-management', '/debug/attendance']);
 });
