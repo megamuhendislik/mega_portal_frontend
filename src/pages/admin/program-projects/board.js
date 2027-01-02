@@ -1,3 +1,5 @@
+import { shareLabels } from './shares.js';
+
 export const labels = {
     PLANNED: 'Planlandı', ACTIVE: 'Geliştiriliyor', TESTING: 'Testte', DONE: 'Hazır', PAUSED: 'Beklemede',
     NEW: 'Yeni', REVIEW: 'İncelemede', ACCEPTED: 'Kabul edildi', DECLINED: 'Reddedildi',
@@ -12,7 +14,8 @@ export const isPendingIdea = idea => idea.status === 'NEW' || idea.status === 'R
 export function pendingRequestCount(data) {
     const pending = data.applications.filter(item =>
         item.status === 'PENDING' && (data.admin || item.applicant === data.me));
-    return pending.length + (canEditRequests(data) ? data.proposals.filter(isPendingIdea).length : 0);
+    const shares = (data.projects || []).filter(item => item.share?.review_pending);
+    return pending.length + (canEditRequests(data) ? data.proposals.filter(isPendingIdea).length + shares.length : 0);
 }
 
 export function boardDrawer(section, data) {
@@ -100,6 +103,9 @@ export function matching(data, kind, search, status, {department, team:teamId} =
         if (!term) return true;
         const team = kind === 'teams' ? record : byId(data.teams, record.team ?? project?.team);
         const values = [record.title, record.purpose, record.description, record.program_name, project?.title, team?.name,
+            shareLabels[record.share_kind || project?.share?.kind], project?.share?.filename,
+            project?.share && byId(data.people, project.share.author)?.name,
+            project?.share?.source_project && byId(data.projects, project.share.source_project)?.title,
             ...departmentNames(data, project),
             ...(team?.members || []).map(id => nameOf(data, id)), ...Object.values(team?.roles || {}),
             ...(record.authors || []).map(id => nameOf(data, id))];

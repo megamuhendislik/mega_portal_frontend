@@ -1,0 +1,108 @@
+.pps-shelf, .pps-shelf > div, .pps-shelf button, .pps-options button, .pps-preview-tools, .pps-file, .pps-team summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.pps-shelf { justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 4px 0 18px; }
+.pps-shelf > div { flex-wrap: wrap; gap: 5px 18px; }
+.pps-shelf > div button {
+    color: #50657d;
+    min-height: 40px;
+    font-size: 13.5px;
+    font-weight: 550;
+    border-bottom: 2px solid transparent;
+}
+.pps-shelf > div button span { font-size: 12px; font-variant-numeric: tabular-nums; }
+.pps-shelf > div button:hover, .pps-shelf > div button[aria-pressed=true] { color: var(--action); border-color: currentColor; }
+.pps-shelf .pp-alt { color: #1947ac; background: #f3f7ff; border-color: #bccdf2; }
+.pp :is(.pp-note,.ppd-overview)[data-share=MARKDOWN] { --sheet: #e3f1fd; --tape: #8ebee9; }
+.pp :is(.pp-note,.ppd-overview)[data-share=CLAUDE_SKILL] { --sheet: #f9eae0; --tape: #e0a07d; --accent: #914b23; --wash: #fff7f0; }
+.pp :is(.pp-note,.ppd-overview)[data-share=SHOWCASE] { --sheet: #def2ec; --tape: #86c4af; --accent: #246a55; --wash: #f1faf7; }
+.ppd-overview[data-share] .ppd-description { grid-column: 1 / -1; }
+.pps-related {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: start;
+    flex-direction: column;
+    gap: 8px;
+    border-top: 1px solid #213c5b25;
+    padding-top: 12px;
+    font-size: 13px;
+}
+.pps-related .ppq-btn { overflow-wrap: anywhere; white-space: normal; min-width: 0; max-width: 100%; }
+.pps-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    color: #172840;
+    padding: 12px 5px;
+}
+.pps-form label:not(.ant-checkbox-wrapper), .pps-field, .pps-visibility { display: grid; gap: 6px; font-weight: 590; }
+.pps-form :is(input,textarea,.ant-select), .pps-form small, .pps-related small, .pps-hint {
+    font-weight: 400;
+}
+.pps-form small, .pps-related small, .pps-hint { color: #53667f; font-size: 13px; line-height: 1.5; }
+.pps-hint { margin: -8px 0 0; }
+.pps-form .pps-field > label { display: flex; align-items: baseline; flex-wrap: wrap; }
+.pps-options { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+.pps-options button {
+    cursor: pointer;
+    padding: 13px 10px;
+    border-radius: 10px;
+    font-size: 14px;
+    color: #3a5068;
+    border: 1px solid #d9e1ec;
+    background: white;
+    font-weight: 580;
+    justify-content: center;
+}
+.pps-options button:is(:hover,[aria-pressed=true]) { color: #194dbf; border-color: #7299eb; background: #f1f6ff; }
+.pps-team { border-block: 1px solid #dfe5ef; padding: 10px 0; }
+.pps-team summary { font-weight: 570; min-height: 32px; cursor: pointer; }
+.pps-team summary::-webkit-details-marker { display: none; }
+.pps-team summary span { margin-left: auto; color: #516985; font-size: 13px; }
+.pps-team summary::after { content: '+'; font-size: 19px; color: #2853a5; }
+.pps-team[open] summary::after { content: '−'; }
+.pps-team > :not(summary) { margin-top: 10px; }
+.pps-team small { display: block; }
+.pps-file, .pps-preview-tools { flex-wrap: wrap; }
+.pps-file {
+    border-radius: 10px;
+    border: 1px dashed #a8bacc;
+    background: #f7f9fc;
+    padding: 12px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+.pps-file > span { flex: 1; }
+.pps-file small { flex-basis: 100%; }
+.pps-form [role=alert] { margin: 0; color: #a12f43; font-size: 13px; }
+.pps-source {
+    max-height: 56dvh;
+    padding: 16px;
+    margin: 14px 0;
+    color: #172840;
+    background: #f6f8fa;
+    border: 1px solid #dce5f0;
+    border-radius: 10px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow-y: auto;
+    font: 13px/1.65 ui-monospace, monospace;
+}
+.pps-form :is(summary, button):focus-visible, .pps-source:focus-visible { outline: 2px solid #2459dc; outline-offset: 2px; }
+@media (max-width: 560px) {
+    .pps-options button { flex-direction: column; font-size: 12px; gap: 4px; padding: 10px 3px; }
+    .pps-options button svg + svg { display: none; }
+}
+@container workshop (max-width: 695px) {
+    .pps-shelf > div { gap: 4px 15px; }
+    .pps-shelf > div button { font-size: 13px; min-height: 34px; }
+    .pps-shelf .pp-alt { width: 100%; }
+}
+@container workshop (max-width: 520px) {
+    .pps-shelf > div { width: 100%; justify-content: space-between; gap: 4px 10px; }
+    .pps-shelf > div button { justify-content: center; gap: 6px; }
+    .pps-shelf > div button:nth-child(-n+3) { flex: 1 0 26%; }
+    .pps-shelf > div button:nth-child(n+4) { flex: 1 0 40%; }
+}

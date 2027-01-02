@@ -13,6 +13,8 @@ import JoinRequest from './JoinRequest';
 import RolePicker from './RolePicker';
 import ProjectChat from './ProjectChat';
 import { ProjectGallery } from './ProjectScreen';
+import ShareDetail from './ShareDetail';
+import { shareLabels } from './shares';
 import './ProjectDetail.css';
 
 const taskStatus = { TODO: 'Sırada', DOING: 'Yapılıyor', DONE: 'Tamamlandı' };
@@ -389,6 +391,10 @@ function RequestList({ data, run, select, edit, inbox }) {
         ? data.proposals.filter(idea => byStatus(isPendingIdea(idea) ? 'PENDING' : idea.status)
             && matches(idea.title, idea.description, authors(idea), byId(data.projects, idea.project)?.title))
         : [];
+    const shares = inbox && (filter === 'ALL' || filter === 'SHARE') && byStatus('PENDING')
+        ? (data.projects || []).filter(p => p.share?.review_pending && matches(p.title, p.purpose, person(data, p.share.author)))
+        : [];
+    const count = applications.length + ideas.length + shares.length;
     const filtered = term || filter !== 'ALL' || status !== initialStatus;
     return <section className={inbox ? 'ppd ppd-requests ppd-inbox' : 'ppd ppd-requests'}>
         <div className="ppd-actions ppd-request-filters">
@@ -404,24 +410,32 @@ function RequestList({ data, run, select, edit, inbox }) {
             {inbox && <select aria-label="Talep türü" value={filter} onChange={event => setFilter(event.target.value)}>
                 <option value="ALL">Tüm türler</option>
                 <option value="IDEA">Öneriler</option>
+                <option value="SHARE">Paylaşım talepleri</option>
                 {Object.entries(requests).map(([kind, [label]]) => <option key={kind} value={kind}>{label}</option>)}
             </select>}
         </div>
         <div className="ppd-spread ppd-results">
-            <span role="status">{applications.length + ideas.length} {inbox ? 'talep' : 'başvuru'}</span>
+            <span role="status">{count} {inbox ? 'talep' : 'başvuru'}</span>
             {filtered && <button type="button" className="ppd-link"
                 onClick={() => { setSearch(''); setFilter('ALL'); setStatus(initialStatus); }}>Filtreleri temizle</button>}
             {!filtered && inbox && <span>Yalnızca Atölye yöneticileri görebilir.</span>}
         </div>
-        {!applications.length && !ideas.length && <p className="ppd-no-requests">
+        {!count && <p className="ppd-no-requests">
             {filtered ? 'Eşleşen talep yok' : inbox ? 'Bekleyen talep yok' : 'Henüz başvuru yok'}
         </p>}
+        {!!shares.length && <h3>Paylaşım talepleri <span className="pp-count">{shares.length}</span></h3>}
+        {shares.map(p => <article key={'share-'+p.id} className="ppd-entry ppd-request">
+            <RequestHeading source={p} onOpen={() => select('projects',p.id)} kind={shareLabels[p.share.kind]}
+                status="PENDING" label="İnceleme bekliyor" owner={person(data, p.share.author)} created={p.share.created_at}/>
+            <RequestText text={p.purpose}/>
+            <Button onClick={() => select('projects',p.id)}>Paylaşımı incele</Button>
+        </article>)}
         {inbox && !!applications.length && <h3>Başvurular <span className="pp-count">{applications.length}</span></h3>}
         {applications.map(item => <ApplicationRow key={'app-' + item.id} {...{item, data, run, select, inbox}}/>)}
         {!!ideas.length && <h3>Öneriler <span className="pp-count">{ideas.length}</span></h3>}
         {ideas.map(idea => <article key={'idea-' + idea.id} className="ppd-entry ppd-request">
             <RequestHeading source={idea} onOpen={() => select('proposals', idea.id)}
-                project={byId(data.projects, idea.project)} kind={proposalKindLabel(idea.kind)}
+                project={byId(data.projects, idea.project)} kind={shareLabels[idea.share_kind] || proposalKindLabel(idea.kind)}
                 status={idea.status} label={labels[idea.status]} owner={authors(idea)} created={idea.created_at}/>
             <RequestText text={idea.description}/>
             <footer className="ppd-actions">
@@ -616,7 +630,7 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back, relo
                 {!proposals.length && <EmptySection icon={Lightbulb} title="Bu proje için henüz fikir paylaşılmadı" />}
                 {proposals.map(p => <div key={p.id} className="ppd-entry">
                     <button className="ppd-link" onClick={() => select('proposals', p.id)}>{p.title}</button>
-                    <div className="ppd-note">{proposalKindLabel(p.kind)} · {p.supports} destek</div>
+                    <div className="ppd-note">{shareLabels[p.share_kind] || proposalKindLabel(p.kind)} · {p.supports} destek</div>
                 </div>)}
             </>,
         },
@@ -645,18 +659,18 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back, relo
         <div className="ppd-board">
             <div className="ppd-intro">
                 <div className="ppd-lane-header">
-                    <span className="pp-section-heading"><LayoutPanelTop size={20} aria-hidden="true"/>Proje özeti</span>
+                    <span className="pp-section-heading"><LayoutPanelTop size={20} aria-hidden="true"/>{item.share ? 'Çalışma özeti' : 'Proje özeti'}</span>
                     <span className="ppd-note ppd-visibility">
                         {!item.published && <LockKeyhole size={14} aria-hidden="true"/>}
-                        {item.published
+                        {item.share?.review_pending ? 'İnceleme bekliyor' : item.published
                             ? data.company ? 'Şirket panosu' : 'Şirket panosu için seçildi'
                             : data.company ? 'Ekibe özel' : 'Yalnızca yöneticiler'}
                     </span>
                 </div>
-                <div className="ppd-paper ppd-overview" data-status={item.status}>
+                <div className="ppd-paper ppd-overview" data-status={item.status} data-share={item.share?.kind}>
                     <div className="ppd-description">
                         <div className="ppd-actions">
-                            <span className="ppd-pill" data-state={item.status}>{item.status === 'DONE' && <Check size={14} />}{labels[item.status]}</span>
+                            <span className="ppd-pill" data-state={item.status}>{item.status === 'DONE' && <Check size={14} />}{shareLabels[item.share?.kind] || labels[item.status]}</span>
                             {editVersion
                                 ? <button className="ppd-version" type="button" onClick={() => editVersion('manual')}
                                     title="Atölye sürümünü düzenle" aria-haspopup="dialog">
@@ -669,11 +683,12 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back, relo
                             <Building2 size={16} aria-hidden="true"/>
                             <span><span className="sr-only">İlgili departmanlar </span>{departments.join(' · ')}</span>
                         </p>}
-                        <h3>Ne yapar?</h3>
+                        <h3>{item.share ? 'Ne işe yarıyor?' : 'Ne yapar?'}</h3>
                         <p className="ppd-purpose">{item.purpose}</p>
                     </div>
                     {screens.length ? <ProjectGallery screens={screens} title={item.title}/> :
-                        <div className="ppd-drawing"><ProjectCover id={item.id} title={item.title}/></div>}
+                        !item.share && <div className="ppd-drawing"><ProjectCover id={item.id} title={item.title}/></div>}
+                    <ShareDetail {...{item, data, edit, select}}/>
                     {internal && (inputs || item.outputs) && <dl className="ppd-flow">
                         {inputs && <div>
                             <dt><FileInput size={16} aria-hidden="true"/>Girdiler</dt>
@@ -712,7 +727,7 @@ export function ProjectDetail({ item, data, run, edit, select, apply, back, relo
                         <div className="ppd-group-body">{children}</div>
                     </details>
                 )}
-            </div> : <LatestRelease version={version} releases={releases} />}
+            </div> : (!item.share || releases.length > 0) && <LatestRelease version={version} releases={releases} />}
         </div>
     </section>;
 }

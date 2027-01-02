@@ -8,6 +8,7 @@ import api from '../../../services/api';
 import { useAuth } from '../../../context/AuthContext';
 import { canReadProjectBoard } from '../../../utils/projectBoardAccess';
 import Editor from './Editor';
+import ShareEditor from './ShareEditor';
 import { Teams, TeamDetail } from './Teams';
 import { ApplicationEditor, Applications, IncomingRequests, ProjectDetail } from './ProjectDetail';
 import { ProposalDetail, ProposalEditor } from './Proposal';
@@ -158,7 +159,7 @@ function Board({user, disableProjectBoard}) {
             if (!canReadProjectBoard(user, response.data)) return disableProjectBoard();
             if (!response.data.admin) {
                 setEditor(current => current && (current.kind === 'applications'
-                    || (current.kind === 'proposals' && !current.item?.id)) ? current : null);
+                    || (['proposals', 'shares'].includes(current.kind) && !current.item?.id)) ? current : null);
                 setFilters(current => current.department ? {...current, department:''} : current);
             }
             setData(response.data);
@@ -261,6 +262,14 @@ function Board({user, disableProjectBoard}) {
             </Drawer>}
             {data.admin && editor?.kind === 'panel' && <Panel data={data} run={run} onClose={close}/>}
             {data.admin && editor?.kind === 'settings' && <ReminderSettings run={run} onClose={close}/>}
+            {editor?.kind === 'shares' && (data.admin || !editor.item?.id) &&
+                <ShareEditor {...props} item={editor.item} onClose={record => {
+                    close();
+                    if (record) {
+                        if (!editor.item?.id) setFilters({list:filters.list, collection:record.kind});
+                        select('projects', record.id);
+                    }
+                }}/>}
             {editor?.kind === 'proposals' && (data.admin || !editor.item?.id) && <ProposalEditor {...props} item={editor.item}
                 onClose={record => {close(); if (record && drawer !== 'inbox') select('proposals', record.id);}}/>}
             {editor?.kind === 'applications' && <ApplicationEditor {...props} item={editor.item} onClose={close}/>}

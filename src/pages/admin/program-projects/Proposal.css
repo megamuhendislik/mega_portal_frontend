@@ -123,28 +123,7 @@
 }
 .ppq-steps li[aria-current] { color: #172840; font-weight: 630; }
 .ppq-steps svg { color: #94a2b3; }
-.ppq-form .ppq-tabs {
-    display: flex;
-    gap: 3px;
-    background: #f2f4f7;
-    padding: 3px;
-    border-radius: 9px;
-}
-.ppq-form .ppq-tabs button {
-    flex: 1 1 0;
-    color: #56667a;
-    border: 1px solid transparent;
-    border-radius: 7px;
-    font-weight: 540;
-    padding: 7px 4px;
-}
-.ppq-form .ppq-tabs button:hover { color: var(--ppq-ink); }
-.ppq-form .ppq-tabs button[aria-pressed="true"] {
-    color: var(--ppq-ink);
-    background: white;
-    border-color: #dee4ec;
-    box-shadow: 0 1px 2px #1728400d;
-}
+.ppq-form select { min-height: 43px; cursor: pointer; text-overflow: ellipsis; }
 .ppq-form .ppq-context, .ppq-form .ppq-context > div {
     display: flex;
     align-items: center;
@@ -181,6 +160,7 @@
     .ppq-form fieldset > :not(.ppq-half) { grid-column: 1 / -1; }
 }
 .ppq-form .ppq-subject { font-size: 17px; font-weight: 650; letter-spacing: -.02em; }
+.ppq-form .ppq-subject small { display: block; margin-bottom: 3px; font-weight: 550; letter-spacing: normal; }
 .ppq-form .ppq-upload { padding-block: 2px; }
 .ppq-form .ppq-tip { align-items: flex-start; }
 .ppq-form .ppq-tip svg { margin-top: 2px; }
@@ -305,7 +285,6 @@
     .ppq-form fieldset { gap: 14px; }
     .ppq-steps, .ppq-steps li { gap: 5px; font-size: 12px; }
     .ppq-title { font-size: 18px; gap: 4px 12px; padding-bottom: 12px; }
-    .ppq-form .ppq-tabs button { font-size: 12px; min-height: 40px; }
     .ppq-form .ppq-context > div { flex-direction: column; align-items: flex-start; }
     .ppq-form .ppq-context button { min-height: 40px; }
     .ppq-review { padding: 13px; }

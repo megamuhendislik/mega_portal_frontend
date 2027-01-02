@@ -7,14 +7,16 @@ import {
 import api from '../../../services/api';
 import { formatIstanbulDate, formatIstanbulTime } from '../../../utils/dateUtils';
 import { initials, isThreadMessage, labels, proposalKind, proposalKindLabel, proposalKinds as kinds } from './board';
+import { shareLabels } from './shares';
 import Attachment from './Attachment';
 import { withAttachments } from './attachments';
 import JoinRequest from './JoinRequest';
 import './Proposal.css';
 
-const kindDetails = {
-    NEW: 'Yeni bir araç veya uygulama öner.',
-    IMPROVE: 'Mevcut bir projeye yeni bir özellik veya değişiklik öner.',
+const examples = {
+    MARKDOWN: 'Örn. Çizim teslim kontrol listesi',
+    CLAUDE_SKILL: 'Örn. Şartname maddelerini denetleyen Skill',
+    SHOWCASE: 'Örn. Metraj tablolarını birleştiren araç',
 };
 const stages = ['Fikir', 'Ayrıntılar'];
 const fields = [
@@ -23,6 +25,13 @@ const fields = [
     ['frequency', 'Sıklık ve zaman kaybı', 'Günde 12 sorgu, yaklaşık 40 dakika', 1],
     ['solution', 'Önerilen çözüm', 'İş emirlerini tek bir ekrandan izleyelim.', 1],
     ['benefit', 'Beklenen fayda', 'Daha az telefon görüşmesiyle işleri daha hızlı planlayabiliriz.', 1],
+];
+const shareFields = [
+    ['description', 'Hangi ihtiyacı karşılıyor?', 'Çizim tesliminde dosyaları tek tek kontrol ediyoruz.', 0],
+    ['units', 'Kimler kullanacak?', 'Proje ekibi, kalite kontrol', 1],
+    ['frequency', 'Ne sıklıkla kullanılır?', 'Her teslimde, haftada yaklaşık iki kez', 1],
+    ['solution', 'Nasıl çalışır?', 'Dosya adlarını ve eksik paftaları kontrol eder.', 1],
+    ['benefit', 'Ne fayda sağlar?', 'Teslimden önce eksik paftaları fark etmemizi sağlar.', 1],
 ];
 const checks = {
     duplicate: 'Benzer uygulamalar ve devam eden projeler incelendi.',
@@ -53,7 +62,9 @@ function PeoplePicker({ people, ids, onChange, label, placeholder, disabled }) {
 export function ProposalEditor({ item, data, run, onClose, invitation = false }) {
     const formId = useId();
     const editing = !!item?.id;
-    const [kind, setKind] = useState(proposalKind(item?.kind) || (item?.project ? 'IMPROVE' : 'NEW'));
+    const [topic, setTopic] = useState(item?.share_kind || proposalKind(item?.kind) || (item?.project ? 'IMPROVE' : 'NEW'));
+    const shareKind = Object.hasOwn(shareLabels, topic) ? topic : '';
+    const kind = shareKind ? 'NEW' : topic;
     const [stage, setStage] = useState(0);
     const [changingProject, setChangingProject] = useState(false);
     const [draft, setDraft] = useState(() => ({
@@ -95,7 +106,7 @@ export function ProposalEditor({ item, data, run, onClose, invitation = false })
         for (const control of event.currentTarget.querySelectorAll('[required]')) {
             if (!control.value.trim()) {
                 setInvalid(control.name);
-                setError(control.name === 'project' ? 'İlgili projeyi seç.' : 'İşaretli alanı doldur.');
+                setError(control.name === 'project' ? 'İlgili projeyi veya paylaşımı seç.' : 'İşaretli alanı doldur.');
                 control.focus();
                 return;
             }
@@ -109,6 +120,7 @@ export function ProposalEditor({ item, data, run, onClose, invitation = false })
         const values = {
             ...Object.fromEntries(Object.entries(text).map(([k, v]) => [k, v.trim()])),
             ...(!invitation && {kind, project: kind === 'NEW' ? null : Number(project), authors}),
+            ...(!invitation && (shareKind || item?.share_kind) && {share_kind: shareKind}),
         };
         const payload = withAttachments(values, files);
         setPending(true);
@@ -147,30 +159,37 @@ export function ProposalEditor({ item, data, run, onClose, invitation = false })
         </div>}>
         <form key={stage} id={formId} className="ppq ppq-form" onSubmit={submit} noValidate>
             <fieldset disabled={pending}>
-                {last ? <p className="ppq-subject">{draft.title}</p> : <>
+                {last ? <p className="ppq-subject">
+                    {shareKind && <small>{shareLabels[shareKind]}</small>}{draft.title}
+                </p> : <>
                     {related && !changingProject ? <div className="ppq-context">
                         <div><strong>{related.title}</strong><span>{kinds[kind]}</span></div>
                         <button type="button" onClick={() => setChangingProject(true)}>Değiştir</button>
                     </div> : <>
-                        {!!data.projects.length && <div className="ppq-tabs" role="group" aria-label="Öneri türü">
-                            {Object.entries(kinds).map(([key, label]) =>
-                                <button type="button" key={key} title={kindDetails[key]}
-                                    onClick={() => { setKind(key); setInvalid(''); setError(''); }} aria-pressed={key === kind}>
-                                    {label}
-                                </button>)}
-                        </div>}
-                        {kind !== 'NEW' && <label>İlgili proje
+                        {!invitation && <label className="ppq-half">Öneri türü
+                            <select name="topic" value={topic} onChange={e => {
+                                setTopic(e.target.value);
+                                setInvalid('');
+                                setError('');
+                            }}>
+                                <option value="NEW">{kinds.NEW}</option>
+                                {!!data.projects.length && <option value="IMPROVE">{kinds.IMPROVE}</option>}
+                                {Object.entries(shareLabels).map(([key, label]) =>
+                                    <option key={key} value={key}>{label}</option>)}
+                            </select>
+                        </label>}
+                        {kind !== 'NEW' && <label className="ppq-half">İlgili proje veya paylaşım
                             <select {...field('project')}>
-                                <option value="">Proje seç</option>
+                                <option value="">Seçim yap</option>
                                 {data.projects.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
                             </select>
                         </label>}
                     </>}
-                    <label>Öneri başlığı
-                        <input {...field('title')} maxLength={200} placeholder="Örn. Atölye iş takibi"/>
+                    <label className={!invitation && kind === 'NEW' ? 'ppq-half' : undefined}>Öneri başlığı
+                        <input {...field('title')} maxLength={200} placeholder={examples[shareKind] || 'Örn. Atölye iş takibi'}/>
                     </label>
                 </>}
-                {fields.filter(([, , , step]) => stage === step).map(([key, label, text]) =>
+                {(shareKind ? shareFields : fields).filter(([, , , step]) => stage === step).map(([key, label, text]) =>
                     <label key={key} className={key === 'units' || key === 'frequency' ? 'ppq-half' : undefined}>{label}
                         <textarea {...field(key)} placeholder={text} rows={key === 'description' ? 3 : 2}/>
                     </label>)}
@@ -244,13 +263,15 @@ function Review({ item, data, run }) {
         </button>
         {!accepted && !declined && <div className="ppq-decide">
             <p className="ppq-tip">{ready ? 'Tüm kontroller tamamlandı.' : 'Onay için beş kontrolü de tamamla.'}
-                {item.project ? ' Öneri mevcut projeye bağlanır.' : ' Onayladığında yeni bir proje açılır.'}</p>
+                {item.project ? ' Öneri mevcut kayda bağlanır.' : item.share_kind
+                    ? ' Onayladığında bir paylaşım taslağı açılır.' : ' Onayladığında yeni bir proje açılır.'}</p>
             <div className="ppq-actions">
                 <button className="ppq-btn ppq-danger" disabled={busy}
                     onClick={() => update({ status: 'DECLINED', published: false }, 'Öneri reddedildi.')}>Reddet</button>
                 <button className="ppq-btn ppq-primary" disabled={busy || !ready}
                     onClick={() => update({ status: 'ACCEPTED' }, 'Öneri onaylandı.')}>
-                    <Check size={17}/>{item.project ? 'Öneriyi onayla' : 'Onayla ve proje oluştur'}
+                    <Check size={17}/>{item.project ? 'Öneriyi onayla' : item.share_kind
+                        ? 'Onayla ve taslak oluştur' : 'Onayla ve proje oluştur'}
                 </button>
             </div>
         </div>}
@@ -281,7 +302,7 @@ export function ProposalDetail({ item, data, run, edit, select }) {
     return <div className="ppq ppq-detail">
         <div className="ppq-head">
             <div className="ppq-actions">
-                <span className="ppq-tag"><Lightbulb size={14}/>{proposalKindLabel(item.kind)}</span>
+                <span className="ppq-tag"><Lightbulb size={14}/>{shareLabels[item.share_kind] || proposalKindLabel(item.kind)}</span>
                 <span className="ppq-state" data-status={item.status}>{labels[item.status]}</span>
                 {data.admin && item.status !== 'ACCEPTED' &&
                     <button className="ppq-btn" onClick={() => edit('proposals', item)}><PencilLine size={15}/>Düzenle</button>}
@@ -294,7 +315,7 @@ export function ProposalDetail({ item, data, run, edit, select }) {
                 {related && <button className="ppq-btn" onClick={() => select('projects', related.id)}>
                     <FileText size={15}/>{related.title}</button>}
                 <dl>
-                    {fields.filter(([key]) => canRead || key === 'description').map(([key, label]) =>
+                    {(item.share_kind ? shareFields : fields).filter(([key]) => canRead || key === 'description').map(([key, label]) =>
                         <div key={key}><dt>{label}</dt><dd>{item[key] || 'Belirtilmedi'}</dd></div>)}
                 </dl>
                 {item.published && item.status !== 'DECLINED' && <div className="ppq-actions">
